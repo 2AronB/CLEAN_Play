@@ -28,5 +28,10 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
+    // D-012/D-023: phone-to-phone play without internet or a router (owner-approved 2026-11-15).
+    // Pinned to 19.3.0 on purpose: 19.4.0 needs an extra build library (core library desugaring)
+    // and 19.5.x needs Kotlin 2.4. Revisit when the Kotlin/Android build tools are next upgraded.
+    //noinspection GradleDependency
+    implementation("com.google.android.gms:play-services-nearby:19.3.0")
     testImplementation("junit:junit:4.13.2")
 }

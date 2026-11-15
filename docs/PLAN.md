@@ -74,6 +74,12 @@ For the networking slice (S1):
     `ACCESS_FINE_LOCATION` (≤12). Setting the minimum supported Android version
     to 13 would avoid ever asking for location — recommended, owner to decide.
   - Not needed: `INTERNET`, storage (we send no files).
+- **What S1 actually ships (2026-11-15):** library `play-services-nearby:19.3.0`
+  (D-024). Manifest: the four Android 13+ permissions above plus
+  `ACCESS_LOCAL_NETWORK`, and — contrary to Google's page — `ACCESS_WIFI_STATE`
+  and `CHANGE_WIFI_STATE`, which Nearby demanded on the Android 17 emulator
+  (D-025, awaiting owner confirmation). The library adds `ACCESS_NETWORK_STATE`
+  itself (D-026). No `INTERNET`, no location.
 - Camera (QR join): not needed for S1; nearby discovery lists hosts by name.
   Decide later whether QR adds anything.
 - Standard Android build tooling (Gradle, Kotlin, Jetpack Compose) for S0.
@@ -82,7 +88,7 @@ For the networking slice (S1):
 | Slice | Content | Requirements | Verification |
 |---|---|---|---|
 | S0 | Project setup: empty app that builds and runs; local Git. | — | Build + lint. |
-| S1 | **Networking first (D-018).** Plain-looking host/join screens and a lobby over Nearby Connections on real phones: host a game, others find it and join, names and ready status stay in sync, a test message reaches every phone, drop and rejoin behave. Transport interface plus an in-memory fake for automated tests. | R-002, R-003, R-010, R-011 | Unit tests on the session/lobby logic through the fake; manual multi-phone checklist (2 phones, then as many as available up to 8; no Wi-Fi/airplane-mode-with-Bluetooth case; drop/rejoin). Needs library + permissions approved. |
+| S1 | **Networking first (D-018).** Plain-looking host/join screens and a lobby over Nearby Connections on real phones: host a game, others find it and join, names and ready status stay in sync, a test message reaches every phone, drop and rejoin behave. Transport interface plus an in-memory fake for automated tests. | R-002, R-003, R-010 (R-011's on-screen simulated mode is not built; the fake exists for tests only) | Unit tests on the session/lobby logic through the fake; manual multi-phone checklist (2 phones, then as many as available up to 8; no Wi-Fi/airplane-mode-with-Bluetooth case; drop/rejoin). Needs library + permissions approved. |
 | S2 | Design system and finished-looking shell: game library, create/join, lobby, settings — on top of the working S1 connection. | R-001–R-003, R-006 | UI navigation checks; manual look. |
 | S3 | Session framework + Defuse core: mission generator, three panel types, per-player views (own panel + another's rules), group-scaling features (D-017), timer, win/lose. | R-004, R-005, R-007–R-009, R-012 | Rule/generator unit tests (seeded: every mission solvable at every player count 2–8, no player can solve alone, no secret leaks into the wrong view). |
 | S4 | Defuse screens end to end on real phones: play, results, replay. | R-004–R-008 | Navigation checks; human playtest at 2 players and at the largest group available. |

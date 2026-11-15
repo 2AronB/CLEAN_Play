@@ -4,8 +4,9 @@
 Read docs/CONTINUE.md, then the relevant requirement in docs/PRODUCT.md.
 Read docs/PLAN.md for the proposed implementation slices and docs/DECISIONS.md
 for lasting choices. Read only files needed for the task.
-Current phase: baseline approved 2026-11-15 (D-022); application code is not
-yet authorized. No slice, dependency or permission has been authorized.
+Current phase: implementation. Baseline approved 2026-11-15 (D-022); slices S0
+and S1 are authorized (D-023) and built, with S1 awaiting the owner's phone
+checklist (docs/TEST-S1.md). S2 onward is not authorized.
 
 ## Product contract
 - Purpose/user: a free collection of in-person multiplayer games for 2–8 people
@@ -55,15 +56,16 @@ ambiguity before dependent implementation. Document material requirement changes
 and affected data/workflows/tests; keep approval distinct from implementation.
 
 No dependencies, SDKs, permissions, services or network functionality without
-explicit approval. Nothing is approved yet. Local device-to-device play will need
-radio/network permissions and possibly a connectivity library; propose these in
-docs/PLAN.md with reasons and get approval before adding any.
+explicit approval. Approved so far (D-023): standard Android build tooling,
+Google Play services Nearby, and the Bluetooth / nearby-devices / local-network
+permissions; two Wi-Fi state permissions await confirmation (D-025). Never add
+INTERNET or location. Propose anything new in docs/PLAN.md with reasons first.
 Do not rewrite large areas for preference or hide failures to get a green check.
 When parallel work is authorized, give each agent a bounded task, explicit file
 ownership, shared input contract and observable closure. Keep shared state/build
 changes and integration owned by one coordinator; report checks actually run.
-Do not change global or personal settings. No Git repository exists yet; create
-one and any remote only when the owner asks.
+Do not change global or personal settings. A local Git repository exists
+(branch main, no remote); add a remote or push only when the owner asks.
 
 ## Implementation and data rules
 - Stack: Kotlin + Jetpack Compose (D-011, approved with the baseline); minimum
@@ -78,7 +80,15 @@ one and any remote only when the owner asks.
 - No secrets or private exports in source control. No remote publication implied.
 
 ## Verification
-- Build, automated tests, lint: not set up; add exact commands here once they exist.
+- Build, automated tests, lint (run 2026-11-15, all passing), from the project root:
+  `$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'` then
+  `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`
+- Only `net/NearbyTransport.kt` may touch the Nearby library; everything else
+  talks to the interfaces in `net/Transport.kt`. Lobby logic is tested through
+  the in-memory `FakeNetwork` in the test sources.
+- An emulator can smoke-test screens and that hosting starts, but cannot prove
+  two phones connect. Real-phone results come only from the owner (docs/TEST-S1.md).
+- No local Git remote exists; commit locally, never push without being asked.
 - Rule/generator tests, real UI navigation, multi-device connection checks and
   human playtesting are separate; report each separately.
 - Device tests run on emulators or devices the owner designates, never by

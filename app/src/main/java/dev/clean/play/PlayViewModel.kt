@@ -1,0 +1,107 @@
+package dev.clean.play
+
+import android.app.Application
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.edit
+import androidx.lifecycle.AndroidViewModel
+import dev.clean.play.net.FoundHost
+import dev.clean.play.net.NearbyClientTransport
+import dev.clean.play.net.NearbyHostTransport
+import dev.clean.play.session.ClientSession
+import dev.clean.play.session.HostSession
+import dev.clean.play.session.MAX_NAME_LENGTH
+import dev.clean.play.session.Player
+import dev.clean.play.session.RejectReason
+import dev.clean.play.session.cleanName
+import java.util.UUID
+
+/** What the screen should show right now. Rebuilt whenever a session changes. */
+sealed interface Ui {
+    data object Home : Ui
+    data class Lobby(
+        val isHost: Boolean,
+        val myId: String,
+        val players: List<Player>,
+        val pings: List<String>,
+        val error: String?,
+    ) : Ui
+    data class Finding(
+        val status: ClientSession.Status,
+        val hosts: List<FoundHost>,
+        val rejectReason: RejectReason?,
+        val error: String?,
+    ) : Ui
+}
+
+/**
+ * Holds the live session so it survives screen rotation. The only saved data is the
+ * player's name (Q-7). The player id is random and lasts only while the app is open.
+ */
+class PlayViewModel(app: Application) : AndroidViewModel(app) {
+    private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val playerId = UUID.randomUUID().toString()
+    private var host: HostSession? = null
+    private var client: ClientSession? = null
+    private var pingCount = 0
+
+    var name by mutableStateOf(prefs.getString("name", "") ?: ""); private set
+    var ui by mutableStateOf<Ui>(Ui.Home); private set
+
+    fun updateName(value: String) {
+        name = value.filter { it >= ' ' }.take(MAX_NAME_LENGTH)
+        prefs.edit { putString("name", name.trim()) }
+    }
+
+    fun host() {
+        leave()
+        host = HostSession(NearbyHostTransport(getApplication()), cleanName(name), playerId).also {
+            it.onChange = ::refresh
+            it.start()
+        }
+        refresh()
+    }
+
+    fun find() {
+        leave()
+        client = ClientSession(NearbyClientTransport(getApplication()), cleanName(name), playerId).also {
+            it.onChange = ::refresh
+            it.start()
+        }
+        refresh()
+    }
+
+    fun join(hostId: String) { client?.join(hostId) }
+    fun searchAgain() { client?.searchAgain() }
+    fun setReady(ready: Boolean) { host?.setReady(ready); client?.setReady(ready) }
+    fun remove(playerId: String) { host?.remove(playerId) }
+
+    fun ping() {
+        val text = "Test ${++pingCount}"
+        host?.ping(text)
+        client?.ping(text)
+    }
+
+    fun leave() {
+        host?.let { it.onChange = {}; it.close() }
+        client?.let { it.onChange = {}; it.close() }
+        host = null
+        client = null
+        refresh()
+    }
+
+    private fun refresh() {
+        val h = host
+        val c = client
+        ui = when {
+            h != null -> Ui.Lobby(true, playerId, h.players, h.pings, h.error)
+            c != null && c.status == ClientSession.Status.IN_LOBBY -> Ui.Lobby(false, playerId, c.players, c.pings, c.error)
+            c != null -> Ui.Finding(c.status, c.hosts, c.rejectReason, c.error)
+            else -> Ui.Home
+        }
+    }
+
+    override fun onCleared() = leave()
+}

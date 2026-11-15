@@ -1,0 +1,270 @@
+package dev.clean.play.ui
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import dev.clean.play.PlayViewModel
+import dev.clean.play.Ui
+import dev.clean.play.session.ClientSession
+import dev.clean.play.session.MAX_PLAYERS
+import dev.clean.play.session.Player
+import dev.clean.play.session.RejectReason
+
+// Slice S1: deliberately plain screens that prove phones can find each other and stay
+// in sync. The finished look (design system, game library) is slice S2.
+
+/** Asked for only when the player taps Host or Join. None of these is a location permission. */
+private fun nearbyPermissions(): Array<String> = buildList {
+    add(Manifest.permission.BLUETOOTH_ADVERTISE)
+    add(Manifest.permission.BLUETOOTH_CONNECT)
+    add(Manifest.permission.BLUETOOTH_SCAN)
+    add(Manifest.permission.NEARBY_WIFI_DEVICES)
+    if (Build.VERSION.SDK_INT >= 37) add("android.permission.ACCESS_LOCAL_NETWORK")
+}.toTypedArray()
+
+@Composable
+fun App(vm: PlayViewModel) {
+    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
+        Surface(Modifier.fillMaxSize()) {
+            var confirmLeave by remember { mutableStateOf(false) }
+            val ui = vm.ui
+            BackHandler(enabled = ui != Ui.Home) {
+                if (ui is Ui.Lobby) confirmLeave = true else vm.leave()
+            }
+            Column(
+                Modifier.safeDrawingPadding().padding(16.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                when (ui) {
+                    Ui.Home -> Home(vm)
+                    is Ui.Finding -> Finding(ui, vm)
+                    is Ui.Lobby -> Lobby(ui, vm, onLeave = { confirmLeave = true })
+                }
+            }
+            if (confirmLeave && ui is Ui.Lobby) {
+                AlertDialog(
+                    onDismissRequest = { confirmLeave = false },
+                    title = { Text(if (ui.isHost) "Close this game?" else "Leave this game?") },
+                    text = { Text(if (ui.isHost) "Everyone will be disconnected." else "You can rejoin while the game is still open.") },
+                    confirmButton = { TextButton(onClick = { confirmLeave = false; vm.leave() }) { Text(if (ui.isHost) "Close game" else "Leave") } },
+                    dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Stay") } },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Home(vm: PlayViewModel) {
+    val context = LocalContext.current
+    var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var denied by rememberSaveable { mutableStateOf(false) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        if (result.values.all { it }) { denied = false; pending?.invoke() } else denied = true
+        pending = null
+    }
+    fun withPermissions(action: () -> Unit) {
+        val missing = nearbyPermissions().filter { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isEmpty()) action() else { pending = action; launcher.launch(missing.toTypedArray()) }
+    }
+
+    Text("CLEAN Play", style = MaterialTheme.typography.headlineLarge)
+    Text("Connection test build. Games arrive in later versions.", style = MaterialTheme.typography.bodyMedium)
+    OutlinedTextField(
+        value = vm.name,
+        onValueChange = vm::updateName,
+        label = { Text("Your name") },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    val hasName = vm.name.isNotBlank()
+    Button(onClick = { withPermissions(vm::host) }, enabled = hasName, modifier = Modifier.fillMaxWidth()) { Text("Host a game") }
+    Button(onClick = { withPermissions(vm::find) }, enabled = hasName, modifier = Modifier.fillMaxWidth()) { Text("Join a game") }
+    if (!hasName) Text("Enter a name so other players can recognise you.", style = MaterialTheme.typography.bodySmall)
+    if (denied) {
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("CLEAN Play needs the \"Nearby devices\" permission to find other phones. It is not used for anything else.")
+                OutlinedButton(onClick = {
+                    context.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                    )
+                }) { Text("Open app settings") }
+            }
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    Text("Privacy", style = MaterialTheme.typography.titleSmall)
+    Text(
+        "CLEAN Play has no accounts, ads or tracking, cannot use the internet, and collects nothing. " +
+            "Phones connect directly to each other using Google Play services on your phone, which follows " +
+            "your phone's own setting at Settings > Google > Usage & diagnostics.",
+        style = MaterialTheme.typography.bodySmall,
+    )
+}
+
+@Composable
+private fun Finding(ui: Ui.Finding, vm: PlayViewModel) {
+    KeepScreenOn()
+    Text("Join a game", style = MaterialTheme.typography.headlineSmall)
+    when (ui.status) {
+        ClientSession.Status.CONNECTING -> Busy("Joining…")
+        ClientSession.Status.LOST -> {
+            Text("The connection to the game was lost.")
+            Button(onClick = vm::searchAgain, modifier = Modifier.fillMaxWidth()) { Text("Find the game again") }
+        }
+        ClientSession.Status.REJECTED -> {
+            Text(
+                when (ui.rejectReason) {
+                    RejectReason.FULL -> "That game is full ($MAX_PLAYERS players)."
+                    RejectReason.VERSION -> "That phone has a different version of CLEAN Play. Update both phones to the same version."
+                    RejectReason.REMOVED -> "The host removed you from the game."
+                    null -> "Could not join that game."
+                },
+            )
+            Button(onClick = vm::searchAgain, modifier = Modifier.fillMaxWidth()) { Text("Look for games") }
+        }
+        else -> {
+            Busy("Looking for nearby games…")
+            ui.hosts.forEach { host ->
+                Button(onClick = { vm.join(host.id) }, modifier = Modifier.fillMaxWidth()) { Text("Join ${host.name}'s game") }
+            }
+            if (ui.hosts.isEmpty()) {
+                Text(
+                    "Ask the host to tap \"Host a game\". Both phones need Bluetooth turned on and should be in the same room.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+    }
+    ui.error?.let { ErrorText(it) }
+    OutlinedButton(onClick = vm::leave, modifier = Modifier.fillMaxWidth()) { Text("Back") }
+}
+
+@Composable
+private fun Lobby(ui: Ui.Lobby, vm: PlayViewModel, onLeave: () -> Unit) {
+    KeepScreenOn()
+    val me = ui.players.firstOrNull { it.id == ui.myId }
+    val hostName = ui.players.firstOrNull { it.isHost }?.name ?: "Host"
+    Text(if (ui.isHost) "Your game" else "$hostName's game", style = MaterialTheme.typography.headlineSmall)
+    if (ui.error != null) {
+        ErrorText(ui.error)
+        if (ui.isHost) Text("Other phones cannot find this game. Close it, check Bluetooth is on, and try again.")
+    } else {
+        Text(
+            if (ui.isHost) "Other phones can now find this game under your name." else "You are connected.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+    Text("Players (${ui.players.size} of $MAX_PLAYERS)", style = MaterialTheme.typography.titleMedium)
+    Card(Modifier.fillMaxWidth()) {
+        Column {
+            ui.players.forEachIndexed { index, player ->
+                if (index > 0) HorizontalDivider()
+                PlayerRow(player, isMe = player.id == ui.myId, canRemove = ui.isHost && !player.isHost, onRemove = { vm.remove(player.id) })
+            }
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("I'm ready", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Switch(checked = me?.ready == true, onCheckedChange = vm::setReady)
+    }
+    Button(onClick = vm::ping, modifier = Modifier.fillMaxWidth()) { Text("Send test message to everyone") }
+    if (ui.pings.isNotEmpty()) {
+        Text("Messages received", style = MaterialTheme.typography.titleSmall)
+        ui.pings.asReversed().forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+    }
+    OutlinedButton(onClick = onLeave, modifier = Modifier.fillMaxWidth()) { Text(if (ui.isHost) "Close game" else "Leave game") }
+}
+
+@Composable
+private fun PlayerRow(player: Player, isMe: Boolean, canRemove: Boolean, onRemove: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            val tags = listOfNotNull("host".takeIf { player.isHost }, "you".takeIf { isMe })
+            Text(
+                player.name + if (tags.isEmpty()) "" else " (${tags.joinToString(", ")})",
+                fontWeight = if (isMe) FontWeight.Bold else FontWeight.Normal,
+            )
+            // Status is always written out in words, never shown by colour alone.
+            Text(
+                when {
+                    !player.connected -> "Disconnected — waiting for them to rejoin"
+                    player.ready -> "Ready"
+                    else -> "Not ready"
+                },
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        if (canRemove) TextButton(onClick = onRemove) { Text("Remove") }
+    }
+}
+
+@Composable
+private fun Busy(text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        Text(text)
+    }
+}
+
+@Composable
+private fun ErrorText(text: String) {
+    Text(text, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+}
+
+/** Stops the phone sleeping mid-lobby, which would drop the connection. */
+@Composable
+private fun KeepScreenOn() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+}

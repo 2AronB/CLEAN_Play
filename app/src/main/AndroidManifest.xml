@@ -1,5 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- D-012/D-023: finding and connecting to nearby phones (Google Nearby Connections).
+         The list follows Google's get-started page for Android 13+ (minSdk 33), so there is
+         no location permission and no INTERNET permission (R-013). All are asked for only
+         when the player taps Host or Join. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES"
+        android:usesPermissionFlags="neverForLocation" />
+    <!-- Needed from Android 17 when targeting SDK 37 for phone-to-phone Wi-Fi links. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- Google's page says these two are only for Android 12 and older, but on Android 17
+         the Nearby library refuses to start without them (errors 8032 and 8033, seen on
+         the emulator 2026-11-15). Normal permissions: no prompt, and they do not give
+         internet access. They let Nearby set up a direct phone-to-phone Wi-Fi link. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <application android:allowBackup="false" android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@drawable/ic_launcher_play" android:roundIcon="@drawable/ic_launcher_play"
