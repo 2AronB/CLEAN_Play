@@ -1,0 +1,95 @@
+# CLEAN Play — engineering instructions
+
+## Entry point
+Read docs/CONTINUE.md, then the relevant requirement in docs/PRODUCT.md.
+Read docs/PLAN.md for the proposed implementation slices and docs/DECISIONS.md
+for lasting choices. Read only files needed for the task.
+Current phase: baseline approved 2026-11-15 (D-022); application code is not
+yet authorized. No slice, dependency or permission has been authorized.
+
+## Product contract
+- Purpose/user: a free collection of in-person multiplayer games for 2–8 people
+  in one room, where each phone is a necessary part of play (secret information,
+  specialized controls, simultaneous choices, asymmetric views) rather than a
+  substitute for cards or a board.
+- First-release success: a group opens the app, one
+  hosts, the others join without accounts or internet, and they play one complete
+  CLEAN Defuse mission (every phone has its own panel plus another player's
+  rules, D-016), then see results and replay.
+- Scope/non-goals: docs/PRODUCT.md (baseline approved 2026-11-15). First game is Defuse. Do not build Heist or any other listed game.
+- Privacy/connectivity/accounts: no ads, tracking, analytics, accounts,
+  subscriptions, paywalls or artificial gameplay limits. No server, cloud service
+  or internet requirement; devices talk to each other directly and locally.
+  Joining is by nearby discovery or QR code.
+- Distribution: eventual Google Play release (D-013); keep permissions minimal
+  and justifiable. Publishing itself is not authorized.
+- Platform/design/accessibility: Android only for now (D-010); do not add
+  cross-platform machinery. Local transport: Nearby Connections (D-012);
+  its library and permissions still need explicit approval before use. The library and lobby must look finished even with
+  one playable game; unbuilt games are clearly labeled or hidden.
+- Data that must be preserved: nothing is agreed yet. Likely small (player name,
+  settings); in-progress games are expected to be session-only. Confirm before
+  designing storage.
+
+## Architecture rules (owner direction)
+- Shared framework first-class: lobby, player identities, game phases, messaging,
+  timers, scoring and result screens are reused by every game.
+- Keep game rules and authoritative state separate from UI. Rules must be
+  testable without a screen or a network.
+- Each player device receives only what that player may see. Never send another
+  player's secret information to a device and merely hide it in the UI.
+- Networking is built first (D-018) and sits behind a transport boundary, with
+  an in-memory fake so rules and lobby logic can be tested without phones.
+- New games plug in without rebuilding the shell. Do not build infrastructure for
+  games that have not been tested; no matchmaking or cloud sync.
+
+## Working agreements
+The owner is learning app development. Use plain language, give concise
+explanations and exact manual steps. Ask at most three focused questions per
+round. Distinguish owner requirements, recommendations, assumptions, approvals
+and verified behavior. Inspect existing files before editing. Make one complete
+small slice at a time; preserve working behavior and user changes. Do not
+implement the backlog merely because it is documented.
+Proceed with routine choices within authorized scope. Resolve consequential
+ambiguity before dependent implementation. Document material requirement changes
+and affected data/workflows/tests; keep approval distinct from implementation.
+
+No dependencies, SDKs, permissions, services or network functionality without
+explicit approval. Nothing is approved yet. Local device-to-device play will need
+radio/network permissions and possibly a connectivity library; propose these in
+docs/PLAN.md with reasons and get approval before adding any.
+Do not rewrite large areas for preference or hide failures to get a green check.
+When parallel work is authorized, give each agent a bounded task, explicit file
+ownership, shared input contract and observable closure. Keep shared state/build
+changes and integration owned by one coordinator; report checks actually run.
+Do not change global or personal settings. No Git repository exists yet; create
+one and any remote only when the owner asks.
+
+## Implementation and data rules
+- Stack: Kotlin + Jetpack Compose (D-011, approved with the baseline); minimum
+  Android 13 (D-020). Versions will live in build files.
+- State ownership: the host device holds the authoritative game state; other
+  devices send intents and receive their own view (proposed, see PLAN).
+- Enforce rule validation below the UI, on the authoritative side.
+- Randomness (missions, roles) must be seedable so games can be reproduced in tests.
+- A player dropping or rejoining must not corrupt or silently end a game; the
+  policy is open (Q-5).
+- Never clear user data, uninstall or reset storage as a shortcut.
+- No secrets or private exports in source control. No remote publication implied.
+
+## Verification
+- Build, automated tests, lint: not set up; add exact commands here once they exist.
+- Rule/generator tests, real UI navigation, multi-device connection checks and
+  human playtesting are separate; report each separately.
+- Device tests run on emulators or devices the owner designates, never by
+  clearing data on a personal phone.
+Commands remain unverified until actually executed. Do not invent results.
+For documentation-only changes check consistency/links rather than rebuilding.
+
+## Handoff
+Update docs/CONTINUE.md after each completed slice or session: date, behavior,
+exact checks and results, data/dependency impact, outstanding manual acceptance
+and next step. Until implementation is authorized it must say that no code has
+been authorized or verified. Keep it short; archive history rather than appending
+conflicting "latest" notes. Update affected requirements and decisions.
+Source library: C:\Users\Kayli\Desktop\CLEAN Development\development .

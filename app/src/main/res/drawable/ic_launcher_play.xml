@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Placeholder icon: three phones (dots) linked to each other. Replaced with the design system in S2. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#FF27408B" android:pathData="M12,2H36A10,10 0,0 1,46 12V36A10,10 0,0 1,36 46H12A10,10 0,0 1,2 36V12A10,10 0,0 1,12 2Z" />
+    <path android:strokeColor="#FFBFD0FF" android:strokeWidth="3" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M24,14 L13,33 M24,14 L35,33 M13,33 L35,33" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M29,14a5,5 0,1 1,-10 0a5,5 0,1 1,10 0z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M18,33a5,5 0,1 1,-10 0a5,5 0,1 1,10 0z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M40,33a5,5 0,1 1,-10 0a5,5 0,1 1,10 0z" />
+</vector>
