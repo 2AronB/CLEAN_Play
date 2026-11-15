@@ -25,12 +25,11 @@ checklist (docs/TEST-S1.md). S2 onward is not authorized.
 - Distribution: eventual Google Play release (D-013); keep permissions minimal
   and justifiable. Publishing itself is not authorized.
 - Platform/design/accessibility: Android only for now (D-010); do not add
-  cross-platform machinery. Local transport: Nearby Connections (D-012);
-  its library and permissions still need explicit approval before use. The library and lobby must look finished even with
+  cross-platform machinery. Local transport: Nearby Connections (D-012).
+  The game library and lobby must look finished even with
   one playable game; unbuilt games are clearly labeled or hidden.
-- Data that must be preserved: nothing is agreed yet. Likely small (player name,
-  settings); in-progress games are expected to be session-only. Confirm before
-  designing storage.
+- Data that must be preserved: the player's name and last-used settings only
+  (approved with the baseline). In-progress games are session-only; no history or stats.
 
 ## Architecture rules (owner direction)
 - Shared framework first-class: lobby, player identities, game phases, messaging,
@@ -57,8 +56,8 @@ and affected data/workflows/tests; keep approval distinct from implementation.
 
 No dependencies, SDKs, permissions, services or network functionality without
 explicit approval. Approved so far (D-023): standard Android build tooling,
-Google Play services Nearby, and the Bluetooth / nearby-devices / local-network
-permissions; two Wi-Fi state permissions await confirmation (D-025). Never add
+Google Play services Nearby, the Bluetooth / nearby-devices / local-network
+permissions, and the two Wi-Fi state permissions Nearby requires (D-025). Never add
 INTERNET or location. Propose anything new in docs/PLAN.md with reasons first.
 Do not rewrite large areas for preference or hide failures to get a green check.
 When parallel work is authorized, give each agent a bounded task, explicit file

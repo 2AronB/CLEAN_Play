@@ -42,8 +42,8 @@ on real phones.** S2 onward is not authorized. Decisions: D-001…D-026.
 
 ## Needs the owner
 1. Run `docs/TEST-S1.md` on the two phones and report results.
-2. Confirm or reject D-025: two extra no-prompt Wi-Fi permissions that Nearby
-   turned out to require (not in the list approved under D-023).
+
+D-025 (two extra no-prompt Wi-Fi permissions) was approved by the owner on 2026-11-15.
 
 ## Known limitations / notes
 - Nearby library pinned to 19.3.0 (D-024).

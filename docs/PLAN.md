@@ -78,7 +78,7 @@ For the networking slice (S1):
   (D-024). Manifest: the four Android 13+ permissions above plus
   `ACCESS_LOCAL_NETWORK`, and — contrary to Google's page — `ACCESS_WIFI_STATE`
   and `CHANGE_WIFI_STATE`, which Nearby demanded on the Android 17 emulator
-  (D-025, awaiting owner confirmation). The library adds `ACCESS_NETWORK_STATE`
+  (D-025, approved by the owner). The library adds `ACCESS_NETWORK_STATE`
   itself (D-026). No `INTERNET`, no location.
 - Camera (QR join): not needed for S1; nearby discovery lists hosts by name.
   Decide later whether QR adds anything.
