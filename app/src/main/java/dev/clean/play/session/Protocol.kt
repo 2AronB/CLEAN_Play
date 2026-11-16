@@ -1,7 +1,7 @@
 package dev.clean.play.session
 
 /** Bump when the wire format changes; phones on different versions refuse to play together. */
-const val PROTOCOL_VERSION = 4
+const val PROTOCOL_VERSION = 5
 const val MAX_PLAYERS = 8
 const val MAX_NAME_LENGTH = 20
 const val MAX_TEXT_LENGTH = 100
@@ -10,6 +10,7 @@ private const val MAX_ID_LENGTH = 40
 private const val MAX_MESSAGE_BYTES = 8 * 1024
 private const val MAX_GAME_ID_LENGTH = 12
 private const val MAX_GAME_DATA_LENGTH = 2000
+private const val MAX_OPTION = 9
 
 data class Player(
     val id: String,
@@ -37,8 +38,8 @@ sealed interface Message {
     // Host -> player's phone
     data class Welcome(val playerId: String) : Message
     data class Rejected(val reason: RejectReason) : Message
-    /** [game] is the id of the game the host has picked. */
-    data class Lobby(val players: List<Player>, val game: String = "") : Message
+    /** [game] is the id of the game the host has picked; [option] its setting (e.g. difficulty). */
+    data class Lobby(val players: List<Player>, val game: String = "", val option: Int = 0) : Message
     /** This phone's own view of the running game — never anyone else's. */
     data class Game(val game: String, val view: String) : Message
     /** The game is finished with; everyone is back in the lobby. */
@@ -69,7 +70,7 @@ object Codec {
             is Message.Rejected -> listOf("X", message.reason.name)
             is Message.Lobby -> listOf("L", message.players.size.toString()) + message.players.flatMap {
                 listOf(clean(it.id, MAX_ID_LENGTH), cleanName(it.name), flag(it.ready), flag(it.connected), flag(it.isHost))
-            } + gameId(message.game)
+            } + gameId(message.game) + message.option.coerceIn(0, MAX_OPTION).toString()
             is Message.Move -> listOf("M", data(message.data))
             is Message.Game -> listOf("G", gameId(message.game), data(message.view))
             Message.End -> listOf("E")
@@ -96,11 +97,11 @@ object Codec {
         "L" -> {
             val count = f[1].toInt()
             require(count in 0..MAX_PLAYERS)
-            size(f, 3 + count * 5)
+            size(f, 4 + count * 5)
             Message.Lobby(List(count) { i ->
                 val at = 2 + i * 5
                 Player(id(f[at]), name(f[at + 1]), bool(f[at + 2]), bool(f[at + 3]), bool(f[at + 4]))
-            }, checked(f.last(), gameId(f.last())))
+            }, checked(f[f.size - 2], gameId(f[f.size - 2])), f.last().toInt().also { require(it in 0..MAX_OPTION) })
         }
         "M" -> { size(f, 2); Message.Move(checked(f[1], data(f[1]))) }
         "G" -> { size(f, 3); require(f[1].isNotEmpty()); Message.Game(checked(f[1], gameId(f[1])), checked(f[2], data(f[2]))) }

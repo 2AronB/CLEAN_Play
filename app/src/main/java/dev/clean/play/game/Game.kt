@@ -18,6 +18,13 @@ interface GameType {
 
     /** Deals a new game. All randomness comes from [random], so tests can replay a game. */
     fun start(playerIds: List<String>, random: Random): GameState
+
+    /** Names of the one setting the host may pick in the lobby (e.g. difficulty); empty if none. */
+    val options: List<String> get() = emptyList()
+    val defaultOption: Int get() = 0
+
+    /** As [start], with the host's pick from [options]. Games without a setting ignore it. */
+    fun start(playerIds: List<String>, random: Random, option: Int): GameState = start(playerIds, random)
 }
 
 /** One game in progress. Only the host phone ever holds one of these (D-008). */
@@ -32,9 +39,15 @@ interface GameState {
 
     /** The host removed a player mid-game. Returns false if the game cannot go on without them. */
     fun remove(playerId: String): Boolean
+
+    /**
+     * [ms] of play time has passed (never called while the game is paused). Returns true
+     * if phones need a fresh view because of it. Games without a clock ignore it.
+     */
+    fun tick(ms: Long): Boolean = false
 }
 
 object Games {
-    val all: List<GameType> = listOf(CrazyEights, LiarsDice)
+    val all: List<GameType> = listOf(CrazyEights, LiarsDice, Defuse)
     fun byId(id: String): GameType? = all.firstOrNull { it.id == id }
 }

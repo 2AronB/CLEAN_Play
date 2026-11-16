@@ -28,6 +28,7 @@ class ClientSession(
 
     /** The game the host has picked. */
     var lobbyGame: String = ""; private set
+    var lobbyOption: Int = 0; private set
 
     /** Id of the running game and this phone's own view of it; null while in the lobby. */
     var gameId: String? = null; private set
@@ -116,7 +117,7 @@ class ClientSession(
         override fun onMessage(bytes: ByteArray) {
             when (val message = Codec.decode(bytes)) {
                 is Message.Welcome -> { myId = message.playerId; status = Status.IN_LOBBY; onChange() }
-                is Message.Lobby -> { players = message.players; lobbyGame = message.game; onChange() }
+                is Message.Lobby -> { players = message.players; lobbyGame = message.game; lobbyOption = message.option; onChange() }
                 is Message.Game -> { gameId = message.game; gameView = message.view; onChange() }
                 Message.End -> { clearGame(); onChange() }
                 is Message.PingFrom -> {

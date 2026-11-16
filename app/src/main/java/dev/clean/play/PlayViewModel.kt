@@ -2,11 +2,15 @@ package dev.clean.play
 
 import android.app.Application
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
+import dev.clean.play.game.Games
 import dev.clean.play.net.FoundHost
 import dev.clean.play.net.NearbyClientTransport
 import dev.clean.play.net.NearbyHostTransport
@@ -33,6 +37,8 @@ sealed interface Ui {
         val error: String?,
         /** Id of the game the host has picked. */
         val gameId: String,
+        /** The host's pick from the game's setting, e.g. difficulty. */
+        val option: Int,
         /** Host only: why the game cannot start yet; null when it can. */
         val startProblem: String?,
     ) : Ui
@@ -43,6 +49,8 @@ sealed interface Ui {
         val gameId: String,
         /** This phone's own view of the game, in the game's text form. */
         val view: String,
+        /** When this view arrived (SystemClock.elapsedRealtime), so a game clock can count on from it. */
+        val viewAt: Long,
         /** Host only: why "Play again" is not possible; null when it is. */
         val startProblem: String?,
     ) : Ui {
@@ -59,7 +67,7 @@ sealed interface Ui {
 
 /**
  * Holds the live session so it survives screen rotation. The only saved data is the
- * player's name (Q-7). The rejoin key is random, private to the host, and lasts only
+ * player's name and last-used settings (Q-7). The rejoin key is random, private to the host, and lasts only
  * while the app is open.
  */
 class PlayViewModel(app: Application) : AndroidViewModel(app) {
@@ -77,12 +85,37 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit { putString("name", name.trim()) }
     }
 
+    /** Per-phone display setting (D-019); never sent to other phones. */
+    var colourblind by mutableStateOf(prefs.getBoolean("colourblind", false)); private set
+
+    fun updateColourblind(on: Boolean) {
+        colourblind = on
+        prefs.edit { putBoolean("colourblind", on) }
+    }
+
+    // The host phone keeps time for games with a clock. Real elapsed time is measured, so
+    // a late callback does not slow the clock down.
+    private val clock = Handler(Looper.getMainLooper())
+    private var lastTick = 0L
+    private val tick = object : Runnable {
+        override fun run() {
+            val now = SystemClock.elapsedRealtime()
+            host?.tick(now - lastTick)
+            lastTick = now
+            clock.postDelayed(this, TICK_MS)
+        }
+    }
+
     fun host() {
         leave()
         host = HostSession(NearbyHostTransport(getApplication()), cleanName(name), SecureRandom().asKotlinRandom()).also {
             it.onChange = ::refresh
             it.start()
         }
+        // Last-used settings: the game and difficulty picked last time.
+        selectGame(prefs.getString("game", null) ?: Games.all.first().id)
+        lastTick = SystemClock.elapsedRealtime()
+        clock.postDelayed(tick, TICK_MS)
         refresh()
     }
 
@@ -107,7 +140,20 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
     fun searchAgain() { client?.searchAgain() }
     fun setReady(ready: Boolean) { host?.setReady(ready); client?.setReady(ready) }
     fun remove(playerId: String) { host?.remove(playerId) }
-    fun selectGame(id: String) { host?.selectGame(id) }
+    fun selectGame(id: String) {
+        val h = host ?: return
+        h.selectGame(id)
+        if (h.gameId != id) return
+        prefs.edit { putString("game", id) }
+        h.selectOption(prefs.getInt("option-$id", h.option))
+    }
+
+    fun selectOption(index: Int) {
+        val h = host ?: return
+        h.selectOption(index)
+        prefs.edit { putInt("option-${h.gameId}", h.option) }
+    }
+
     fun startGame() { host?.startGame() }
     fun endGame() { host?.endGame() }
     fun move(data: String) { host?.move(data); client?.move(data) }
@@ -119,6 +165,7 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun leave() {
+        clock.removeCallbacks(tick)
         host?.let { it.onChange = {}; it.close() }
         client?.let { it.onChange = {}; it.close() }
         host = null
@@ -126,23 +173,33 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         refresh()
     }
 
+    private var lastView: String? = null
+    private var viewAt = 0L
+
     private fun refresh() {
         val h = host
         val c = client
         val hostView = h?.gameView
         val clientGame = c?.gameId
         val clientView = c?.gameView
+        val view = hostView ?: clientView
+        if (view != lastView) {
+            lastView = view
+            viewAt = SystemClock.elapsedRealtime()
+        }
         ui = when {
-            h != null && hostView != null -> Ui.Playing(true, HostSession.HOST_ID, h.players, h.gameId, hostView, h.startProblem)
-            h != null -> Ui.Lobby(true, h.joinCode, HostSession.HOST_ID, h.players, h.pings, h.error, h.gameId, h.startProblem)
+            h != null && hostView != null -> Ui.Playing(true, HostSession.HOST_ID, h.players, h.gameId, hostView, viewAt, h.startProblem)
+            h != null -> Ui.Lobby(true, h.joinCode, HostSession.HOST_ID, h.players, h.pings, h.error, h.gameId, h.option, h.startProblem)
             c != null && c.status == ClientSession.Status.IN_LOBBY && clientGame != null && clientView != null ->
-                Ui.Playing(false, c.myId.orEmpty(), c.players, clientGame, clientView, null)
+                Ui.Playing(false, c.myId.orEmpty(), c.players, clientGame, clientView, viewAt, null)
             c != null && c.status == ClientSession.Status.IN_LOBBY ->
-                Ui.Lobby(false, null, c.myId.orEmpty(), c.players, c.pings, c.error, c.lobbyGame, null)
+                Ui.Lobby(false, null, c.myId.orEmpty(), c.players, c.pings, c.error, c.lobbyGame, c.lobbyOption, null)
             c != null -> Ui.Finding(c.status, c.hosts, c.rejectReason, c.error)
             else -> Ui.Home
         }
     }
 
     override fun onCleared() = leave()
+
+    private companion object { const val TICK_MS = 250L }
 }

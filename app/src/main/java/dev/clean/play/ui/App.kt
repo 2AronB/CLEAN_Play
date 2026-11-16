@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import dev.clean.play.PlayViewModel
 import dev.clean.play.Ui
 import dev.clean.play.game.CrazyEights
+import dev.clean.play.game.Defuse
+import dev.clean.play.game.DefuseView
 import dev.clean.play.game.DiceView
 import dev.clean.play.game.EightsView
 import dev.clean.play.game.Games
@@ -281,6 +283,18 @@ private fun Lobby(ui: Ui.Lobby, vm: PlayViewModel, onLeave: () -> Unit) {
                 }
             }
         }
+        val options = Games.byId(ui.gameId)?.options.orEmpty()
+        if (options.isNotEmpty()) {
+            Text("Difficulty", style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                options.forEachIndexed { index, label ->
+                    // The chosen one is the filled button and also says so in words.
+                    if (index == ui.option) Button(onClick = {}) { Text("$label ✓") }
+                    else OutlinedButton(onClick = { vm.selectOption(index) }) { Text(label) }
+                }
+            }
+        }
+        if (ui.gameId == Defuse.id) ColourblindSwitch(vm)
         Button(onClick = vm::startGame, enabled = ui.startProblem == null, modifier = Modifier.fillMaxWidth()) { Text("Start game") }
         ui.startProblem?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
     } else {
@@ -288,7 +302,9 @@ private fun Lobby(ui: Ui.Lobby, vm: PlayViewModel, onLeave: () -> Unit) {
         if (game != null) {
             Text("${game.title} (${game.players.first}–${game.players.last} players)")
             Text(game.blurb, style = MaterialTheme.typography.bodySmall)
+            game.options.getOrNull(ui.option)?.let { Text("Difficulty: $it") }
         }
+        if (ui.gameId == Defuse.id) ColourblindSwitch(vm)
         Text("The host starts the game when everyone is ready.", style = MaterialTheme.typography.bodySmall)
     }
     OutlinedButton(onClick = onLeave, modifier = Modifier.fillMaxWidth()) { Text(if (ui.isHost) "Close game" else "Leave game") }
@@ -320,8 +336,10 @@ private fun Playing(ui: Ui.Playing, vm: PlayViewModel, onLeave: () -> Unit) {
     val over = when (ui.gameId) {
         CrazyEights.id -> EightsView.decode(ui.view)?.let { EightsScreen(it, ui, canAct, vm::move); it.over }
         LiarsDice.id -> DiceView.decode(ui.view)?.let { DiceScreen(it, ui, canAct, vm::move); it.winner != null }
+        Defuse.id -> DefuseView.decode(ui.view)?.let { DefuseScreen(it, ui, canAct, vm.colourblind, move = vm::move); it.over }
         else -> null
     }
+    if (ui.gameId == Defuse.id) ColourblindSwitch(vm)
     if (over == null) ErrorText("This phone could not read the game. Make sure every phone has the same version of CLEAN Play.")
     if (ui.isHost) {
         if (over == true) {
@@ -333,6 +351,18 @@ private fun Playing(ui: Ui.Playing, vm: PlayViewModel, onLeave: () -> Unit) {
         Text("The host can start another game.", style = MaterialTheme.typography.bodySmall)
     }
     OutlinedButton(onClick = onLeave, modifier = Modifier.fillMaxWidth()) { Text(if (ui.isHost) "Close game" else "Leave game") }
+}
+
+/** A per-phone display choice (D-019). It never changes the puzzle and is not sent anywhere. */
+@Composable
+private fun ColourblindSwitch(vm: PlayViewModel) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Colour labels on this phone")
+            Text("Writes each colour's name next to it. Same puzzle either way.", style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(checked = vm.colourblind, onCheckedChange = vm::updateColourblind)
+    }
 }
 
 @Composable

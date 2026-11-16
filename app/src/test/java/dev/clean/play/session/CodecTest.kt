@@ -20,6 +20,7 @@ class CodecTest {
         roundTrip(Message.Lobby(List(MAX_PLAYERS) { Player("id$it", "Player $it", it % 2 == 0, it % 3 != 0, it == 0) }))
         roundTrip(Message.PingFrom("Zoë 🎲", "¡hola! 你好"))
         roundTrip(Message.Lobby(List(2) { Player("p$it", "Player $it", true, true, it == 0) }, "eights"))
+        roundTrip(Message.Lobby(List(2) { Player("p$it", "Player $it", true, true, it == 0) }, "defuse", 2))
         roundTrip(Message.Move("P:8H:S"))
         roundTrip(Message.Game("eights", "p0=5,p1=7;p1;8H;S;30;AH,TD;;;p1:D"))
         roundTrip(Message.Game("dice", "p0=5;p0;;;;"))

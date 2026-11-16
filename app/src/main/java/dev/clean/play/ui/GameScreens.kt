@@ -1,6 +1,14 @@
 package dev.clean.play.ui
 
+import android.os.SystemClock
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -16,6 +24,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +33,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -30,9 +42,14 @@ import androidx.compose.ui.unit.dp
 import dev.clean.play.Ui
 import dev.clean.play.game.Bid
 import dev.clean.play.game.Card as PlayingCard
+import dev.clean.play.game.Defuse
+import dev.clean.play.game.DefuseView
 import dev.clean.play.game.DiceView
 import dev.clean.play.game.EightsView
+import dev.clean.play.game.Hue
+import dev.clean.play.game.Kind
 import dev.clean.play.game.Suit
+import kotlinx.coroutines.delay
 
 // Plain game screens (slice S2). They only show the view the host sent this phone and
 // turn taps into move requests; the host decides what is allowed.
@@ -237,4 +254,207 @@ internal fun DiceScreen(view: DiceView, ui: Ui.Playing, canAct: Boolean, move: (
     if (bid != null) {
         OutlinedButton(onClick = { move("L") }, enabled = canAct, modifier = Modifier.fillMaxWidth()) { Text("Call liar") }
     }
+}
+
+// ---- CLEAN Defuse ----
+
+private fun Hue.color() = when (this) {
+    Hue.RED -> Color(0xFFD32F2F)
+    Hue.BLUE -> Color(0xFF1976D2)
+    Hue.YELLOW -> Color(0xFFFBC02D)
+    Hue.GREEN -> Color(0xFF388E3C)
+    Hue.WHITE -> Color(0xFFFFFFFF)
+    Hue.PURPLE -> Color(0xFF7B1FA2)
+}
+
+private fun clock(ms: Long): String {
+    val seconds = (ms + 999) / 1000
+    return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+}
+
+/** A colour as a light. With colour labels on, its name is written beside it (D-019). */
+@Composable
+private fun HueDot(hue: Hue, labels: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.size(22.dp).background(hue.color(), CircleShape).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
+        if (labels) Text(hue.label, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun PanelCard(title: String, content: @Composable () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            content()
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun DefuseScreen(view: DefuseView, ui: Ui.Playing, canAct: Boolean, labels: Boolean, move: (String) -> Unit) {
+    val running = canAct && !view.over
+    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    LaunchedEffect(running, ui.viewAt) {
+        while (running) {
+            now = SystemClock.elapsedRealtime()
+            delay(200)
+        }
+    }
+    // The host keeps the real clock; between its messages this phone counts down by itself.
+    val left = if (running) (view.leftMs - (now - ui.viewAt)).coerceIn(0, view.leftMs) else view.leftMs
+    val whose = { id: String -> if (id == ui.myId) "your" else "${ui.nameOf(id)}'s" }
+    val playing = view.phase == DefuseView.Phase.PLAY
+    val mySeat = view.seats.firstOrNull { it.id == ui.myId }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            when (view.phase) {
+                DefuseView.Phase.WON -> {
+                    Text("Device defused!", style = MaterialTheme.typography.headlineMedium)
+                    Text("${clock(left)} left on the clock, ${view.mistakes} of ${Defuse.MAX_MISTAKES} mistakes used.")
+                }
+                DefuseView.Phase.LOST_TIME -> {
+                    Text("Time ran out", style = MaterialTheme.typography.headlineMedium)
+                    Text("${view.seats.count { it.solved }} of ${view.seats.size} panels were solved.")
+                }
+                DefuseView.Phase.LOST_MISTAKES -> {
+                    Text("One mistake too many", style = MaterialTheme.typography.headlineMedium)
+                    Text("${view.seats.count { it.solved }} of ${view.seats.size} panels were solved, with ${clock(left)} left.")
+                }
+                else -> {
+                    Text(clock(left), style = MaterialTheme.typography.displayMedium)
+                    Text(
+                        when (Defuse.MAX_MISTAKES - view.mistakes) {
+                            0 -> "Mistakes: ${view.mistakes}. The next one ends the mission!"
+                            else -> "Mistakes: ${view.mistakes}. The table can afford ${Defuse.MAX_MISTAKES - view.mistakes} more."
+                        },
+                        fontWeight = if (view.mistakes > 0) FontWeight.Bold else FontWeight.Normal,
+                    )
+                }
+            }
+            val who = view.last.drop(2)
+            val mine = who == ui.myId
+            when (view.last.take(2)) {
+                "M:" -> Text("${ui.nameOf(who)} made a mistake.", color = MaterialTheme.colorScheme.error)
+                "S:" -> Text(if (mine) "You solved your panel." else "${ui.nameOf(who)} solved their panel.")
+                "K:" -> Text(if (mine) "You turned your key." else "${ui.nameOf(who)} turned their key.")
+            }
+        }
+    }
+
+    if (view.flashing && !view.over) {
+        Card(Modifier.fillMaxWidth()) {
+            Text(
+                "⚠ Your lamp has started FLASHING. Tell the table — someone's rules depend on it.",
+                Modifier.padding(12.dp),
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+
+    view.joint?.let { joint ->
+        PanelCard("Final step: turn the keys in order") {
+            Text("Every panel is solved. Each player has a key. Work out the order together; a key turned out of order is a mistake and resets them all.")
+            Text("Your key: ${Defuse.KEYS[joint.myKey]}", style = MaterialTheme.typography.titleLarge)
+            val clueKey = Defuse.KEYS[joint.clueKey]
+            Text(
+                "You know: " + (joint.clueAfter?.let { "$clueKey is turned straight after ${Defuse.KEYS[it]}." } ?: "$clueKey is turned first."),
+                fontWeight = FontWeight.Bold,
+            )
+            Text("Keys turned: ${joint.turned} of ${joint.total}")
+            Button(onClick = { move("K") }, enabled = canAct && !joint.done, modifier = Modifier.fillMaxWidth()) {
+                Text(if (joint.done) "Your key is turned" else "Turn my key (${Defuse.KEYS[joint.myKey]})")
+            }
+        }
+    }
+
+    view.panel?.let { panel ->
+        val solved = mySeat?.solved == true
+        val live = canAct && playing && !solved
+        PanelCard("Your panel: ${panel.kind.label}" + if (solved) " — solved ✓" else "") {
+            if (!solved && playing) {
+                Text("The rules for this panel are on other phones. Describe it and ask what to do.", style = MaterialTheme.typography.bodySmall)
+            }
+            when (panel.kind) {
+                Kind.WIRES -> panel.row.forEachIndexed { i, hue ->
+                    val cut = i in panel.cut
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("${i + 1}", style = MaterialTheme.typography.titleLarge)
+                        Box(
+                            Modifier.weight(1f).height(16.dp).alpha(if (cut) 0.25f else 1f)
+                                .background(hue.color(), RoundedCornerShape(8.dp))
+                                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp)),
+                        )
+                        if (labels) Text(hue.label, fontWeight = FontWeight.Bold)
+                        OutlinedButton(onClick = { move("C$i") }, enabled = live && !cut) { Text(if (cut) "Cut ✓" else "Cut") }
+                    }
+                }
+                Kind.SWITCHES -> {
+                    panel.row.forEachIndexed { i, hue ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Switch ${i + 1}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                            Text("light", style = MaterialTheme.typography.bodySmall)
+                            HueDot(hue, labels)
+                            OutlinedButton(onClick = { move("T$i") }, enabled = live) { Text(if (panel.set[i]) "▲ UP" else "▼ DOWN") }
+                        }
+                    }
+                    Button(onClick = { move("L") }, enabled = live, modifier = Modifier.fillMaxWidth()) { Text("Lock the switches in") }
+                    if (!solved) Text("Flip switches as often as you like. Locking in the wrong setting is a mistake.", style = MaterialTheme.typography.bodySmall)
+                }
+                Kind.SYMBOLS -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    panel.grid.forEach { sym ->
+                        val pressed = sym in panel.pressed
+                        OutlinedButton(
+                            onClick = { move("P${sym.code}") },
+                            enabled = live && !pressed,
+                            modifier = Modifier.semantics { contentDescription = sym.label + if (pressed) ", pressed" else "" },
+                        ) { Text(if (pressed) "${sym.glyph}✓" else sym.glyph, style = MaterialTheme.typography.headlineMedium) }
+                    }
+                }
+            }
+        }
+    }
+
+    if (view.lamp != null || view.serial.isNotEmpty()) {
+        PanelCard("Also on your phone") {
+            view.lamp?.let {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Your lamp:")
+                    HueDot(it, labels)
+                    if (view.flashing) Text("FLASHING", fontWeight = FontWeight.Bold)
+                }
+            }
+            view.serial.forEach { Text("Serial code, part ${it.number} of ${it.total}: ${it.text}", fontWeight = FontWeight.Bold) }
+            if (view.serial.isEmpty()) Text("Other phones hold the serial code, in 3 parts.", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+
+    if (view.lines.isNotEmpty() && !view.over) {
+        Text("Rules you hold for other players", style = MaterialTheme.typography.titleMedium)
+        view.lines.groupBy { it.owner }.forEach { (owner, held) ->
+            val seat = view.seats.firstOrNull { it.id == owner }
+            val kind = seat?.kind
+            PanelCard("For ${whose(owner)} ${kind?.label ?: ""} panel" + if (seat?.solved == true) " — solved ✓" else "") {
+                if (seat?.solved != true) {
+                    val total = held.first().total
+                    if (held.size < total) Text("You hold ${held.size} of its $total rules. Other phones hold the rest.", fontWeight = FontWeight.Bold)
+                    Text(
+                        when (kind) {
+                            Kind.WIRES -> "Rule 1 is the first cut, rule 2 the second, and so on. Wires are numbered from the top; \"first\" and \"last\" count cut wires too."
+                            Kind.SWITCHES -> "Follow the rules in number order; a later rule beats an earlier one. Then they lock in."
+                            Kind.SYMBOLS -> "Together the rules allow exactly one order. Pressing a wrong symbol is a mistake."
+                            null -> ""
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    held.sortedBy { it.number }.forEach { Text("Rule ${it.number} of ${it.total}: ${it.line.text(whose)}") }
+                }
+            }
+        }
+    }
+
+    Seats(ui, view.seats.map { it.id to "${it.kind.label}${if (it.solved) " — solved ✓" else ""}" }, null)
 }

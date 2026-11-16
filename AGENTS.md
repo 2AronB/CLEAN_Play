@@ -5,10 +5,11 @@ Read docs/CONTINUE.md, then the relevant requirement in docs/PRODUCT.md.
 Read docs/PLAN.md for how the app is built and the next slices, docs/DECISIONS.md
 for lasting choices. Read only files needed for the task.
 Current phase: implementation. Baseline approved 2026-11-15 (D-022); slices
-S0–S2 are authorized (D-023, D-031) and built: networking, Crazy Eights and
-Liar's Dice (D-033) on plain screens. The owner's phone checklists
-(docs/TEST-S1.md, docs/TEST-S2.md) are outstanding. S3 onward is not
-authorized. Order: finished look, then Defuse (D-030).
+S0–S2, S4 and S5 are authorized (D-023, D-031, D-034) and built: networking,
+Crazy Eights, Liar's Dice (D-033) and CLEAN Defuse (D-035) on plain screens.
+The owner's phone checklists (docs/TEST-S1.md, docs/TEST-S2.md,
+docs/TEST-S5.md) are outstanding. S3 (finished look) and anything later are
+not authorized.
 
 ## Product contract
 - Purpose/user: a free collection of in-person multiplayer games for 2–8 people
@@ -20,7 +21,7 @@ authorized. Order: finished look, then Defuse (D-030).
   CLEAN Defuse mission (every phone has its own panel plus another player's
   rules, D-016), then see results and replay.
 - Scope/non-goals: docs/PRODUCT.md (baseline approved 2026-11-15). Built games:
-  Crazy Eights and Liar's Dice; Defuse is next (D-030). Do not build Heist or
+  Crazy Eights, Liar's Dice and Defuse. Do not build Heist or
   any other game without the owner asking.
 - Privacy/connectivity/accounts: no ads, tracking, analytics, accounts,
   subscriptions, paywalls or artificial gameplay limits. No server, cloud service
@@ -81,6 +82,7 @@ Do not change global or personal settings. A local Git repository exists
 - A game is one file in `game/` implementing `GameType`/`GameState` (rules, the
   per-player view, moves as short text), one screen in `ui/GameScreens.kt`, and
   one line in `Games.all`. Lobby and network code must not need to change.
+  A game may offer one lobby setting and may have a clock (D-036).
 - Randomness (missions, roles) must be seedable so games can be reproduced in tests.
 - A player dropping or rejoining must not corrupt or silently end a game:
   a dropped player pauses it and can rejoin; the host leaving ends it (D-022).
@@ -96,7 +98,8 @@ Do not change global or personal settings. A local Git repository exists
   tested through the in-memory `FakeNetwork` in the test sources.
 - An emulator can smoke-test screens and that hosting starts, but cannot prove
   two phones connect, and cannot show a game screen (a game needs two phones).
-  Real-phone results come only from the owner (docs/TEST-S1.md, docs/TEST-S2.md).
+  Real-phone results come only from the owner (docs/TEST-S1.md, docs/TEST-S2.md,
+  docs/TEST-S5.md).
 - No local Git remote exists; commit locally, never push without being asked.
 - Rule/generator tests, real UI navigation, multi-device connection checks and
   human playtesting are separate; report each separately.

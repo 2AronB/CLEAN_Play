@@ -1,8 +1,8 @@
 # CLEAN Play — plan
 
-Status on 2026-11-15: S0, S1 and S2 are built (D-023, D-031), plus a second
-small game, Liar's Dice (D-033). **Nothing after S2 is authorized.** The order
-in "Next slices" is approved (D-030); each slice still needs its own go-ahead.
+Status on 2026-11-15: S0, S1, S2, S4 and S5 are built (D-023, D-031, D-034),
+plus a second small game, Liar's Dice (D-033). Defuse was built ahead of S3 at
+the owner's request. **S3 and anything later are not authorized.**
 
 ## How the app is put together
 - **Stack:** Android 13+, Kotlin + Jetpack Compose (D-010, D-011, D-020).
@@ -10,7 +10,8 @@ in "Next slices" is approved (D-030); each slice still needs its own go-ahead.
   1. **Game core** (`game/`) — pure rules per game: `GameType` deals a game from
      a seed; `GameState` applies a move or refuses it, and produces each
      player's private view. Moves and views are short text. No screen or
-     network code. Built: `CrazyEights.kt`, `LiarsDice.kt`.
+     network code. Built: `CrazyEights.kt`, `LiarsDice.kt`, `Defuse.kt`. A game
+     may also offer one lobby setting and have a clock (D-036).
   2. **Session** (`session/`) — the lobby and the game table: players, ready,
      join code, rejoin, picking and starting a game, carrying moves to the host
      and each player's own view back, pause on a drop, play again. The host
@@ -22,7 +23,8 @@ in "Next slices" is approved (D-030); each slice still needs its own go-ahead.
      what the session gives them. `ui/GameScreens.kt` has one screen per game.
 - **Adding a game:** one rules file in `game/`, one screen, one line in
   `Games.all`. Liar's Dice was added this way without touching lobby or
-  network code.
+  network code. Defuse needed three small shared additions (D-036): a lobby
+  setting, a clock, and re-sending views when a player drops or returns.
 - **Secrets:** a phone is only ever sent what its player may see. Rejoin keys
   never leave the host (D-027). New phones need the host's join code (D-028).
 
@@ -50,10 +52,11 @@ in "Next slices" is approved (D-030); each slice still needs its own go-ahead.
 | Phone sleeps / walks away mid-game | Could stall or end a game for everyone. | Built: a dropped player pauses the game and can rejoin; the host can carry on without them; host leaving ends it. Covered by automated tests; on real phones TEST-S1 C3–C4 and TEST-S2 section C are still to run. |
 | Host impersonation | Join code is typed into whichever phone answers to the host's name (D-028). | Add Nearby's matching-digits check before a game with secret information ships. |
 | Google Play review (D-013) | Nearby permissions need a stated reason and a data-safety declaration; policies change. | Check current policy before a release; reuse the checklist in CLEAN Stretch docs/PLAY_RELEASE.md. |
-| Over-building the framework | Few games exist to shape it. | Two turn-based games share it now. Defuse needs things they do not (a timer, simultaneous actions); add those only when Defuse is built. |
+| Over-building the framework | Few games exist to shape it. | Three games share it now. Defuse added only a lobby setting and a clock (D-036). |
+| Defuse is untested by people | Every mission is proven solvable by tests, but nobody has played one or seen the screen. Fun, wording, time limits and "chaotic shouting" (R-012) are guesses. | Owner's two-phone checklist (docs/TEST-S5.md), then a playtest with the largest group available. |
 | Old Nearby library | Pinned to 19.3.0 because newer ones need newer build tools (D-024). | Revisit when Kotlin/Android build tools are next upgraded across the CLEAN apps. |
 
-## Next slices (order approved, D-030; S2 done, S3 onward not authorized)
+## Next slices (S2, S4, S5 done; S3 not authorized)
 The owner suggested (2026-11-15) starting with "a very easy game with already
 determined rules" instead of designing and building Defuse at the same time.
 Approved: **Crazy Eights first, Defuse second.** The earlier plan
@@ -69,8 +72,8 @@ its own. Cost: the first playable thing is not the app's distinctive idea.
 |---|---|---|---|
 | S2 ✔ built | **Crazy Eights, playable on two phones, plain screens.** Host starts the game from the lobby when everyone is ready. Rules engine with a seeded shuffle. Each phone sees only its own hand. Turns, drawing, eights choosing a suit, win screen, play again. Dropped player pauses the game and can rejoin; host can remove them to continue. | R-004, R-005, R-009, R-010, new R-014 | Rule tests (legal/illegal moves, eights, empty stock, win, every seat count); a test that no phone is ever sent another hand; whole games played through the fake network; owner's two-phone checklist. |
 | S3 | **Finished look.** Design system, game library screen (Crazy Eights playable, "Coming later" row), polished lobby and card table, light/dark, system font size. | R-001–R-003, R-006 | Build/lint; emulator screenshots; owner's look-and-feel review. |
-| S4 | **Defuse rules.** Mission generator, three panel types, per-player views, group scaling (D-017), timer, mistakes. | R-007, R-008, R-012 | Seeded tests: every mission solvable at 2–8 players, nobody can solve alone, no secret reaches the wrong phone. |
-| S5 | **Defuse screens** on real phones: play, results, replay, colourblind mode. | R-004–R-008, D-019 | Two-phone checklist; playtest at the largest group available. |
+| S4 ✔ built | **Defuse rules.** Mission generator, three panel types, per-player views, group scaling (D-017), timer, mistakes. | R-007, R-008, R-012 | Seeded tests: every mission solvable at 2–8 players, nobody can solve alone, no secret reaches the wrong phone. |
+| S5 ✔ built, unseen | **Defuse screens** on real phones: play, results, replay, colourblind mode. | R-004–R-008, D-019 | Two-phone checklist (docs/TEST-S5.md, not yet run); playtest at the largest group available. |
 
 S2 design notes (so the slice starts from decisions, not a blank page):
 - *What a game plugs in:* a setup function (players, seed, settings → state), an
@@ -89,5 +92,13 @@ checks are in place; the two-phone checklist is docs/TEST-S2.md (not yet run).
 Things S3 should pick up: the game screens have only been exercised by tests,
 never seen on a device; card and dice layouts on small screens and large font
 sizes; a rules/help text per game.
+
+S4–S5 as built: wire version 5; `game/Defuse.kt` holds the generator, the
+rules, and each phone's view; rules travel as short codes and each phone turns
+them into sentences, so tests can solve a mission from exactly what phones are
+sent. Things S3 should pick up for Defuse: the screen is a long plain scroll
+(clock, panel, lamp, rules, players) and has never been seen on a device; the
+clock should stay visible while scrolling; wires, switches and symbols are
+drawn with stock buttons; no sound or vibration.
 
 Heist and the rest of the backlog are not planned.

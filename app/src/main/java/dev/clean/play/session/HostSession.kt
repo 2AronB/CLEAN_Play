@@ -52,6 +52,9 @@ class HostSession(
 
     /** The game the host has picked in the lobby. */
     var gameId: String = Games.all.first().id; private set
+
+    /** The host's pick from the game's own setting (difficulty in Defuse); 0 for games without one. */
+    var option: Int = Games.all.first().defaultOption; private set
     private var game: GameState? = null
 
     /** The host player's own view of the running game; null while in the lobby. */
@@ -63,8 +66,24 @@ class HostSession(
 
     fun selectGame(id: String) {
         if (game != null || Games.byId(id) == null) return
+        if (id != gameId) option = Games.byId(id)?.defaultOption ?: 0
         gameId = id
         publish()
+    }
+
+    fun selectOption(index: Int) {
+        if (game != null || index !in Games.byId(gameId)?.options.orEmpty().indices) return
+        option = index
+        publish()
+    }
+
+    /**
+     * Tells the running game that [ms] of real time has passed. The clock stands still
+     * while the game is paused. Whoever owns this session calls it about once a second.
+     */
+    fun tick(ms: Long) {
+        val current = game ?: return
+        if (!paused && current.tick(ms)) sendViews()
     }
 
     /** Why the game cannot start yet, in words for the host; null when it can. */
@@ -86,7 +105,7 @@ class HostSession(
     fun startGame(): Boolean {
         if (startProblem != null) return false
         val type = Games.byId(gameId) ?: return false
-        game = type.start(seats.map { it.id }, Random(random.nextLong()))
+        game = type.start(seats.map { it.id }, Random(random.nextLong()), option)
         seats.forEach { it.ready = false }
         publish()
         sendViews()
@@ -154,6 +173,8 @@ class HostSession(
             seat.peerId = null
             seat.ready = false
             publish()
+            // Everyone's view carries the game clock, so they all stop at the same moment.
+            sendViews()
         }
 
         override fun onMessage(peerId: String, bytes: ByteArray) {
@@ -192,8 +213,9 @@ class HostSession(
         }
         send(peerId, Message.Welcome(seat.id))
         publish()
-        // A returning player gets their own view back, and the game resumes.
-        game?.let { send(peerId, Message.Game(gameId, it.view(seat.id))) }
+        // A returning player gets their own view back, and the game resumes. Everyone is
+        // sent their own view again so that clocks restart together.
+        sendViews()
     }
 
     private fun differentCode(): String {
@@ -222,7 +244,7 @@ class HostSession(
 
     private fun publish() {
         players = snapshot()
-        val message = Message.Lobby(players, gameId)
+        val message = Message.Lobby(players, gameId, option)
         seats.forEach { seat -> seat.peerId?.let { send(it, message) } }
         onChange()
     }

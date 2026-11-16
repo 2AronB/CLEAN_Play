@@ -4,7 +4,8 @@
 baseline", D-022). Approval covers scope and rules, not code, dependencies or
 permissions. Changes since approval are marked with their decision number.
 Changed after approval: Crazy Eights is the first game, ahead of Defuse (D-030, approved);
-Crazy Eights and a second small game, Liar's Dice, are built (D-031–D-033).
+Crazy Eights and a second small game, Liar's Dice, are built (D-031–D-033);
+CLEAN Defuse is built on plain screens, ahead of the finished look (D-034–D-037).
 Labels: *Owner* = stated by the owner; *Proposed* = recommendation awaiting a decision.
 
 ## Purpose
@@ -92,6 +93,43 @@ with seconds left, see a shared result screen and tap Play again.
   a mission is never easier, harder or unsolvable because of the mode.
 - **Settings in the lobby:** difficulty (Easy/Normal/Hard changes timer and
   rule complexity) only.
+
+## Defuse as built (S4–S5; agent's choices under D-034, recorded in D-035 — owner has not played it)
+- **Panels.** *Wires:* 4–6 coloured wires; the rules name 2–3 wires to cut, in
+  order ("If the panel has exactly 2 red wires, cut the first blue wire.
+  Otherwise cut wire 4."). *Switches:* 4–6 switches, each under a coloured
+  light; rules say which light colours mean up or down, then later rules
+  override single switches; flip freely, then lock in. *Symbols:* 6 or 9
+  symbols; the rules say which never to press and give clues ("press the moon
+  some time before the star") that allow exactly one order for the rest.
+- **Mistakes.** A wrong cut, a wrong symbol, locking in a wrong setting, or a
+  key out of order. Two are forgiven; the third ends the mission. Progress on a
+  panel is kept after a mistake.
+- **Final step (every size).** When all panels are solved each phone shows a key
+  with a code name and one fact ("HERON is turned straight after LYNX"). Nobody
+  holds the fact about their own key. Keys must be turned in order.
+- **By table size.** 2: each phone holds all of the other's rules; rules only
+  ask about the panel itself. 3–4: rules go round the table (A holds B's, B
+  holds C's…); every phone has a lamp colour and the device has a serial code
+  held in three pieces; every panel has at least one rule about someone else's
+  lamp, "anyone's" lamp, or the serial code. 5–6: each panel's rules are split
+  between two phones; 7–8: between three. From 5 up, one lamp starts flashing
+  20–45% of the way through the clock, and every switches panel has a rule that
+  depends on it.
+- **Clock.** Easy 6:00, Normal 5:00, Hard 4:00, plus 15 seconds per player
+  above four. It stops while a player is disconnected.
+- **A removed player** takes their panel with them. The rules and serial piece
+  they held move to other phones; rules about their lamp keep the answer they
+  had and say so plainly.
+- **What each phone is sent:** its own panel and lamp, the rule lines and serial
+  piece it holds, the clock, the mistake count, which kind of panel each player
+  has and whether it is solved, and — in the final step — its own key and one
+  fact. Never its own rules, another panel, or another phone's rule lines.
+- **Colour labels** (the colourblind mode, D-019): a switch on each phone that
+  writes the colour's name beside every wire and light. The rules always use
+  those same names. The host never learns the setting.
+- **Not built from the D-017 list:** two players pressing at the same moment;
+  numbers read off another panel. One surprise only.
 
 ## Build order
 Approved (D-018, D-022): networking first — "All of the game relies on the
@@ -219,6 +257,8 @@ possible, but build nothing for Heist now.
 
 ## Open questions
 - **Q-14 Polish before or after the first game.** Done in that order: games first, polish next (PLAN S3).
+- **Q-16 Review the agent's Defuse choices** (D-035–D-037) after playing it:
+  puzzles, numbers, wording, and the two D-017 ideas left out.
 - **Q-15 Review the agent's choices.** D-032 (lobby and pause behaviour, small
   Crazy Eights rules) and D-033 (Liar's Dice as the second game, no wild ones)
   were made while the owner was away. Keep, change or drop?
