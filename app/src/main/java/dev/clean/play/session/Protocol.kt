@@ -1,7 +1,7 @@
 package dev.clean.play.session
 
 /** Bump when the wire format changes; phones on different versions refuse to play together. */
-const val PROTOCOL_VERSION = 1
+const val PROTOCOL_VERSION = 2
 const val MAX_PLAYERS = 8
 const val MAX_NAME_LENGTH = 20
 const val MAX_TEXT_LENGTH = 100
@@ -21,7 +21,8 @@ enum class RejectReason { FULL, VERSION, REMOVED }
 /** Everything phones say to each other in the lobby. */
 sealed interface Message {
     // Player's phone -> host
-    data class Hello(val version: Int, val playerId: String, val name: String) : Message
+    /** [token] is this phone's private rejoin key. The host never passes it on to other phones. */
+    data class Hello(val version: Int, val token: String, val name: String) : Message
     data class SetReady(val ready: Boolean) : Message
     data class Ping(val text: String) : Message
 
@@ -48,7 +49,7 @@ object Codec {
 
     fun encode(message: Message): ByteArray {
         val fields: List<String> = when (message) {
-            is Message.Hello -> listOf("H", message.version.toString(), clean(message.playerId, MAX_ID_LENGTH), cleanName(message.name))
+            is Message.Hello -> listOf("H", message.version.toString(), clean(message.token, MAX_ID_LENGTH), cleanName(message.name))
             is Message.SetReady -> listOf("R", flag(message.ready))
             is Message.Ping -> listOf("P", clean(message.text, MAX_TEXT_LENGTH))
             is Message.Welcome -> listOf("W", clean(message.playerId, MAX_ID_LENGTH))

@@ -11,11 +11,16 @@ import dev.clean.play.net.HostTransport
 class HostSession(
     private val transport: HostTransport,
     hostName: String,
-    private val hostId: String,
 ) {
-    private class Seat(val id: String, val name: String, var ready: Boolean, var peerId: String?, val isHost: Boolean)
+    /**
+     * [id] is public and shown to everyone. [token] is the private key a phone uses to get
+     * its seat back after a drop; it is never sent to any other phone, so knowing who is
+     * in the lobby is not enough to take someone's seat.
+     */
+    private class Seat(val id: String, val token: String?, val name: String, var ready: Boolean, var peerId: String?, val isHost: Boolean)
 
-    private val seats = mutableListOf(Seat(hostId, cleanName(hostName), ready = false, peerId = null, isHost = true))
+    private val seats = mutableListOf(Seat(HOST_ID, token = null, cleanName(hostName), ready = false, peerId = null, isHost = true))
+    private var nextSeat = 1
 
     var players: List<Player> = snapshot(); private set
     var pings: List<String> = emptyList(); private set
@@ -71,17 +76,17 @@ class HostSession(
 
     private fun hello(peerId: String, hello: Message.Hello) {
         if (hello.version != PROTOCOL_VERSION) return send(peerId, Message.Rejected(RejectReason.VERSION))
-        if (hello.playerId == hostId) return send(peerId, Message.Rejected(RejectReason.FULL))
-        val returning = seats.firstOrNull { it.id == hello.playerId }
-        if (returning != null) {
+        var seat = seats.firstOrNull { it.token == hello.token }
+        if (seat != null) {
             // Same player coming back after a drop (or on a fresh connection): same seat.
-            returning.peerId = peerId
-            returning.ready = false
+            seat.peerId = peerId
+            seat.ready = false
         } else {
             if (seats.size >= MAX_PLAYERS) return send(peerId, Message.Rejected(RejectReason.FULL))
-            seats += Seat(hello.playerId, uniqueName(cleanName(hello.name)), ready = false, peerId = peerId, isHost = false)
+            seat = Seat("p${nextSeat++}", hello.token, uniqueName(cleanName(hello.name)), ready = false, peerId = peerId, isHost = false)
+            seats += seat
         }
-        send(peerId, Message.Welcome(hello.playerId))
+        send(peerId, Message.Welcome(seat.id))
         publish()
     }
 
@@ -114,5 +119,8 @@ class HostSession(
     private fun seatOf(peerId: String) = seats.firstOrNull { it.peerId == peerId }
     private fun send(peerId: String, message: Message) = transport.send(peerId, Codec.encode(message))
 
-    companion object { const val MAX_LOG = 20 }
+    companion object {
+        const val MAX_LOG = 20
+        const val HOST_ID = "p0"
+    }
 }

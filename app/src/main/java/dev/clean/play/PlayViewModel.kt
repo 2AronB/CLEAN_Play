@@ -38,11 +38,12 @@ sealed interface Ui {
 
 /**
  * Holds the live session so it survives screen rotation. The only saved data is the
- * player's name (Q-7). The player id is random and lasts only while the app is open.
+ * player's name (Q-7). The rejoin key is random, private to the host, and lasts only
+ * while the app is open.
  */
 class PlayViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
-    private val playerId = UUID.randomUUID().toString()
+    private val rejoinKey = UUID.randomUUID().toString()
     private var host: HostSession? = null
     private var client: ClientSession? = null
     private var pingCount = 0
@@ -57,7 +58,7 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
 
     fun host() {
         leave()
-        host = HostSession(NearbyHostTransport(getApplication()), cleanName(name), playerId).also {
+        host = HostSession(NearbyHostTransport(getApplication()), cleanName(name)).also {
             it.onChange = ::refresh
             it.start()
         }
@@ -66,7 +67,7 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
 
     fun find() {
         leave()
-        client = ClientSession(NearbyClientTransport(getApplication()), cleanName(name), playerId).also {
+        client = ClientSession(NearbyClientTransport(getApplication()), cleanName(name), rejoinKey).also {
             it.onChange = ::refresh
             it.start()
         }
@@ -96,8 +97,8 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         val h = host
         val c = client
         ui = when {
-            h != null -> Ui.Lobby(true, playerId, h.players, h.pings, h.error)
-            c != null && c.status == ClientSession.Status.IN_LOBBY -> Ui.Lobby(false, playerId, c.players, c.pings, c.error)
+            h != null -> Ui.Lobby(true, HostSession.HOST_ID, h.players, h.pings, h.error)
+            c != null && c.status == ClientSession.Status.IN_LOBBY -> Ui.Lobby(false, c.myId.orEmpty(), c.players, c.pings, c.error)
             c != null -> Ui.Finding(c.status, c.hosts, c.rejectReason, c.error)
             else -> Ui.Home
         }

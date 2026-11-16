@@ -6,19 +6,21 @@ import dev.clean.play.net.FoundHost
 
 /**
  * A joining phone's side of the lobby. It finds hosts, joins one, and then just
- * mirrors whatever the host says. [playerId] stays the same for as long as the app
- * is open, which is how the host gives a returning player their seat back.
+ * mirrors whatever the host says. [token] is a private key that stays the same for as
+ * long as the app is open; the host uses it to give a returning player their seat back
+ * and never shares it. [myId] is the public id the host assigns.
  */
 class ClientSession(
     private val transport: ClientTransport,
     name: String,
-    val playerId: String,
+    private val token: String,
 ) {
     enum class Status { SEARCHING, CONNECTING, IN_LOBBY, REJECTED, LOST }
 
     private val name = cleanName(name)
 
     var status = Status.SEARCHING; private set
+    var myId: String? = null; private set
     var hosts: List<FoundHost> = emptyList(); private set
     var players: List<Player> = emptyList(); private set
     var pings: List<String> = emptyList(); private set
@@ -72,7 +74,7 @@ class ClientSession(
         override fun onConnected() {
             // Google's guidance: searching can break live connections, so stop once joined.
             transport.stopDiscovery()
-            send(Message.Hello(PROTOCOL_VERSION, playerId, name))
+            send(Message.Hello(PROTOCOL_VERSION, token, name))
         }
 
         override fun onConnectFailed(message: String) {
@@ -91,7 +93,7 @@ class ClientSession(
 
         override fun onMessage(bytes: ByteArray) {
             when (val message = Codec.decode(bytes)) {
-                is Message.Welcome -> { status = Status.IN_LOBBY; onChange() }
+                is Message.Welcome -> { myId = message.playerId; status = Status.IN_LOBBY; onChange() }
                 is Message.Lobby -> { players = message.players; onChange() }
                 is Message.PingFrom -> {
                     pings = (pings + "${message.fromName}: ${message.text}").takeLast(HostSession.MAX_LOG)

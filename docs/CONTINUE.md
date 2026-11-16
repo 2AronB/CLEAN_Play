@@ -1,8 +1,9 @@
 # Continue here
 
 **State on 2026-11-15:** baseline approved (D-022). Slices S0 and S1 are
-authorized (D-023) and built. **S1 is not accepted yet: nothing has been tested
-on real phones.** S2 onward is not authorized. Decisions: D-001…D-026.
+authorized (D-023) and built. **S1 mostly passed on the owner's two phones**
+(results in docs/TEST-S1.md); three checks are untested and two need a re-run
+after a security fix. S2 onward is not authorized. Decisions: D-001…D-027.
 
 ## What the app does now (version 0.1.0-networking)
 - Start screen: name field (remembered), Host a game, Join a game, privacy note (R-013).
@@ -23,37 +24,49 @@ on real phones.** S2 onward is not authorized. Decisions: D-001…D-026.
 
 ## Checks actually run on 2026-11-15
 - `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` — passed.
-  18 unit tests, 0 failures (join/ready sync, 8 players + 9th refused, test
+  20 unit tests, 0 failures (join/ready sync, 8 players + 9th refused, test
   message to all 8, duplicate names, drop and rejoin, removal, host closing,
-  version mismatch, garbage input, no traffic to unseated phones, codec).
-  Lint: no issues.
+  version mismatch, garbage input, no traffic to unseated phones, rejoin keys
+  never sent to other phones, public id cannot take a seat, codec).
+  Lint: no issues. Re-run after the D-027 change.
 - Emulator (Android 17, one device): app launches; name is saved; permission
   prompt appears; hosting starts with no error; ready switch, test message,
   close-game dialog and the Join search screen work. One emulator cannot test
   two devices connecting.
 - Merged manifest checked: no INTERNET, no location permission.
 
+- Owner, two real phones, 2026-11-15 (build before D-027): connection, sync,
+  airplane mode, leave/rejoin, remove, close, role swap, name saved and
+  rotation all passed. See docs/TEST-S1.md for the exact list and notes.
+
 ## Not verified
-- Two real phones finding each other, joining, syncing, dropping, rejoining —
-  everything in `docs/TEST-S1.md`. This is the whole point of S1 and is pending.
-- Three or more real devices; range; behaviour when a phone sleeps.
+- On real phones: C3 (screen locked), C4 (out of range and back), D2
+  (permission denied). C1–C2 (leave and rejoin) on the build with D-027.
+- Three or more real devices; range.
+- Whether Bluetooth stays on after the app turned it on.
 - Whether `ACCESS_LOCAL_NETWORK` produces a second prompt on Android 17 phones
   (no separate prompt appeared on the emulator).
 
 ## Needs the owner
-1. Run `docs/TEST-S1.md` on the two phones and report results.
+1. Reinstall on both phones and run C1–C4 and D2 from `docs/TEST-S1.md`.
+2. Decide whether to add a join code to lobbies (see "Security" below).
 
 D-025 (two extra no-prompt Wi-Fi permissions) was approved by the owner on 2026-11-15.
 
 ## Known limitations / notes
 - Nearby library pinned to 19.3.0 (D-024).
-- Anyone nearby with the app can join a lobby (connections are auto-accepted);
-  the host can remove them. A matching-code check is a possible later addition.
+- Security (owner asked 2026-11-15): the app exchanges only small text lobby
+  messages, parsed defensively; it has no access to files, contacts, internet
+  or location. Open gap: anyone nearby with the app can join a lobby
+  (connections are auto-accepted, and Google calls unauthenticated connections
+  insecure against a nearby interceptor); the host can remove them. A join code
+  shown on the host's phone is the proposed fix, and should exist before any
+  game with secret information ships. Fixed: rejoin keys are private (D-027).
 - The host keeps advertising while in the lobby; stopping it when a game starts
   comes with the first game.
 - R-011's on-screen simulated-players mode is not built (tests use the fake).
 - Emulator note: Wi-Fi switched itself on while hosting in airplane mode.
 
 ## Next action
-Wait for the owner's phone results. Fix whatever fails. Then ask for
+Get the remaining phone results and the join-code decision. Then ask for
 authorization of S2 (design system and finished shell).

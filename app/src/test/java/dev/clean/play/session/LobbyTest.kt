@@ -10,7 +10,7 @@ import org.junit.Test
 
 class LobbyTest {
     private val net = FakeNetwork()
-    private val host = HostSession(net.host, "Hana", "host-id").also { it.start() }
+    private val host = HostSession(net.host, "Hana").also { it.start() }
 
     private fun join(name: String, id: String = "id-$name"): Pair<ClientSession, FakeNetwork.Client> {
         val transport = net.newClient()
@@ -32,7 +32,7 @@ class LobbyTest {
         val session = ClientSession(lateNet.newClient(), "Ben", "id-Ben")
         session.start()
         assertTrue(session.hosts.isEmpty())
-        HostSession(lateNet.host, "Hana", "host-id").start()
+        HostSession(lateNet.host, "Hana").start()
         assertEquals("Hana", session.hosts.single().name)
     }
 
@@ -126,11 +126,11 @@ class LobbyTest {
     @Test fun `host can remove a player`() {
         val (ben, _) = join("Ben")
         val (cy, _) = join("Cy")
-        host.remove("id-Ben")
+        host.remove(host.players.single { it.name == "Ben" }.id)
         assertEquals(Status.REJECTED, ben.status)
         assertEquals(RejectReason.REMOVED, ben.rejectReason)
         assertEquals(listOf("Hana", "Cy"), cy.players.map { it.name })
-        host.remove("host-id")
+        host.remove(HostSession.HOST_ID)
         assertEquals(2, host.players.size)
     }
 
@@ -165,10 +165,32 @@ class LobbyTest {
         stranger.sendRaw(Codec.encode(Message.SetReady(true)))        // no seat yet
         stranger.sendRaw(Codec.encode(Message.Ping("spam")))          // no seat yet
         stranger.sendRaw(Codec.encode(Message.Lobby(emptyList())))    // only hosts send this
-        stranger.sendRaw(Codec.encode(Message.Hello(PROTOCOL_VERSION, "host-id", "Fake host")))
         assertEquals(listOf("Hana", "Ben"), host.players.map { it.name })
         assertTrue(host.pings.isEmpty())
         assertEquals(host.players, ben.players)
+    }
+
+    @Test fun `rejoin keys are never sent to other phones`() {
+        val (_, benTransport) = join("Ben", "secret-key-ben")
+        val (cy, cyTransport) = join("Cy", "secret-key-cy")
+        host.setReady(true)
+        cy.ping("hi")
+        val everythingSent = net.sentToPeer.values.flatten().joinToString("|") { String(it, Charsets.UTF_8) }
+        assertFalse(everythingSent.contains("secret-key"))
+        assertTrue(net.sentToPeer.getValue(benTransport.peerId!!).isNotEmpty())
+        assertTrue(net.sentToPeer.getValue(cyTransport.peerId!!).isNotEmpty())
+    }
+
+    @Test fun `knowing a player's public id is not enough to take their seat`() {
+        val (ben, benTransport) = join("Ben")
+        val benPublicId = host.players.single { it.name == "Ben" }.id
+        assertEquals(benPublicId, ben.myId)
+        val (thief, _) = join("Thief", benPublicId) // tries the public id as a rejoin key
+        assertEquals(listOf("Hana", "Ben", "Thief"), host.players.map { it.name })
+        assertTrue(thief.myId != benPublicId)
+        ben.setReady(true) // Ben's own connection still controls Ben's seat
+        assertTrue(host.players.single { it.name == "Ben" }.ready)
+        assertTrue(benTransport.peerId != null)
     }
 
     @Test fun `a phone only receives lobby traffic once it has a seat`() {

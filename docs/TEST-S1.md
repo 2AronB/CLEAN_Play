@@ -1,8 +1,19 @@
 # S1 phone checklist — networking
 
 Only the owner can do this: it needs two real Android phones (13 or newer).
-Nothing below has been checked on real phones yet. Write the result next to each
-step (pass / fail / what you saw) and tell the agent.
+
+## Results so far
+**2026-11-15, owner, two phones, build 0.1.0-networking (commit 7c6aa07):**
+"I tested all but (C3, C4, D2) and it works great. Surprisingly fast."
+- Passed as reported: A1–A5, B1–B2, C1, C2, C5, C6, C7, D1, D3, D4.
+- B1 note: Wi-Fi did not turn on by itself (unlike the emulator).
+- D1 note: with Bluetooth off, hosting or joining turned Bluetooth on rather
+  than showing an error. Not yet known whether it stays on after leaving.
+- **Not tested:** C3 (screen locked 60 s), C4 (walk out of range and back),
+  D2 (denying the permission).
+- The build after that (rejoin keys kept private, protocol version 2) changes
+  how a returning player is recognised, so **C1–C2 need one more run** on it.
+  Both phones must be reinstalled: old and new builds refuse each other.
 
 ## Install on each phone
 1. On the phone: Settings > About phone > tap "Build number" seven times, then
