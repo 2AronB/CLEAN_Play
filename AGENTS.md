@@ -2,11 +2,12 @@
 
 ## Entry point
 Read docs/CONTINUE.md, then the relevant requirement in docs/PRODUCT.md.
-Read docs/PLAN.md for the proposed implementation slices and docs/DECISIONS.md
+Read docs/PLAN.md for how the app is built and the next slices, docs/DECISIONS.md
 for lasting choices. Read only files needed for the task.
 Current phase: implementation. Baseline approved 2026-11-15 (D-022); slices S0
-and S1 are authorized (D-023) and built, with S1 awaiting the owner's phone
-checklist (docs/TEST-S1.md). S2 onward is not authorized.
+and S1 are authorized (D-023) and built; the owner's phone checklist
+(docs/TEST-S1.md) is partly passed, partly outstanding. S2 onward is not
+authorized. A change of first game is proposed, not approved (D-030).
 
 ## Product contract
 - Purpose/user: a free collection of in-person multiplayer games for 2–8 people
@@ -17,11 +18,13 @@ checklist (docs/TEST-S1.md). S2 onward is not authorized.
   hosts, the others join without accounts or internet, and they play one complete
   CLEAN Defuse mission (every phone has its own panel plus another player's
   rules, D-016), then see results and replay.
-- Scope/non-goals: docs/PRODUCT.md (baseline approved 2026-11-15). First game is Defuse. Do not build Heist or any other listed game.
+- Scope/non-goals: docs/PRODUCT.md (baseline approved 2026-11-15). The approved
+  first game is Defuse; Crazy Eights first is proposed (D-030). Do not build
+  Heist or any other listed game.
 - Privacy/connectivity/accounts: no ads, tracking, analytics, accounts,
   subscriptions, paywalls or artificial gameplay limits. No server, cloud service
   or internet requirement; devices talk to each other directly and locally.
-  Joining is by nearby discovery or QR code.
+  Joining is by nearby discovery plus the host's join code (D-028).
 - Distribution: eventual Google Play release (D-013); keep permissions minimal
   and justifiable. Publishing itself is not authorized.
 - Platform/design/accessibility: Android only for now (D-010); do not add
@@ -70,16 +73,18 @@ Do not change global or personal settings. A local Git repository exists
 - Stack: Kotlin + Jetpack Compose (D-011, approved with the baseline); minimum
   Android 13 (D-020). Versions will live in build files.
 - State ownership: the host device holds the authoritative game state; other
-  devices send intents and receive their own view (proposed, see PLAN).
+  devices send moves and receive only their own view (D-008).
+- A phone's rejoin key never leaves the host; other phones see public seat ids
+  only (D-027). Changing the wire format means bumping PROTOCOL_VERSION.
 - Enforce rule validation below the UI, on the authoritative side.
 - Randomness (missions, roles) must be seedable so games can be reproduced in tests.
-- A player dropping or rejoining must not corrupt or silently end a game; the
-  policy is open (Q-5).
+- A player dropping or rejoining must not corrupt or silently end a game:
+  a dropped player pauses it and can rejoin; the host leaving ends it (D-022).
 - Never clear user data, uninstall or reset storage as a shortcut.
 - No secrets or private exports in source control. No remote publication implied.
 
 ## Verification
-- Build, automated tests, lint (run 2026-11-15, all passing), from the project root:
+- Build, automated tests, lint, from the project root:
   `$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'` then
   `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`
 - Only `net/NearbyTransport.kt` may touch the Nearby library; everything else
@@ -98,7 +103,6 @@ For documentation-only changes check consistency/links rather than rebuilding.
 ## Handoff
 Update docs/CONTINUE.md after each completed slice or session: date, behavior,
 exact checks and results, data/dependency impact, outstanding manual acceptance
-and next step. Until implementation is authorized it must say that no code has
-been authorized or verified. Keep it short; archive history rather than appending
+and next step. Keep it short; archive history rather than appending
 conflicting "latest" notes. Update affected requirements and decisions.
 Source library: C:\Users\Kayli\Desktop\CLEAN Development\development .

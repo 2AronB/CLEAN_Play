@@ -1,10 +1,9 @@
 # CLEAN Play — product baseline
 
-**Status:** draft dated 2026-11-15, built from the owner's ideation summary and
-the discovery decisions D-001…D-021. All open questions are answered or have a
-proposed default. **Approved by the owner on 2026-11-15 ("Approve baseline")**,
-including the items still marked *Proposed* below (D-022). Approval of the
-baseline does not authorize code, dependencies or permissions.
+**Status:** baseline dated 2026-11-15, **approved by the owner** ("Approve
+baseline", D-022). Approval covers scope and rules, not code, dependencies or
+permissions. Changes since approval are marked with their decision number.
+One change is proposed and **not approved**: Crazy Eights as the first game (D-030).
 Labels: *Owner* = stated by the owner; *Proposed* = recommendation awaiting a decision.
 
 ## Purpose
@@ -29,7 +28,7 @@ Each phone shows one panel of the device (wires, switches or symbols) plus the
 rules for someone else's panel. They talk it through and defuse it
 with seconds left, see a shared result screen and tap Play again.
 
-## First-release requirements (provisional)
+## First-release requirements
 | ID | Requirement | Source |
 |---|---|---|
 | R-001 | Game library/home screen: each game's description and supported player counts. Unbuilt games are clearly labeled as future concepts or hidden (Q-6). | Owner |
@@ -93,17 +92,50 @@ with seconds left, see a shared result screen and tap Play again.
 - **Settings in the lobby:** difficulty (Easy/Normal/Hard changes timer and
   rule complexity) only.
 
-## Proposed order (*Proposed* in the ideation notes; owner to confirm)
-Revised by the owner 2026-11-15 (D-018): networking first — "All of the game
-relies on the networking."
-1. Local multiplayer — real phones find each other, join a lobby and stay in sync.
+## Build order
+Approved (D-018, D-022): networking first — "All of the game relies on the
+networking." — then shell, then Defuse, then a simple card game.
+1. Local multiplayer — **built** (S1); see docs/TEST-S1.md for phone results.
 2. App shell and lobby — design system, game selection, finished look.
 3. Defuse — one cooperative mission on real phones.
-4. Second game (a simple card game such as Crazy Eights) — proves the shared
-   framework: hidden hands, turns, shared state, reconnects.
+4. Second game (a simple card game such as Crazy Eights).
+
+**Proposed change (D-030, not approved):** the owner suggested starting with "a
+very easy game with already determined rules". Recommended order: Crazy Eights
+on plain screens, then the finished look, then Defuse. See PLAN "Next slices".
+
+## Crazy Eights (proposed first game, D-030 — not approved)
+A traditional card game, so the rules are already settled and nobody has to
+design anything. It exercises exactly what every later game needs: a private
+hand on each phone, turns, shared table state, and rejoining mid-game.
+
+Proposed requirement **R-014:** Crazy Eights is playable from the lobby to a
+winner and back, with each phone showing only its own hand.
+
+Proposed rules (the plain version, no extras):
+- One standard 52-card deck. Each player is dealt 5 cards (7 with two players).
+  One card is turned face up to start the pile; if it is an eight, another is turned.
+- On your turn, play one card that matches the top card's suit or rank. An
+  eight can be played on anything, and you then name the suit to follow.
+- If you cannot play, draw one card. If that card can be played you may play
+  it; otherwise your turn ends. (Choice A below.)
+- When the draw pile runs out, the pile under the top card is shuffled to
+  make a new one.
+- First player to run out of cards wins. One round, then "Play again". No
+  points, no special cards other than eights.
+- What each phone is sent: its own hand, the top card and current suit, whose
+  turn it is, and how many cards each other player and the draw pile hold.
+  Never anyone else's cards.
+
+Choices for the owner (Q-13):
+- **Draw rule.** A: draw one card, play it if you can, otherwise pass
+  (recommended — quick turns). B: keep drawing until you can play (the classic
+  rule; hands can balloon and turns drag).
+- **Player count.** A: 2–5 players with one deck (recommended to start).
+  B: 2–8, adding a second deck from six players. Can be widened later.
 
 ## Non-goals for the first release
-- Heist and every game other than Defuse.
+- Heist and every game other than Defuse (plus Crazy Eights if D-030 is approved).
 - Matchmaking, cloud sync, online play, accounts, leaderboards.
 - A large Defuse content library or elaborate visuals.
 - Infrastructure for games that have not been tested.
@@ -150,30 +182,25 @@ and possible hidden adversaries. (*Owner*)
 Implication for today's architecture: keep an action log and per-role views
 possible, but build nothing for Heist now.
 
+## Settled answers (history in docs/DECISIONS.md)
+| Topic | Answer | Decision |
+|---|---|---|
+| Platforms | Android only for now | D-010 |
+| Minimum Android | 13, so the app never asks for location | D-020 |
+| Distribution | Google Play | D-013 |
+| Local connection | Google Nearby Connections, host in the middle | D-012 |
+| Google's Nearby analytics | Keep Nearby; disclose in the app and store listing | D-021 |
+| Joining | 4-digit join code on the host's phone; host can reset it; removing a player changes it | D-028, D-029 |
+| Player drops | Game pauses and they can rejoin; host leaving ends the game | D-022 |
+| Unbuilt games | The playable game(s), plus a "Coming later" row of a few concepts; the rest hidden | D-022 |
+| Saved data | Player name and last-used settings only; no history or stats | D-022 |
+| Accessibility | Optional per-phone colourblind mode; system font size; light and dark | D-019, D-022 |
+| Defuse | 2–8 players, everyone operates, group scaling; details in "Defuse design" | D-014–D-017 |
+
 ## Open questions
-- **Q-1 Platforms.** RESOLVED 2026-11-15: Android only for now (DECISIONS D-010).
-- **Q-2 Local transport.** RESOLVED 2026-11-15: Nearby Connections (D-012).
-  Facts checked against Google's docs 2026-11-15 (PLAN). Still to do: get the
-  library/permissions approved and test on real phones, including 8 devices.
-- **Q-3 Distribution.** RESOLVED 2026-11-15: Google Play (D-013).
-- **Q-4 Defuse details.** Player count (D-014) and roles (D-016) resolved. Panel
-  types, timer, mistakes and difficulty are proposed in "Defuse design" (D-015).
-- **Q-5 Interruptions.** *Proposed default:* if a player drops, the game pauses
-  and they can rejoin; if the host leaves, the game ends for everyone. Only
-  matters from slice S4; confirm before then.
-- **Q-6 Unbuilt games in the library.** *Proposed default:* Defuse is playable;
-  a short "Coming later" row shows a few concepts (Cards, Impostor, Heist),
-  clearly not tappable to play. The rest stay hidden.
-- **Q-7 Saved data.** *Proposed default:* only the player's name and last-used
-  settings are kept on the device. No history or stats in the first release.
-- **Q-8 Accessibility.** Colourblind mode as an optional per-phone setting
-  (D-019). *Proposed default:* text follows the system font size; light and dark themes.
-- **Q-9 Test phones.** Owner has two Android phones (2026-11-15; Android
-  versions not yet known). Two-player play can be verified; 3–8 players stays
-  unverified until more phones are borrowed for a test session.
-- **Q-10 Minimum Android version.** RESOLVED 2026-11-15: Android 13 (D-020), so
-  the app never asks for location permission. Both owner phones are 13+ (one on 16).
-- **Q-11 Google's Nearby analytics.** Google's docs say usage analytics are
-  collected by the Play services Nearby SDK, with a per-user opt-out in the
-  phone's Google settings. No developer-side off switch was found in the pages
-  read. RESOLVED 2026-11-15: keep Nearby and disclose (D-021, R-013).
+- **Q-12 First game.** Crazy Eights before Defuse? Proposed above (D-030).
+- **Q-13 Crazy Eights choices.** Player count and the draw rule (see that section).
+- **Q-14 Polish before or after the first game.** Proposed: after (PLAN S2, S3).
+- **Test phones.** The owner has two Android phones (one on Android 16, both
+  13+). Anything above two players is unverified on real hardware until more
+  phones can be borrowed.
