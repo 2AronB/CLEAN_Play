@@ -22,9 +22,9 @@ slice needs the owner's go-ahead.
   4. **Screens** (`ui/`, `PlayViewModel.kt`) — show only what the session gives
      them. `ui/App.kt` is the shell; `ui/GameScreens.kt` has, per game, a status
      strip that stays put and a body that scrolls.
-- **Adding a game:** one rules file in `game/`, a status strip and a body in
-  `ui/GameScreens.kt`, one line in `Games.all`, two lines in the game frame in
-  `ui/App.kt`. Lobby and network code do not change.
+- **Adding a game:** one rules file in `game/`; a status, a body, its buttons
+  and its rules text in `ui/GameScreens.kt`; a palette in `ui/Theme.kt`; one
+  line in `Games.all`; three lines in the game frame in `ui/App.kt`. Lobby and network code do not change.
 - **Secrets:** a phone is only ever sent what its player may see. Rejoin keys
   never leave the host (D-027). New phones need the host's join code (D-028).
 
@@ -35,7 +35,7 @@ slice needs the owner's go-ahead.
 | S2 | Crazy Eights, Liar's Dice | Tests; emulator via practice table; phones not yet (docs/TEST-S2.md) |
 | S4–S5 | CLEAN Defuse rules and screens (D-034–D-037) | Tests (every mission solvable, 2–8 players); emulator via practice table; phones not yet (docs/TEST-S5.md) |
 | S6 | Practice table, test builds only (D-038); first pass at how the three games look and play (D-039) | Tests; emulator; one phone not yet (docs/TEST-S6.md) |
-| S3 | Finished look — **not built, not authorized** | — |
+| S3 | Finished look. Built (D-040): colours per game, start screen with a game library, lobby, the three game screens. **Not built, not authorized:** "Coming later" row, in-app theme choices, removing the S1 test message | Tests; emulator via practice table (light theme, 4 players; dark for Defuse and the lobby); phones not yet |
 
 Library and permissions (unchanged since S1): `play-services-nearby:19.3.0`
 (pinned, D-024); `BLUETOOTH_ADVERTISE`, `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN`,
@@ -71,11 +71,11 @@ In order. Steps 1–3 need the owner, not code.
    needs approval, or leave it out); the two ideas left out of D-017 if the
    game needs them. Verification: rule tests stay green; practice table; a
    playtest.
-5. **S3 — Finished look** *(approved in order, not authorized)*. Design
-   system (colours, type, shapes used by every screen), game library screen
-   with a "Coming later" row (R-001), start screen and lobby, light and dark,
-   large text, small screens. Remove the S1 "test message" leftovers. The
-   game screens from D-039 are the starting point, not a constraint.
+5. **S3 — Finished look, the rest** *(not authorized)*. The screens were
+   reworked on 2026-11-16 (D-040). Left: the owner's reaction to them first;
+   then a "Coming later" row (R-001), theme or palette choices if wanted,
+   large text and small screens checked properly, and removing the S1 "test
+   message" leftovers.
 6. **S8 — Safe to hand to strangers** *(proposed)*. Nearby's matching-digits
    check so a nearby phone cannot pose as the host (open since D-028); a
    release build with the practice table hidden; re-check Google Play policy

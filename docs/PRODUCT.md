@@ -5,7 +5,7 @@ baseline", D-022). Approval covers scope and rules, not code, dependencies or
 permissions. Changes since approval are marked with their decision number.
 Changed after approval: Crazy Eights is the first game, ahead of Defuse (D-030, approved);
 Crazy Eights and a second small game, Liar's Dice, are built (D-031–D-033);
-CLEAN Defuse is built on plain screens, ahead of the finished look (D-034–D-037).
+CLEAN Defuse is built (D-034–D-037); all screens were reworked to the owner's design preferences (D-040).
 Labels: *Owner* = stated by the owner; *Proposed* = recommendation awaiting a decision.
 
 ## Purpose
@@ -137,8 +137,8 @@ Approved order was networking, shell, Defuse, then a card game (D-018, D-022).
 The owner changed it twice: an easy known game first (D-030), then Defuse and
 a practice table ahead of the finished look (D-034, D-038). As built:
 networking → Crazy Eights and Liar's Dice → Defuse → practice table and a
-first pass at the game screens. The finished look (shell, lobby, game library)
-is still to come. Current plan and next steps: docs/PLAN.md.
+first pass at the game screens → start screen, lobby and game screens reworked
+to the owner's design preferences (D-040). Current plan and next steps: docs/PLAN.md.
 
 ## Crazy Eights (first game, D-030; built in S2 with the recommended rules, D-031)
 A traditional card game, so the rules are already settled and nobody has to

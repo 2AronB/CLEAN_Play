@@ -8,11 +8,13 @@ Current phase: implementation. Baseline approved 2026-11-15 (D-022); slices
 S0–S2 and S4–S6 are authorized (D-023, D-031, D-034, D-038) and built:
 networking, Crazy Eights, Liar's Dice (D-033), CLEAN Defuse (D-035) and a
 one-phone practice table for test builds (D-038); game screens had a first
-playability and look pass (D-039).
+playability and look pass (D-039), then all screens were reworked to the
+owner's design preferences in `..\DESIGN-PREFERENCES.md` (D-040); read that
+file before changing how anything looks.
 The owner's checklists (docs/TEST-S6.md on one phone; docs/TEST-S1.md,
 docs/TEST-S2.md, docs/TEST-S5.md on two) are outstanding. Proposed next steps
-are in docs/PLAN.md. S3 (finished look) and anything later are
-not authorized.
+are in docs/PLAN.md. What is left of S3 (finished look) and anything later
+are not authorized.
 
 ## Product contract
 - Purpose/user: a free collection of in-person multiplayer games for 2–8 people
@@ -85,8 +87,8 @@ and all tests pass, merge it into main without asking.
   only (D-027). Changing the wire format means bumping PROTOCOL_VERSION.
 - Enforce rule validation below the UI, on the authoritative side.
 - A game is one file in `game/` implementing `GameType`/`GameState` (rules, the
-  per-player view, moves as short text), one screen in `ui/GameScreens.kt`, and
-  one line in `Games.all`. Lobby and network code must not need to change.
+  per-player view, moves as short text), one screen in `ui/GameScreens.kt` (status, body, buttons, rules text), a
+  palette in `ui/Theme.kt`, and one line in `Games.all`. Lobby and network code must not need to change.
   A game may offer one lobby setting and may have a clock (D-036).
 - Randomness (missions, roles) must be seedable so games can be reproduced in tests.
 - A player dropping or rejoining must not corrupt or silently end a game:

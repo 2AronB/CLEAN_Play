@@ -28,7 +28,7 @@ turns on **I'm ready**.
 | A6 | When a phone has nothing to play. | A **Draw a card** button appears. After drawing, either the turn passes, or you are told what you drew and can play it or **Keep it and end my turn**. |
 | A7 | Play until someone wins. | Winner's phone: "You win!". Other phone: "[name] wins!". Phone 1 has **Play again** and **Back to lobby**. |
 | A8 | Phone 1: **Play again**. | A new deal on both phones straight away. |
-| A9 | Phone 1: **End game for everyone** mid-game. | Both phones return to the lobby with both players still listed. |
+| A9 | Phone 1: **⋮** (top right) > **End game for everyone** mid-game. | Both phones return to the lobby with both players still listed. |
 
 ## B. Liar's Dice
 | # | Do this | Expect |
@@ -42,11 +42,11 @@ turns on **I'm ready**.
 ## C. Things going wrong mid-game
 | # | Do this | Expect |
 |---|---|---|
-| C1 | Mid-game, phone 2: tap **Leave game**, Leave. | Phone 1 shows "Game paused — waiting for [name] to rejoin" and cannot play a card. |
+| C1 | Mid-game, phone 2: **⋮** (top right) > **Leave game**, Leave. | Phone 1 shows "Game paused — waiting for [name] to rejoin" and cannot play a card. |
 | C2 | Phone 2: **Join a game**, tap the host, no code needed (or the old one is filled in). | Phone 2 is back in the game with the same cards; the pause notice goes away. |
 | C3 | Mid-game, lock phone 2's screen for a minute, then unlock. | Either nothing happened, or the game paused and phone 2 can rejoin as in C2. Write down which. |
 | C4 | Mid-game with phone 2 disconnected, phone 1: **Carry on without [name]**. | With two players the game ends and phone 1 returns to the lobby alone with a new join code. |
-| C5 | Mid-game, phone 1: **Close game**, confirm. | Phone 2 shows "The connection to the game was lost." |
+| C5 | Mid-game, phone 1: **⋮** > **Close game**, confirm. | Phone 2 shows "The connection to the game was lost." |
 | C6 | Start a game, then put both phones in airplane mode with Bluetooth on (as in TEST-S1 section B) and play a few turns. | Play carries on normally. |
 
 ## D. How it looks (notes for the next slice)

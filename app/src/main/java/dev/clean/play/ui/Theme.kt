@@ -1,0 +1,109 @@
+package dev.clean.play.ui
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import dev.clean.play.game.CrazyEights
+import dev.clean.play.game.LiarsDice
+
+// Colours (D-040). The start screen and lobby share one calm palette; each game has its
+// own mood on the same layout: card-table green, dice-cup terracotta, bomb-squad steel.
+// Every mood has a light and a dark version, and text colours are chosen to stay readable
+// on the surface they sit on.
+
+/** One palette, in both themes. */
+class Mood(val light: ColorScheme, val dark: ColorScheme) {
+    @Composable
+    fun colors(): ColorScheme = if (isSystemInDarkTheme()) dark else light
+
+    companion object {
+        val Shell = Mood(
+            light = tones(
+                false, primary = 0xFF46458C, onPrimary = 0xFFFFFFFF, container = 0xFFE2E0FF, onContainer = 0xFF17164D,
+                accent = 0xFFA6402B, onAccent = 0xFFFFFFFF, accentContainer = 0xFFFFDAD2, onAccentContainer = 0xFF3D0700,
+                page = 0xFFFBF8F3, raised = 0xFFF1ECE4, high = 0xFFE6DFD4, ink = 0xFF1E1B18, soft = 0xFF5C554D, line = 0xFF8A8178,
+            ),
+            dark = tones(
+                true, primary = 0xFFC4C2FF, onPrimary = 0xFF1C1B5E, container = 0xFF34337A, onContainer = 0xFFE2E0FF,
+                accent = 0xFFFFB4A3, onAccent = 0xFF5F1505, accentContainer = 0xFF7D2B19, onAccentContainer = 0xFFFFDAD2,
+                page = 0xFF151316, raised = 0xFF211F23, high = 0xFF2D2A30, ink = 0xFFECE6EA, soft = 0xFFC6BEC6, line = 0xFF968E96,
+            ),
+        )
+        val Eights = Mood(
+            light = tones(
+                false, primary = 0xFF1E6B43, onPrimary = 0xFFFFFFFF, container = 0xFFBDE8CC, onContainer = 0xFF06381F,
+                accent = 0xFFB3261E, onAccent = 0xFFFFFFFF, accentContainer = 0xFFFFDAD5, onAccentContainer = 0xFF410001,
+                page = 0xFFF3F7F2, raised = 0xFFE4EDE4, high = 0xFFD5E2D6, ink = 0xFF17201A, soft = 0xFF4A5A4E, line = 0xFF7A8B7E,
+            ),
+            dark = tones(
+                true, primary = 0xFF8ED7A9, onPrimary = 0xFF00391E, container = 0xFF1D5236, onContainer = 0xFFBDE8CC,
+                accent = 0xFFFFB4A9, onAccent = 0xFF690003, accentContainer = 0xFF7A2A22, onAccentContainer = 0xFFFFDAD5,
+                page = 0xFF0E1712, raised = 0xFF18241C, high = 0xFF223127, ink = 0xFFE1EBE3, soft = 0xFFB5C7B9, line = 0xFF81948A,
+            ),
+        )
+        val Dice = Mood(
+            light = tones(
+                false, primary = 0xFF9C4318, onPrimary = 0xFFFFFFFF, container = 0xFFFFDBC8, onContainer = 0xFF380F00,
+                accent = 0xFF1F6468, onAccent = 0xFFFFFFFF, accentContainer = 0xFFC5ECEE, onAccentContainer = 0xFF002022,
+                page = 0xFFFBF4EA, raised = 0xFFF3E6D4, high = 0xFFE9D8C1, ink = 0xFF231A12, soft = 0xFF5F4E3F, line = 0xFF917C68,
+            ),
+            dark = tones(
+                true, primary = 0xFFFFB690, onPrimary = 0xFF552000, container = 0xFF7A3210, onContainer = 0xFFFFDBC8,
+                accent = 0xFF8FD3D7, onAccent = 0xFF00363A, accentContainer = 0xFF1F4E52, onAccentContainer = 0xFFC5ECEE,
+                page = 0xFF1A130D, raised = 0xFF271D15, high = 0xFF34281E, ink = 0xFFF1E3D6, soft = 0xFFD3BFAD, line = 0xFF9B8877,
+            ),
+        )
+        val Defuse = Mood(
+            light = tones(
+                false, primary = 0xFF25608F, onPrimary = 0xFFFFFFFF, container = 0xFFCDE5FF, onContainer = 0xFF001D33,
+                accent = 0xFF8A5300, onAccent = 0xFFFFFFFF, accentContainer = 0xFFFFDDB5, onAccentContainer = 0xFF2C1700,
+                page = 0xFFEFF3F7, raised = 0xFFE0E7EE, high = 0xFFD0DAE4, ink = 0xFF151C23, soft = 0xFF47535F, line = 0xFF76838F,
+            ),
+            dark = tones(
+                true, primary = 0xFF98CBFF, onPrimary = 0xFF003353, container = 0xFF174A73, onContainer = 0xFFCDE5FF,
+                accent = 0xFFFFB95C, onAccent = 0xFF4A2800, accentContainer = 0xFF693C00, onAccentContainer = 0xFFFFDDB5,
+                page = 0xFF0D1319, raised = 0xFF172029, high = 0xFF222D38, ink = 0xFFDFE6EE, soft = 0xFFB4C1CE, line = 0xFF7F8C99,
+            ),
+        )
+
+        fun of(gameId: String?): Mood = when (gameId) {
+            CrazyEights.id -> Eights
+            LiarsDice.id -> Dice
+            dev.clean.play.game.Defuse.id -> Defuse
+            else -> Shell
+        }
+    }
+}
+
+@Composable
+fun PlayTheme(mood: Mood, content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = mood.colors(), content = content)
+}
+
+/** [page] is the screen, [raised] a tile on it, [high] a tile on a tile; [ink]/[soft] are text. */
+private fun tones(
+    dark: Boolean,
+    primary: Long, onPrimary: Long, container: Long, onContainer: Long,
+    accent: Long, onAccent: Long, accentContainer: Long, onAccentContainer: Long,
+    page: Long, raised: Long, high: Long, ink: Long, soft: Long, line: Long,
+): ColorScheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
+    primary = Color(primary), onPrimary = Color(onPrimary),
+    primaryContainer = Color(container), onPrimaryContainer = Color(onContainer),
+    secondary = Color(accent), onSecondary = Color(onAccent),
+    secondaryContainer = Color(accentContainer), onSecondaryContainer = Color(onAccentContainer),
+    tertiary = Color(accent), onTertiary = Color(onAccent),
+    tertiaryContainer = Color(accentContainer), onTertiaryContainer = Color(onAccentContainer),
+    background = Color(page), onBackground = Color(ink),
+    surface = Color(page), onSurface = Color(ink),
+    surfaceVariant = Color(raised), onSurfaceVariant = Color(soft),
+    surfaceTint = Color(primary),
+    surfaceBright = Color(page), surfaceDim = Color(raised),
+    surfaceContainerLowest = Color(page), surfaceContainerLow = Color(raised), surfaceContainer = Color(raised),
+    surfaceContainerHigh = Color(high), surfaceContainerHighest = Color(high),
+    outline = Color(line), // Button outlines and dividers: softer than [line], but still visible on a tile.
+    outlineVariant = Color(line).copy(alpha = 0.55f),
+)

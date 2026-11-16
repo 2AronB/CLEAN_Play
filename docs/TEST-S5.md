@@ -56,19 +56,19 @@ key and you turn the two keys in the right order.
 ## D. Colour labels
 | # | Do this | Expect |
 |---|---|---|
-| D1 | Mid-mission, switch **Colour labels on this phone** on (near the bottom of the screen). | Each wire and light on that phone gets its colour's name next to it. Nothing else changes: same wires, same order, same clock. The other phone is unchanged. |
+| D1 | Mid-mission, tap **⋮** (top right) > **Colour labels: off** to switch them on. | Each wire and light on that phone gets its colour's name next to it. Nothing else changes: same wires, same order, same clock. The other phone is unchanged. |
 | D2 | Check the names against the rules on the other phone. | The rules use exactly the same colour names (red, blue, yellow, green, white, purple). |
 | D3 | With labels off: can you tell every colour apart, in light and dark theme? White on a light background? | Write down any pair that is hard to tell apart. |
 
 ## E. Things going wrong mid-mission
 | # | Do this | Expect |
 |---|---|---|
-| E1 | Mid-mission, phone 2: **Leave game**, Leave. | Phone 1 shows "Game paused", its clock stops, and nothing can be pressed. |
+| E1 | Mid-mission, phone 2: **⋮** > **Leave game**, Leave. | Phone 1 shows "Game paused", its clock stops, and nothing can be pressed. |
 | E2 | Wait 30 seconds, then phone 2: **Join a game**, tap the host. | Phone 2 is back with the same panel, the same rules and the same progress. Both clocks restart from where they stopped — the 30 seconds were not lost. |
 | E3 | Mid-mission, lock phone 2's screen for a minute, then unlock. | Either nothing happened, or it paused and phone 2 can rejoin as in E2. Write down which. |
 | E4 | Mid-mission, lock **phone 1's** (the host's) screen for 20 seconds, then unlock. | Write down what the clocks did. The host keeps the clock, so this matters. |
 | E5 | Mid-mission with phone 2 disconnected, phone 1: **Carry on without [name]**. | With two players the mission ends and phone 1 returns to the lobby alone with a new join code. |
-| E6 | Mid-mission, phone 1: **Close game**, confirm. | Phone 2 shows "The connection to the game was lost." |
+| E6 | Mid-mission, phone 1: **⋮** > **Close game**, confirm. | Phone 2 shows "The connection to the game was lost." |
 | E7 | Play a Crazy Eights and a Liar's Dice round (TEST-S2 A2–A7, B1–B5 in short). | Both still work exactly as before. |
 
 ## F. How it plays (your judgement — this is what tuning needs)
