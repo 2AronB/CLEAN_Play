@@ -133,16 +133,12 @@ with seconds left, see a shared result screen and tap Play again.
   numbers read off another panel. One surprise only.
 
 ## Build order
-Approved (D-018, D-022): networking first — "All of the game relies on the
-networking." — then shell, then Defuse, then a simple card game.
-1. Local multiplayer — **built** (S1); see docs/TEST-S1.md for phone results.
-2. App shell and lobby — design system, game selection, finished look.
-3. Defuse — one cooperative mission on real phones.
-4. Second game (a simple card game such as Crazy Eights).
-
-**Changed by the owner 2026-11-15 (D-030, "Yes, Crazy Eights"):** start with "a
-very easy game with already determined rules". New order after networking:
-Crazy Eights on plain screens, then the finished look, then Defuse. See PLAN.
+Approved order was networking, shell, Defuse, then a card game (D-018, D-022).
+The owner changed it twice: an easy known game first (D-030), then Defuse and
+a practice table ahead of the finished look (D-034, D-038). As built:
+networking → Crazy Eights and Liar's Dice → Defuse → practice table and a
+first pass at the game screens. The finished look (shell, lobby, game library)
+is still to come. Current plan and next steps: docs/PLAN.md.
 
 ## Crazy Eights (first game, D-030; built in S2 with the recommended rules, D-031)
 A traditional card game, so the rules are already settled and nobody has to

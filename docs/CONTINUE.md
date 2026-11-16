@@ -76,12 +76,11 @@ pass, merge it into `main` without asking (never push).
   after Host on real phones.
 
 ## Needs the owner
-1. Install the test build on one phone and open the **Practice table**. Play
-   each game; say what feels wrong. This needs no second phone.
+1. One phone, about 20 minutes: docs/TEST-S6.md (practice table, every game).
 2. Then the two-phone checklists: docs/TEST-S5.md, docs/TEST-S2.md.
 3. Review the agent's choices: D-035–D-037 (Defuse), D-038 (practice table,
    test builds only), D-039 (screen changes, new symbol set).
-4. Decide on S3.
+4. Agree or change the order in docs/PLAN.md "Next steps".
 
 ## Notes for whoever works next
 - Nearby library is pinned to 19.3.0 on purpose (D-024).
@@ -102,4 +101,7 @@ pass, merge it into `main` without asking (never push).
 - The lobby's "test message" link and the Ping messages are leftovers from S1.
 
 ## Next action
-Owner tries the practice table and reports. Fix what they find.
+Owner runs docs/TEST-S6.md and reports; fix what they find. After that the
+proposed order is in docs/PLAN.md "Next steps": two-phone checks, Defuse for
+real people (S7), finished look (S3), safe to hand to strangers (S8), a
+borrowed-phones night. None of it is authorized yet.

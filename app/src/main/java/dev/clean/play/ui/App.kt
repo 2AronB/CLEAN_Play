@@ -75,8 +75,9 @@ import dev.clean.play.session.MAX_PLAYERS
 import dev.clean.play.session.Player
 import dev.clean.play.session.RejectReason
 
-// Deliberately plain screens (slices S1–S2). The finished look (design system, game
-// library) is slice S3.
+// The shell: start screen, joining, lobby, the practice table's seat switcher, and the
+// frame around every game. Start screen and lobby are still deliberately plain; their
+// finished look (design system, game library) is slice S3. Game screens: GameScreens.kt.
 
 /** Asked for only when the player taps Host or Join. None of these is a location permission. */
 private fun nearbyPermissions(): Array<String> = buildList {

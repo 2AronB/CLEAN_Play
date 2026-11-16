@@ -9,8 +9,9 @@ S0–S2 and S4–S6 are authorized (D-023, D-031, D-034, D-038) and built:
 networking, Crazy Eights, Liar's Dice (D-033), CLEAN Defuse (D-035) and a
 one-phone practice table for test builds (D-038); game screens had a first
 playability and look pass (D-039).
-The owner's phone checklists (docs/TEST-S1.md, docs/TEST-S2.md,
-docs/TEST-S5.md) are outstanding. S3 (finished look) and anything later are
+The owner's checklists (docs/TEST-S6.md on one phone; docs/TEST-S1.md,
+docs/TEST-S2.md, docs/TEST-S5.md on two) are outstanding. Proposed next steps
+are in docs/PLAN.md. S3 (finished look) and anything later are
 not authorized.
 
 ## Product contract
