@@ -6,9 +6,9 @@ one-phone **practice table** (D-038). The three game screens had a first
 playability and look pass (D-039). **S3 (finished look) and anything later are
 not authorized.** Decisions: D-001…D-039.
 
-`main` holds everything up to Defuse (merged 2026-11-15). The practice table
-and the screen pass are on branch `claude/clean-defuse-game-4728e2`, **not yet
-merged**.
+Everything is merged into `main` (fast-forward, 2026-11-16). Standing rule
+from the owner: when a branch holds only the agent's own edits and all tests
+pass, merge it into `main` without asking (never push).
 
 ## What the app does now (version 0.4.0-practice, wire protocol 5)
 - Start screen, hosting, joining, lobby: as before. The host's last game and
@@ -81,7 +81,7 @@ merged**.
 2. Then the two-phone checklists: docs/TEST-S5.md, docs/TEST-S2.md.
 3. Review the agent's choices: D-035–D-037 (Defuse), D-038 (practice table,
    test builds only), D-039 (screen changes, new symbol set).
-4. Decide whether to merge the branch into `main`, and on S3.
+4. Decide on S3.
 
 ## Notes for whoever works next
 - Nearby library is pinned to 19.3.0 on purpose (D-024).

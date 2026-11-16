@@ -72,6 +72,8 @@ ownership, shared input contract and observable closure. Keep shared state/build
 changes and integration owned by one coordinator; report checks actually run.
 Do not change global or personal settings. A local Git repository exists
 (branch main, no remote); add a remote or push only when the owner asks.
+Merging (owner, 2026-11-16): when a branch holds only the agent's own edits
+and all tests pass, merge it into main without asking.
 
 ## Implementation and data rules
 - Stack: Kotlin + Jetpack Compose (D-011, approved with the baseline); minimum
