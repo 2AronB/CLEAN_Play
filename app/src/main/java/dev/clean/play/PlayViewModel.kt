@@ -16,13 +16,17 @@ import dev.clean.play.session.MAX_NAME_LENGTH
 import dev.clean.play.session.Player
 import dev.clean.play.session.RejectReason
 import dev.clean.play.session.cleanName
+import java.security.SecureRandom
 import java.util.UUID
+import kotlin.random.asKotlinRandom
 
 /** What the screen should show right now. Rebuilt whenever a session changes. */
 sealed interface Ui {
     data object Home : Ui
     data class Lobby(
         val isHost: Boolean,
+        /** Only the host's phone knows the join code. */
+        val joinCode: String?,
         val myId: String,
         val players: List<Player>,
         val pings: List<String>,
@@ -58,7 +62,7 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
 
     fun host() {
         leave()
-        host = HostSession(NearbyHostTransport(getApplication()), cleanName(name)).also {
+        host = HostSession(NearbyHostTransport(getApplication()), cleanName(name), SecureRandom().asKotlinRandom()).also {
             it.onChange = ::refresh
             it.start()
         }
@@ -74,7 +78,15 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         refresh()
     }
 
-    fun join(hostId: String) { client?.join(hostId) }
+    /** The last code typed, offered again so rejoining is one tap. */
+    var lastCode by mutableStateOf(""); private set
+
+    fun join(hostId: String, code: String) {
+        lastCode = code
+        client?.join(hostId, code)
+    }
+
+    fun resetCode() { host?.resetCode() }
     fun searchAgain() { client?.searchAgain() }
     fun setReady(ready: Boolean) { host?.setReady(ready); client?.setReady(ready) }
     fun remove(playerId: String) { host?.remove(playerId) }
@@ -97,8 +109,8 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         val h = host
         val c = client
         ui = when {
-            h != null -> Ui.Lobby(true, HostSession.HOST_ID, h.players, h.pings, h.error)
-            c != null && c.status == ClientSession.Status.IN_LOBBY -> Ui.Lobby(false, c.myId.orEmpty(), c.players, c.pings, c.error)
+            h != null -> Ui.Lobby(true, h.joinCode, HostSession.HOST_ID, h.players, h.pings, h.error)
+            c != null && c.status == ClientSession.Status.IN_LOBBY -> Ui.Lobby(false, null, c.myId.orEmpty(), c.players, c.pings, c.error)
             c != null -> Ui.Finding(c.status, c.hosts, c.rejectReason, c.error)
             else -> Ui.Home
         }

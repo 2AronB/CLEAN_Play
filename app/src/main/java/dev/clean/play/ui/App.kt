@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -48,9 +49,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.clean.play.PlayViewModel
 import dev.clean.play.Ui
+import dev.clean.play.net.FoundHost
+import dev.clean.play.session.JOIN_CODE_LENGTH
 import dev.clean.play.session.ClientSession
 import dev.clean.play.session.MAX_PLAYERS
 import dev.clean.play.session.Player
@@ -152,6 +156,30 @@ private fun Home(vm: PlayViewModel) {
 @Composable
 private fun Finding(ui: Ui.Finding, vm: PlayViewModel) {
     KeepScreenOn()
+    var picked by remember { mutableStateOf<FoundHost?>(null) }
+    var code by remember { mutableStateOf(vm.lastCode) }
+    picked?.let { host ->
+        AlertDialog(
+            onDismissRequest = { picked = null },
+            title = { Text("Join ${host.name}'s game") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Enter the $JOIN_CODE_LENGTH-digit code shown on ${host.name}'s phone.")
+                    OutlinedTextField(
+                        value = code,
+                        onValueChange = { typed -> code = typed.filter { it in '0'..'9' }.take(JOIN_CODE_LENGTH) },
+                        label = { Text("Join code") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { picked = null; vm.join(host.id, code) }, enabled = code.length == JOIN_CODE_LENGTH) { Text("Join") }
+            },
+            dismissButton = { TextButton(onClick = { picked = null }) { Text("Cancel") } },
+        )
+    }
     Text("Join a game", style = MaterialTheme.typography.headlineSmall)
     when (ui.status) {
         ClientSession.Status.CONNECTING -> Busy("Joining…")
@@ -165,6 +193,7 @@ private fun Finding(ui: Ui.Finding, vm: PlayViewModel) {
                     RejectReason.FULL -> "That game is full ($MAX_PLAYERS players)."
                     RejectReason.VERSION -> "That phone has a different version of CLEAN Play. Update both phones to the same version."
                     RejectReason.REMOVED -> "The host removed you from the game."
+                    RejectReason.WRONG_CODE -> "That code didn't match. Check the code on the host's phone and try again."
                     null -> "Could not join that game."
                 },
             )
@@ -173,7 +202,7 @@ private fun Finding(ui: Ui.Finding, vm: PlayViewModel) {
         else -> {
             Busy("Looking for nearby games…")
             ui.hosts.forEach { host ->
-                Button(onClick = { vm.join(host.id) }, modifier = Modifier.fillMaxWidth()) { Text("Join ${host.name}'s game") }
+                Button(onClick = { picked = host }, modifier = Modifier.fillMaxWidth()) { Text("Join ${host.name}'s game") }
             }
             if (ui.hosts.isEmpty()) {
                 Text(
@@ -201,6 +230,18 @@ private fun Lobby(ui: Ui.Lobby, vm: PlayViewModel, onLeave: () -> Unit) {
             if (ui.isHost) "Other phones can now find this game under your name." else "You are connected.",
             style = MaterialTheme.typography.bodyMedium,
         )
+    }
+    if (ui.joinCode != null) {
+        Card(Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Join code", style = MaterialTheme.typography.titleSmall)
+                    Text(ui.joinCode.toList().joinToString(" "), style = MaterialTheme.typography.displaySmall)
+                    Text("Players need this to join. It changes if you remove someone.", style = MaterialTheme.typography.bodySmall)
+                }
+                TextButton(onClick = vm::resetCode) { Text("New code") }
+            }
+        }
     }
     Text("Players (${ui.players.size} of $MAX_PLAYERS)", style = MaterialTheme.typography.titleMedium)
     Card(Modifier.fillMaxWidth()) {

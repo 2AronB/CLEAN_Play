@@ -2,6 +2,7 @@ package dev.clean.play.session
 
 import dev.clean.play.net.HostListener
 import dev.clean.play.net.HostTransport
+import kotlin.random.Random
 
 /**
  * The host phone's lobby. It owns the one true list of players (D-008); every
@@ -11,6 +12,7 @@ import dev.clean.play.net.HostTransport
 class HostSession(
     private val transport: HostTransport,
     hostName: String,
+    private val random: Random,
 ) {
     /**
      * [id] is public and shown to everyone. [token] is the private key a phone uses to get
@@ -21,6 +23,13 @@ class HostSession(
 
     private val seats = mutableListOf(Seat(HOST_ID, token = null, cleanName(hostName), ready = false, peerId = null, isHost = true))
     private var nextSeat = 1
+    private var wrongCodes = 0
+
+    /**
+     * Shown on the host's screen; a new phone must send it to get a seat, so only people
+     * who can see or hear the host can join. Replaced after [MAX_WRONG_CODES] bad guesses.
+     */
+    var joinCode: String = newCode(); private set
 
     var players: List<Player> = snapshot(); private set
     var pings: List<String> = emptyList(); private set
@@ -38,12 +47,24 @@ class HostSession(
 
     fun ping(text: String) = deliverPing(seats[0].name, text)
 
-    /** Host removes a player from the lobby; their seat is freed. */
+    /**
+     * Host removes a player from the lobby. Their seat and rejoin key are discarded and
+     * the join code changes, so they can only come back if someone tells them the new code.
+     */
     fun remove(playerId: String) {
         val seat = seats.firstOrNull { it.id == playerId && !it.isHost } ?: return
         seats.remove(seat)
         seat.peerId?.let { send(it, Message.Rejected(RejectReason.REMOVED)) }
+        joinCode = differentCode()
+        wrongCodes = 0
         publish()
+    }
+
+    /** Host asks for a fresh join code. Players already in the lobby are not affected. */
+    fun resetCode() {
+        joinCode = differentCode()
+        wrongCodes = 0
+        onChange()
     }
 
     private val listener = object : HostListener {
@@ -82,6 +103,10 @@ class HostSession(
             seat.peerId = peerId
             seat.ready = false
         } else {
+            if (hello.code != joinCode) {
+                if (++wrongCodes >= MAX_WRONG_CODES) resetCode()
+                return send(peerId, Message.Rejected(RejectReason.WRONG_CODE))
+            }
             if (seats.size >= MAX_PLAYERS) return send(peerId, Message.Rejected(RejectReason.FULL))
             seat = Seat("p${nextSeat++}", hello.token, uniqueName(cleanName(hello.name)), ready = false, peerId = peerId, isHost = false)
             seats += seat
@@ -89,6 +114,12 @@ class HostSession(
         send(peerId, Message.Welcome(seat.id))
         publish()
     }
+
+    private fun differentCode(): String {
+        while (true) newCode().let { if (it != joinCode) return it }
+    }
+
+    private fun newCode() = (1..JOIN_CODE_LENGTH).joinToString("") { random.nextInt(10).toString() }
 
     private fun uniqueName(name: String): String {
         if (seats.none { it.name == name }) return name
@@ -122,5 +153,6 @@ class HostSession(
     companion object {
         const val MAX_LOG = 20
         const val HOST_ID = "p0"
+        const val MAX_WRONG_CODES = 5
     }
 }

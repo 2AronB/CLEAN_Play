@@ -18,6 +18,7 @@ class ClientSession(
     enum class Status { SEARCHING, CONNECTING, IN_LOBBY, REJECTED, LOST }
 
     private val name = cleanName(name)
+    private var code = ""
 
     var status = Status.SEARCHING; private set
     var myId: String? = null; private set
@@ -32,8 +33,10 @@ class ClientSession(
 
     fun close() = transport.stop()
 
-    fun join(hostId: String) {
+    /** [code] is the join code from the host's screen; a returning player may leave it empty. */
+    fun join(hostId: String, code: String = "") {
         if (status != Status.SEARCHING) return
+        this.code = code
         status = Status.CONNECTING
         error = null
         onChange()
@@ -74,7 +77,7 @@ class ClientSession(
         override fun onConnected() {
             // Google's guidance: searching can break live connections, so stop once joined.
             transport.stopDiscovery()
-            send(Message.Hello(PROTOCOL_VERSION, token, name))
+            send(Message.Hello(PROTOCOL_VERSION, token, name, code))
         }
 
         override fun onConnectFailed(message: String) {

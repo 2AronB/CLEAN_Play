@@ -7,16 +7,17 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.random.Random
 
 class LobbyTest {
     private val net = FakeNetwork()
-    private val host = HostSession(net.host, "Hana").also { it.start() }
+    private val host = HostSession(net.host, "Hana", Random(1)).also { it.start() }
 
-    private fun join(name: String, id: String = "id-$name"): Pair<ClientSession, FakeNetwork.Client> {
+    private fun join(name: String, id: String = "id-$name", code: String = host.joinCode): Pair<ClientSession, FakeNetwork.Client> {
         val transport = net.newClient()
         val session = ClientSession(transport, name, id)
         session.start()
-        session.join(session.hosts.single().id)
+        session.join(session.hosts.single().id, code)
         return session to transport
     }
 
@@ -32,7 +33,7 @@ class LobbyTest {
         val session = ClientSession(lateNet.newClient(), "Ben", "id-Ben")
         session.start()
         assertTrue(session.hosts.isEmpty())
-        HostSession(lateNet.host, "Hana").start()
+        HostSession(lateNet.host, "Hana", Random(1)).start()
         assertEquals("Hana", session.hosts.single().name)
     }
 
@@ -149,7 +150,7 @@ class LobbyTest {
         // Connect at the radio level without the session's own (current-version) Hello,
         // then introduce ourselves as a different app version.
         transport.peerId = "peer-x"
-        transport.sendRaw(Codec.encode(Message.Hello(PROTOCOL_VERSION + 1, "id-Older", "Older")))
+        transport.sendRaw(Codec.encode(Message.Hello(PROTOCOL_VERSION + 1, "id-Older", "Older", host.joinCode)))
         assertEquals(Status.REJECTED, session.status)
         assertEquals(RejectReason.VERSION, session.rejectReason)
         assertEquals(1, host.players.size)
@@ -168,6 +169,75 @@ class LobbyTest {
         assertEquals(listOf("Hana", "Ben"), host.players.map { it.name })
         assertTrue(host.pings.isEmpty())
         assertEquals(host.players, ben.players)
+    }
+
+    @Test fun `join code is four digits and a wrong or missing one is refused`() {
+        assertTrue(Regex("\\d{4}").matches(host.joinCode))
+        val wrong = if (host.joinCode == "0000") "1111" else "0000"
+        for (code in listOf(wrong, "")) {
+            val (stranger, transport) = join("Stranger", code = code)
+            assertEquals(Status.REJECTED, stranger.status)
+            assertEquals(RejectReason.WRONG_CODE, stranger.rejectReason)
+            assertNull(transport.peerId)
+            assertNull(net.sentToPeer.values.flatten().firstOrNull { Codec.decode(it) is Message.Lobby })
+        }
+        assertEquals(listOf("Hana"), host.players.map { it.name })
+    }
+
+    @Test fun `join code changes after five wrong guesses and the old one stops working`() {
+        val first = host.joinCode
+        val wrong = if (first == "0000") "1111" else "0000"
+        repeat(HostSession.MAX_WRONG_CODES - 1) { join("Guess$it", code = wrong) }
+        assertEquals(first, host.joinCode)
+        join("Guess-last", code = wrong)
+        assertTrue(host.joinCode != first)
+        assertEquals(Status.REJECTED, join("Late", code = first).first.status)
+        assertEquals(Status.IN_LOBBY, join("Friend").first.status)
+        assertEquals(listOf("Hana", "Friend"), host.players.map { it.name })
+    }
+
+    @Test fun `removed player cannot get back in with the old code`() {
+        val (ben, _) = join("Ben")
+        val (cy, cyTransport) = join("Cy")
+        val oldCode = host.joinCode
+        host.remove(host.players.single { it.name == "Ben" }.id)
+        assertTrue(host.joinCode != oldCode)
+
+        ben.searchAgain()
+        ben.join(FakeNetwork.HOST_ENDPOINT, oldCode)   // old code
+        assertEquals(RejectReason.WRONG_CODE, ben.rejectReason)
+        ben.searchAgain()
+        ben.join(FakeNetwork.HOST_ENDPOINT)            // rejoin key alone no longer works either
+        assertEquals(RejectReason.WRONG_CODE, ben.rejectReason)
+        assertEquals(listOf("Hana", "Cy"), host.players.map { it.name })
+
+        // Someone still in the lobby who drops is not affected by the new code.
+        cyTransport.dropConnection()
+        cy.searchAgain()
+        cy.join(FakeNetwork.HOST_ENDPOINT)
+        assertEquals(Status.IN_LOBBY, cy.status)
+
+        // If the host shares the new code, the removed player is welcome back.
+        ben.searchAgain()
+        ben.join(FakeNetwork.HOST_ENDPOINT, host.joinCode)
+        assertEquals(Status.IN_LOBBY, ben.status)
+    }
+
+    @Test fun `host can reset the join code without disturbing the lobby`() {
+        val (ben, _) = join("Ben")
+        val oldCode = host.joinCode
+        host.resetCode()
+        assertTrue(host.joinCode != oldCode)
+        assertEquals(Status.IN_LOBBY, ben.status)
+        assertEquals(listOf("Hana", "Ben"), host.players.map { it.name })
+        assertEquals(RejectReason.WRONG_CODE, join("Old", code = oldCode).first.rejectReason)
+        assertEquals(Status.IN_LOBBY, join("New").first.status)
+    }
+
+    @Test fun `a full lobby does not tell strangers it is full`() {
+        (2..8).forEach { join("P$it") }
+        val wrong = if (host.joinCode == "0000") "1111" else "0000"
+        assertEquals(RejectReason.WRONG_CODE, join("Stranger", code = wrong).first.rejectReason)
     }
 
     @Test fun `rejoin keys are never sent to other phones`() {
