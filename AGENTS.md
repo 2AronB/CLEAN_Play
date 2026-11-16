@@ -7,7 +7,7 @@ for lasting choices. Read only files needed for the task.
 Current phase: implementation. Baseline approved 2026-11-15 (D-022); slices S0
 and S1 are authorized (D-023) and built; the owner's phone checklist
 (docs/TEST-S1.md) is partly passed, partly outstanding. S2 onward is not
-authorized. A change of first game is proposed, not approved (D-030).
+authorized. Order after S1: Crazy Eights, finished look, Defuse (D-030).
 
 ## Product contract
 - Purpose/user: a free collection of in-person multiplayer games for 2–8 people
@@ -18,9 +18,8 @@ authorized. A change of first game is proposed, not approved (D-030).
   hosts, the others join without accounts or internet, and they play one complete
   CLEAN Defuse mission (every phone has its own panel plus another player's
   rules, D-016), then see results and replay.
-- Scope/non-goals: docs/PRODUCT.md (baseline approved 2026-11-15). The approved
-  first game is Defuse; Crazy Eights first is proposed (D-030). Do not build
-  Heist or any other listed game.
+- Scope/non-goals: docs/PRODUCT.md (baseline approved 2026-11-15). First game is
+  Crazy Eights, then Defuse (D-030). Do not build Heist or any other listed game.
 - Privacy/connectivity/accounts: no ads, tracking, analytics, accounts,
   subscriptions, paywalls or artificial gameplay limits. No server, cloud service
   or internet requirement; devices talk to each other directly and locally.

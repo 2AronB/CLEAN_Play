@@ -3,7 +3,7 @@
 **Status:** baseline dated 2026-11-15, **approved by the owner** ("Approve
 baseline", D-022). Approval covers scope and rules, not code, dependencies or
 permissions. Changes since approval are marked with their decision number.
-One change is proposed and **not approved**: Crazy Eights as the first game (D-030).
+Changed after approval: Crazy Eights is the first game, ahead of Defuse (D-030, approved).
 Labels: *Owner* = stated by the owner; *Proposed* = recommendation awaiting a decision.
 
 ## Purpose
@@ -100,16 +100,16 @@ networking." — then shell, then Defuse, then a simple card game.
 3. Defuse — one cooperative mission on real phones.
 4. Second game (a simple card game such as Crazy Eights).
 
-**Proposed change (D-030, not approved):** the owner suggested starting with "a
-very easy game with already determined rules". Recommended order: Crazy Eights
-on plain screens, then the finished look, then Defuse. See PLAN "Next slices".
+**Changed by the owner 2026-11-15 (D-030, "Yes, Crazy Eights"):** start with "a
+very easy game with already determined rules". New order after networking:
+Crazy Eights on plain screens, then the finished look, then Defuse. See PLAN.
 
-## Crazy Eights (proposed first game, D-030 — not approved)
+## Crazy Eights (first game, D-030; rule details below still proposed)
 A traditional card game, so the rules are already settled and nobody has to
 design anything. It exercises exactly what every later game needs: a private
 hand on each phone, turns, shared table state, and rejoining mid-game.
 
-Proposed requirement **R-014:** Crazy Eights is playable from the lobby to a
+Requirement **R-014** (*Owner*, D-030): Crazy Eights is playable from the lobby to a
 winner and back, with each phone showing only its own hand.
 
 Proposed rules (the plain version, no extras):
@@ -135,7 +135,7 @@ Choices for the owner (Q-13):
   B: 2–8, adding a second deck from six players. Can be widened later.
 
 ## Non-goals for the first release
-- Heist and every game other than Defuse (plus Crazy Eights if D-030 is approved).
+- Heist and every game other than Crazy Eights and Defuse.
 - Matchmaking, cloud sync, online play, accounts, leaderboards.
 - A large Defuse content library or elaborate visuals.
 - Infrastructure for games that have not been tested.
@@ -198,7 +198,6 @@ possible, but build nothing for Heist now.
 | Defuse | 2–8 players, everyone operates, group scaling; details in "Defuse design" | D-014–D-017 |
 
 ## Open questions
-- **Q-12 First game.** Crazy Eights before Defuse? Proposed above (D-030).
 - **Q-13 Crazy Eights choices.** Player count and the draw rule (see that section).
 - **Q-14 Polish before or after the first game.** Proposed: after (PLAN S2, S3).
 - **Test phones.** The owner has two Android phones (one on Android 16, both

@@ -43,10 +43,9 @@ needs a short re-test. **S2 onward is not authorized.** Decisions: D-001…D-030
 
 ## Needs the owner
 1. Reinstall on both phones; run C1–C5, D2 and section E of docs/TEST-S1.md.
-2. Decide D-030: Crazy Eights as the first game, before Defuse (PLAN "Next
-   slices"; rules in PRODUCT "Crazy Eights").
-3. If yes: the two Crazy Eights choices (draw rule, player count), and
-   authorize slice S2.
+2. Crazy Eights is approved as the first game (D-030). Still needed: the two
+   rule choices (draw rule, player count; PRODUCT "Crazy Eights") and
+   authorization of slice S2.
 
 ## Notes for whoever works next
 - Nearby library is pinned to 19.3.0 on purpose (D-024).
@@ -59,5 +58,5 @@ needs a short re-test. **S2 onward is not authorized.** Decisions: D-001…D-030
 - R-011's on-screen simulated-players mode is not built (tests use the fake).
 
 ## Next action
-Wait for the owner's re-test results and the D-030 decision. Fix anything the
+Wait for the owner's re-test results, rule choices and S2 go-ahead. Fix anything the
 re-test finds before starting S2.

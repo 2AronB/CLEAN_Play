@@ -1,8 +1,8 @@
 # CLEAN Play — plan
 
 Status on 2026-11-15: S0 and S1 are built (D-023). **Nothing after S1 is
-authorized.** The "Next slices" section is a proposal that changes the approved
-order (first game), so it needs the owner's decision (D-030) before any work.
+authorized.** The order in "Next slices" is approved (D-030: Crazy Eights
+first); each slice still needs its own go-ahead.
 
 ## How the app is put together
 - **Stack:** Android 13+, Kotlin + Jetpack Compose (D-010, D-011, D-020).
@@ -48,10 +48,10 @@ order (first game), so it needs the owner's decision (D-030) before any work.
 | Over-building the framework | Only one game will exist to shape it. | Add shared pieces only when the first game needs them; let the second game prove them. |
 | Old Nearby library | Pinned to 19.3.0 because newer ones need newer build tools (D-024). | Revisit when Kotlin/Android build tools are next upgraded across the CLEAN apps. |
 
-## Next slices (PROPOSED — awaiting D-030)
+## Next slices (order approved, D-030; no slice authorized yet)
 The owner suggested (2026-11-15) starting with "a very easy game with already
 determined rules" instead of designing and building Defuse at the same time.
-Recommendation: yes — **Crazy Eights first, Defuse second.** The approved plan
+Approved: **Crazy Eights first, Defuse second.** The earlier plan
 already had a simple card game as the second game (to prove hidden hands,
 turns, shared state and reconnects); this swaps the order.
 
