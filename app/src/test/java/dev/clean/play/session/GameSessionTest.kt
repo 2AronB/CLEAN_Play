@@ -5,7 +5,7 @@ import dev.clean.play.game.CrazyEights
 import dev.clean.play.game.DiceView
 import dev.clean.play.game.EightsView
 import dev.clean.play.game.LiarsDice
-import dev.clean.play.net.FakeNetwork
+import dev.clean.play.net.LocalNetwork
 import dev.clean.play.session.ClientSession.Status
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,10 +17,10 @@ import kotlin.random.Random
 
 /** Whole games played between a host and simulated phones, through the same messages real phones use. */
 class GameSessionTest {
-    private val net = FakeNetwork()
+    private val net = LocalNetwork(record = true)
     private val host = HostSession(net.host, "Hana", Random(4)).also { it.start() }
     private val clients = mutableListOf<ClientSession>()
-    private val radios = mutableListOf<FakeNetwork.Client>()
+    private val radios = mutableListOf<LocalNetwork.Client>()
 
     private fun join(name: String, ready: Boolean = true): ClientSession {
         val radio = net.newClient()

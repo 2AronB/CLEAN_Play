@@ -4,7 +4,7 @@ import dev.clean.play.game.Bots
 import dev.clean.play.game.Defuse
 import dev.clean.play.game.DefuseView
 import dev.clean.play.game.DefuseView.Phase
-import dev.clean.play.net.FakeNetwork
+import dev.clean.play.net.LocalNetwork
 import dev.clean.play.session.ClientSession.Status
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,10 +16,10 @@ import kotlin.random.Random
 
 /** Whole Defuse missions between a host and simulated phones, over the same messages real phones use. */
 class DefuseSessionTest {
-    private val net = FakeNetwork()
+    private val net = LocalNetwork(record = true)
     private val host = HostSession(net.host, "Hana", Random(21)).also { it.start() }
     private val clients = mutableListOf<ClientSession>()
-    private val radios = mutableListOf<FakeNetwork.Client>()
+    private val radios = mutableListOf<LocalNetwork.Client>()
 
     private fun table(others: Int, option: Int = 1) {
         host.selectGame(Defuse.id)

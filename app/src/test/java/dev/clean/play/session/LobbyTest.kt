@@ -1,6 +1,6 @@
 package dev.clean.play.session
 
-import dev.clean.play.net.FakeNetwork
+import dev.clean.play.net.LocalNetwork
 import dev.clean.play.session.ClientSession.Status
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -10,10 +10,10 @@ import org.junit.Test
 import kotlin.random.Random
 
 class LobbyTest {
-    private val net = FakeNetwork()
+    private val net = LocalNetwork(record = true)
     private val host = HostSession(net.host, "Hana", Random(1)).also { it.start() }
 
-    private fun join(name: String, id: String = "id-$name", code: String = host.joinCode): Pair<ClientSession, FakeNetwork.Client> {
+    private fun join(name: String, id: String = "id-$name", code: String = host.joinCode): Pair<ClientSession, LocalNetwork.Client> {
         val transport = net.newClient()
         val session = ClientSession(transport, name, id)
         session.start()
@@ -29,7 +29,7 @@ class LobbyTest {
     }
 
     @Test fun `a game that starts hosting later is still found`() {
-        val lateNet = FakeNetwork()
+        val lateNet = LocalNetwork(record = true)
         val session = ClientSession(lateNet.newClient(), "Ben", "id-Ben")
         session.start()
         assertTrue(session.hosts.isEmpty())
@@ -112,7 +112,7 @@ class LobbyTest {
         joined[0].second.dropConnection()
         assertEquals(Status.REJECTED, join("Late").first.status)
         joined[0].first.searchAgain()
-        joined[0].first.join(FakeNetwork.HOST_ENDPOINT)
+        joined[0].first.join(LocalNetwork.HOST_ENDPOINT)
         assertEquals(Status.IN_LOBBY, joined[0].first.status)
         assertTrue(host.players.all { it.connected })
     }
@@ -204,22 +204,22 @@ class LobbyTest {
         assertTrue(host.joinCode != oldCode)
 
         ben.searchAgain()
-        ben.join(FakeNetwork.HOST_ENDPOINT, oldCode)   // old code
+        ben.join(LocalNetwork.HOST_ENDPOINT, oldCode)   // old code
         assertEquals(RejectReason.WRONG_CODE, ben.rejectReason)
         ben.searchAgain()
-        ben.join(FakeNetwork.HOST_ENDPOINT)            // rejoin key alone no longer works either
+        ben.join(LocalNetwork.HOST_ENDPOINT)            // rejoin key alone no longer works either
         assertEquals(RejectReason.WRONG_CODE, ben.rejectReason)
         assertEquals(listOf("Hana", "Cy"), host.players.map { it.name })
 
         // Someone still in the lobby who drops is not affected by the new code.
         cyTransport.dropConnection()
         cy.searchAgain()
-        cy.join(FakeNetwork.HOST_ENDPOINT)
+        cy.join(LocalNetwork.HOST_ENDPOINT)
         assertEquals(Status.IN_LOBBY, cy.status)
 
         // If the host shares the new code, the removed player is welcome back.
         ben.searchAgain()
-        ben.join(FakeNetwork.HOST_ENDPOINT, host.joinCode)
+        ben.join(LocalNetwork.HOST_ENDPOINT, host.joinCode)
         assertEquals(Status.IN_LOBBY, ben.status)
     }
 
@@ -267,7 +267,7 @@ class LobbyTest {
         join("Ben")
         val lurker = net.newClient()
         lurker.startDiscovery(NoopClientListener)
-        lurker.connect(FakeNetwork.HOST_ENDPOINT, "Lurker") // connects at the radio level, never says Hello
+        lurker.connect(LocalNetwork.HOST_ENDPOINT, "Lurker") // connects at the radio level, never says Hello
         val lurkerPeer = lurker.peerId!!
         host.setReady(true)
         host.ping("secret")

@@ -18,6 +18,7 @@ import dev.clean.play.session.ClientSession
 import dev.clean.play.session.HostSession
 import dev.clean.play.session.MAX_NAME_LENGTH
 import dev.clean.play.session.Player
+import dev.clean.play.session.PracticeTable
 import dev.clean.play.session.RejectReason
 import dev.clean.play.session.cleanName
 import java.security.SecureRandom
@@ -75,6 +76,18 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
     private val rejoinKey = UUID.randomUUID().toString()
     private var host: HostSession? = null
     private var client: ClientSession? = null
+
+    /** Set while a practice table is open: every player is on this phone (R-011). */
+    private var table: PracticeTable? = null
+    private var seat = 0
+
+    /** What the seat switcher shows. [seat] 0 is the host. */
+    data class Practice(val names: List<String>, val seat: Int, val canDisconnect: Boolean)
+    var practice by mutableStateOf<Practice?>(null); private set
+
+    // Which session the person holding the phone is acting as right now.
+    private val actingHost: HostSession? get() = host.takeIf { table == null || seat == 0 }
+    private val actingClient: ClientSession? get() = table?.let { it.client(seat) } ?: client.takeIf { table == null }
     private var pingCount = 0
 
     var name by mutableStateOf(prefs.getString("name", "") ?: ""); private set
@@ -119,6 +132,32 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         refresh()
     }
 
+    /** Opens a table with [players] seats, all on this phone. Needs no permission and no radio. */
+    fun practice(players: Int) {
+        leave()
+        val opened = PracticeTable(cleanName(name), players, SecureRandom().asKotlinRandom())
+        table = opened
+        seat = 0
+        host = opened.host
+        lastCode = opened.host.joinCode
+        opened.host.onChange = ::refresh
+        opened.clients.forEach { it.onChange = ::refresh }
+        selectGame(prefs.getString("game", null) ?: Games.all.first().id)
+        lastTick = SystemClock.elapsedRealtime()
+        clock.postDelayed(tick, TICK_MS)
+        refresh()
+    }
+
+    /** Practice table: look at (and act as) another seat. */
+    fun showSeat(index: Int) {
+        if (index !in 0 until (table?.seats ?: 0)) return
+        seat = index
+        refresh()
+    }
+
+    /** Practice table: break the shown player's connection, as if their phone dropped out. */
+    fun disconnectSeat() { table?.drop(seat) }
+
     fun find() {
         leave()
         client = ClientSession(NearbyClientTransport(getApplication()), cleanName(name), rejoinKey).also {
@@ -133,12 +172,12 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
 
     fun join(hostId: String, code: String) {
         lastCode = code
-        client?.join(hostId, code)
+        actingClient?.join(hostId, code)
     }
 
     fun resetCode() { host?.resetCode() }
-    fun searchAgain() { client?.searchAgain() }
-    fun setReady(ready: Boolean) { host?.setReady(ready); client?.setReady(ready) }
+    fun searchAgain() { actingClient?.searchAgain() }
+    fun setReady(ready: Boolean) { actingHost?.setReady(ready); actingClient?.setReady(ready) }
     fun remove(playerId: String) { host?.remove(playerId) }
     fun selectGame(id: String) {
         val h = host ?: return
@@ -156,36 +195,56 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
 
     fun startGame() { host?.startGame() }
     fun endGame() { host?.endGame() }
-    fun move(data: String) { host?.move(data); client?.move(data) }
+    fun move(data: String) { actingHost?.move(data); actingClient?.move(data) }
 
     fun ping() {
         val text = "Test ${++pingCount}"
-        host?.ping(text)
-        client?.ping(text)
+        actingHost?.ping(text)
+        actingClient?.ping(text)
     }
 
     fun leave() {
         clock.removeCallbacks(tick)
-        host?.let { it.onChange = {}; it.close() }
-        client?.let { it.onChange = {}; it.close() }
+        host?.onChange = {}
+        client?.onChange = {}
+        table?.let { open -> open.clients.forEach { it.onChange = {} } }
+        table?.close() ?: host?.close()
+        client?.close()
         host = null
         client = null
+        table = null
+        seat = 0
+        stamps.clear()
         refresh()
     }
 
-    private var lastView: String? = null
-    private var viewAt = 0L
+    /** Per seat: the last view and when it arrived, so a game clock can count on from it. */
+    private val stamps = mutableMapOf<Int, Pair<String?, Long>>()
+
+    private fun stamp(seat: Int, view: String?): Long {
+        val old = stamps[seat]
+        if (old != null && old.first == view) return old.second
+        return SystemClock.elapsedRealtime().also { stamps[seat] = view to it }
+    }
 
     private fun refresh() {
-        val h = host
-        val c = client
+        val open = table
+        if (open != null) {
+            stamp(0, open.host.gameView)
+            open.clients.forEachIndexed { i, session -> stamp(i + 1, session.gameView) }
+        }
+        val h = actingHost
+        val c = actingClient
         val hostView = h?.gameView
         val clientGame = c?.gameId
         val clientView = c?.gameView
-        val view = hostView ?: clientView
-        if (view != lastView) {
-            lastView = view
-            viewAt = SystemClock.elapsedRealtime()
+        val viewAt = stamp(seat, hostView ?: clientView)
+        practice = open?.let { t ->
+            Practice(
+                names = listOf(t.host.players.first().name) + (2..t.seats).map { "Player $it" },
+                seat = seat,
+                canDisconnect = c?.status == ClientSession.Status.IN_LOBBY,
+            )
         }
         ui = when {
             h != null && hostView != null -> Ui.Playing(true, HostSession.HOST_ID, h.players, h.gameId, hostView, viewAt, h.startProblem)

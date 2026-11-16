@@ -2,6 +2,7 @@ package dev.clean.play.ui
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -12,6 +13,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -88,13 +91,15 @@ fun App(vm: PlayViewModel) {
         Surface(Modifier.fillMaxSize()) {
             var confirmLeave by remember { mutableStateOf(false) }
             val ui = vm.ui
+            val practice = vm.practice
             BackHandler(enabled = ui != Ui.Home) {
-                if (ui is Ui.Lobby || ui is Ui.Playing) confirmLeave = true else vm.leave()
+                if (ui is Ui.Lobby || ui is Ui.Playing || practice != null) confirmLeave = true else vm.leave()
             }
             Column(
                 Modifier.safeDrawingPadding().padding(16.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (practice != null) SeatSwitcher(practice, vm, onClose = { confirmLeave = true })
                 when (ui) {
                     Ui.Home -> Home(vm)
                     is Ui.Finding -> Finding(ui, vm)
@@ -102,12 +107,12 @@ fun App(vm: PlayViewModel) {
                     is Ui.Playing -> Playing(ui, vm, onLeave = { confirmLeave = true })
                 }
             }
-            val isHost = (ui as? Ui.Lobby)?.isHost ?: (ui as? Ui.Playing)?.isHost
+            val isHost = if (practice != null) true else (ui as? Ui.Lobby)?.isHost ?: (ui as? Ui.Playing)?.isHost
             if (confirmLeave && isHost != null) {
                 AlertDialog(
                     onDismissRequest = { confirmLeave = false },
-                    title = { Text(if (isHost) "Close this game?" else "Leave this game?") },
-                    text = { Text(if (isHost) "Everyone will be disconnected." else "You can rejoin while the game is still open.") },
+                    title = { Text(if (practice != null) "Close the practice table?" else if (isHost) "Close this game?" else "Leave this game?") },
+                    text = { Text(if (practice != null) "The game in progress will be lost." else if (isHost) "Everyone will be disconnected." else "You can rejoin while the game is still open.") },
                     confirmButton = { TextButton(onClick = { confirmLeave = false; vm.leave() }) { Text(if (isHost) "Close game" else "Leave") } },
                     dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Stay") } },
                 )
@@ -152,6 +157,26 @@ private fun Home(vm: PlayViewModel) {
                         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
                     )
                 }) { Text("Open app settings") }
+            }
+        }
+    }
+    // Test builds only (D-038): try every game on one phone, with no second device.
+    if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+        var seats by rememberSaveable { mutableStateOf(2) }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Practice table (test builds only)", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Every player is on this phone and you switch between their screens. Nothing is sent anywhere, so it cannot show whether real phones connect.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Players", Modifier.weight(1f))
+                    OutlinedButton(onClick = { seats-- }, enabled = seats > 2) { Text("−") }
+                    Text("$seats", style = MaterialTheme.typography.titleLarge)
+                    OutlinedButton(onClick = { seats++ }, enabled = seats < MAX_PLAYERS) { Text("+") }
+                }
+                OutlinedButton(onClick = { vm.practice(seats) }, modifier = Modifier.fillMaxWidth()) { Text("Open a practice table") }
             }
         }
     }
@@ -226,7 +251,7 @@ private fun Finding(ui: Ui.Finding, vm: PlayViewModel) {
         }
     }
     ui.error?.let { ErrorText(it) }
-    OutlinedButton(onClick = vm::leave, modifier = Modifier.fillMaxWidth()) { Text("Back") }
+    if (vm.practice == null) OutlinedButton(onClick = vm::leave, modifier = Modifier.fillMaxWidth()) { Text("Back") }
 }
 
 @Composable
@@ -351,6 +376,27 @@ private fun Playing(ui: Ui.Playing, vm: PlayViewModel, onLeave: () -> Unit) {
         Text("The host can start another game.", style = MaterialTheme.typography.bodySmall)
     }
     OutlinedButton(onClick = onLeave, modifier = Modifier.fillMaxWidth()) { Text(if (ui.isHost) "Close game" else "Leave game") }
+}
+
+/** Practice table only: choose whose screen this phone is showing. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SeatSwitcher(practice: PlayViewModel.Practice, vm: PlayViewModel, onClose: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Practice table — showing ${practice.names[practice.seat]}'s phone", style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                practice.names.forEachIndexed { index, name ->
+                    if (index == practice.seat) Button(onClick = {}) { Text(name) }
+                    else OutlinedButton(onClick = { vm.showSeat(index) }) { Text(name) }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (practice.canDisconnect) TextButton(onClick = vm::disconnectSeat) { Text("Disconnect ${practice.names[practice.seat]}") }
+                TextButton(onClick = onClose) { Text("Close practice table") }
+            }
+        }
+    }
 }
 
 /** A per-phone display choice (D-019). It never changes the puzzle and is not sent anywhere. */

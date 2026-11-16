@@ -2,26 +2,28 @@ package dev.clean.play.net
 
 /**
  * An in-memory stand-in for the radios: one host and any number of player phones,
- * with messages delivered instantly. Lets lobby logic be tested with 8 "phones".
+ * with messages delivered instantly. The practice table (R-011) uses it to seat several
+ * players on one phone, and the tests use it to play with 8 "phones". Everything
+ * still travels as the same encoded messages real phones exchange. Single thread only.
  */
-class FakeNetwork {
+class LocalNetwork(private val record: Boolean = false) {
     private var hostListener: HostListener? = null
     private var hostName: String? = null
     private val clients = mutableListOf<Client>()
     private var nextPeer = 1
 
-    /** Every byte array the host was asked to send, per peer — for checking what a phone could see. */
+    /** With [record] on: every byte array the host was asked to send, per peer — so tests can check what a phone could see. */
     val sentToPeer = mutableMapOf<String, MutableList<ByteArray>>()
 
     val host: HostTransport = object : HostTransport {
         override fun start(hostName: String, listener: HostListener) {
-            this@FakeNetwork.hostName = hostName
+            this@LocalNetwork.hostName = hostName
             hostListener = listener
             clients.filter { it.discovering }.forEach { it.listener?.onHostFound(FoundHost(HOST_ENDPOINT, hostName)) }
         }
 
         override fun send(peerId: String, bytes: ByteArray) {
-            sentToPeer.getOrPut(peerId) { mutableListOf() } += bytes
+            if (record) sentToPeer.getOrPut(peerId) { mutableListOf() } += bytes
             clients.firstOrNull { it.peerId == peerId }?.listener?.onMessage(bytes)
         }
 
