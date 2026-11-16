@@ -47,9 +47,10 @@ enum class Hue(val label: String) {
 }
 
 enum class Sym(val glyph: String, val label: String) {
-    STAR("★", "star"), HEART("♥", "heart"), DIAMOND("♦", "diamond"), CLUB("♣", "club"),
-    SPADE("♠", "spade"), SUN("☀", "sun"), MOON("☾", "moon"), NOTE("♪", "note"),
-    ANCHOR("⚓", "anchor"), CROWN("♛", "crown"), KNIGHT("♞", "horse"), FLAG("⚑", "flag");
+    // Plain shapes on purpose: phones draw these the same way, never as colour emoji.
+    STAR("★", "star"), TRIANGLE("▲", "triangle"), SQUARE("■", "square"), CIRCLE("●", "circle"),
+    DIAMOND("◆", "diamond"), RING("○", "ring"), MOON("☾", "moon"), NOTE("♪", "note"),
+    CROSS("✚", "cross"), CROWN("♛", "crown"), KNIGHT("♞", "horse"), FLAG("⚑", "flag");
 
     val code: Char get() = 'a' + ordinal
     val text: String get() = "$glyph $label"

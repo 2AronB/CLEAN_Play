@@ -5,6 +5,11 @@ Nothing here has been run yet. The game screens have been checked by automated
 tests only — no one has seen them on a device, so layout problems are likely
 and worth writing down.
 
+**One phone first:** the practice table on the start screen of a test build
+(D-038) lets you try sections A, B and most of C on a single phone. The cards
+and dice were redrawn in D-039, so a few descriptions below ("greyed out") now
+read "faded", and playable cards have a coloured outline.
+
 **Before you start:** reinstall on both phones (steps in docs/TEST-S1.md,
 "Install on each phone"). This build (0.2.0-games) and older builds refuse to
 play together.

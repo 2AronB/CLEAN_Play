@@ -1,8 +1,9 @@
 # CLEAN Play — plan
 
-Status on 2026-11-15: S0, S1, S2, S4 and S5 are built (D-023, D-031, D-034),
-plus a second small game, Liar's Dice (D-033). Defuse was built ahead of S3 at
-the owner's request. **S3 and anything later are not authorized.**
+Status on 2026-11-16: S0, S1, S2, S4, S5 and S6 are built (D-023, D-031,
+D-034, D-038), plus a second small game, Liar's Dice (D-033), and a first pass
+at how the three game screens look and play (D-039). **S3 and anything later
+are not authorized.**
 
 ## How the app is put together
 - **Stack:** Android 13+, Kotlin + Jetpack Compose (D-010, D-011, D-020).
@@ -18,7 +19,8 @@ the owner's request. **S3 and anything later are not authorized.**
      holds the one true state (D-008).
   3. **Transport** (`net/Transport.kt`) — "send bytes to host / to a player".
      Real version: `net/NearbyTransport.kt` (Google Nearby Connections, star
-     layout, D-012). Test version: `FakeNetwork` in the test sources.
+     layout, D-012). In-memory version: `net/LocalNetwork.kt`, used by the tests
+     and by the practice table (`session/PracticeTable.kt`, D-038).
   4. **Screens** (`ui/`, `PlayViewModel.kt`) — plain for now; they only show
      what the session gives them. `ui/GameScreens.kt` has one screen per game.
 - **Adding a game:** one rules file in `game/`, one screen, one line in
@@ -73,7 +75,7 @@ its own. Cost: the first playable thing is not the app's distinctive idea.
 | S2 ✔ built | **Crazy Eights, playable on two phones, plain screens.** Host starts the game from the lobby when everyone is ready. Rules engine with a seeded shuffle. Each phone sees only its own hand. Turns, drawing, eights choosing a suit, win screen, play again. Dropped player pauses the game and can rejoin; host can remove them to continue. | R-004, R-005, R-009, R-010, new R-014 | Rule tests (legal/illegal moves, eights, empty stock, win, every seat count); a test that no phone is ever sent another hand; whole games played through the fake network; owner's two-phone checklist. |
 | S3 | **Finished look.** Design system, game library screen (Crazy Eights playable, "Coming later" row), polished lobby and card table, light/dark, system font size. | R-001–R-003, R-006 | Build/lint; emulator screenshots; owner's look-and-feel review. |
 | S4 ✔ built | **Defuse rules.** Mission generator, three panel types, per-player views, group scaling (D-017), timer, mistakes. | R-007, R-008, R-012 | Seeded tests: every mission solvable at 2–8 players, nobody can solve alone, no secret reaches the wrong phone. |
-| S5 ✔ built, unseen | **Defuse screens** on real phones: play, results, replay, colourblind mode. | R-004–R-008, D-019 | Two-phone checklist (docs/TEST-S5.md, not yet run); playtest at the largest group available. |
+| S5 ✔ built | **Defuse screens** on real phones: play, results, replay, colourblind mode. | R-004–R-008, D-019 | Two-phone checklist (docs/TEST-S5.md, not yet run); playtest at the largest group available. |
 
 S2 design notes (so the slice starts from decisions, not a blank page):
 - *What a game plugs in:* a setup function (players, seed, settings → state), an
@@ -93,12 +95,16 @@ Things S3 should pick up: the game screens have only been exercised by tests,
 never seen on a device; card and dice layouts on small screens and large font
 sizes; a rules/help text per game.
 
+| S6 ✔ built | **Practice table.** Every player on one phone with a seat switcher; test builds only. | R-011 | Tests for the table itself; emulator: all three games started and played from it. |
+
+S6 as built (D-038, D-039): the start screen of a test build has a "Practice
+table" card. Each game screen is now two parts — a status strip that stays put
+and a body that scrolls. What S3 still has to do: design system, game library
+screen, start screen and lobby, light theme check, large font sizes.
+
 S4–S5 as built: wire version 5; `game/Defuse.kt` holds the generator, the
 rules, and each phone's view; rules travel as short codes and each phone turns
 them into sentences, so tests can solve a mission from exactly what phones are
-sent. Things S3 should pick up for Defuse: the screen is a long plain scroll
-(clock, panel, lamp, rules, players) and has never been seen on a device; the
-clock should stay visible while scrolling; wires, switches and symbols are
-drawn with stock buttons; no sound or vibration.
+sent. Still open for Defuse: no sound or vibration; never played by people.
 
 Heist and the rest of the backlog are not planned.

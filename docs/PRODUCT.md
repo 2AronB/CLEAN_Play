@@ -45,7 +45,7 @@ with seconds left, see a shared result screen and tap Play again.
 | R-013 | The app requests no internet permission and collects nothing. An in-app note (and later the store listing) states that local connections use Google Play services, which follows the phone's own "Usage & diagnostics" setting (D-021). | Owner |
 | R-009 | Game rules and authoritative state are separate from UI; a second game can reuse lobby, identities, phases, messaging, timers and results. | Owner |
 | R-010 | Devices play together locally with no account, server or internet. | Owner |
-| R-011 | A simulated multiplayer/debug mode shows several player views on one development machine. Acceptable as the first way to play before R-010 exists. | Owner |
+| R-011 | A simulated multiplayer/debug mode shows several player views on one development machine. Acceptable as the first way to play before R-010 exists. **Built (D-038):** the practice table on the start screen of test builds — 2–8 players on one phone with a seat switcher. | Owner |
 
 ## Defuse design (roles decided by owner, D-016; other details proposed, D-015)
 - **Players:** 2–8 (*Owner*, D-014).
@@ -100,8 +100,9 @@ with seconds left, see a shared result screen and tap Play again.
   Otherwise cut wire 4."). *Switches:* 4–6 switches, each under a coloured
   light; rules say which light colours mean up or down, then later rules
   override single switches; flip freely, then lock in. *Symbols:* 6 or 9
-  symbols; the rules say which never to press and give clues ("press the moon
-  some time before the star") that allow exactly one order for the rest.
+  symbols (plain shapes such as star, triangle, moon, flag — D-039); the rules
+  say which never to press and give clues ("press the moon some time before
+  the star") that allow exactly one order for the rest.
 - **Mistakes.** A wrong cut, a wrong symbol, locking in a wrong setting, or a
   key out of order. Two are forgiven; the third ends the mission. Progress on a
   panel is kept after a mistake.

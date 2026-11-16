@@ -347,10 +347,10 @@ class DefuseTest {
             Line.Flip(Cond.Flashing, 1, false).text(whose),
         )
         assertEquals("Then switch 3 goes UP.", Line.Flip(Cond.Const(false), 2, false).text(whose))
-        assertEquals("Never press ★ star or ♥ heart.", Line.Skip(listOf(Sym.STAR, Sym.HEART)).text(whose))
+        assertEquals("Never press ★ star or ▲ triangle.", Line.Skip(listOf(Sym.STAR, Sym.TRIANGLE)).text(whose))
         assertEquals(
-            "If your lamp is red: Press ☾ moon first. Otherwise: Press ☀ sun straight after ☾ moon.",
-            Line.Either(Cond.Lamp("me", Hue.RED), Clue.First(Sym.MOON), Clue.Next(Sym.MOON, Sym.SUN)).text(whose),
+            "If your lamp is red: Press ☾ moon first. Otherwise: Press ● circle straight after ☾ moon.",
+            Line.Either(Cond.Lamp("me", Hue.RED), Clue.First(Sym.MOON), Clue.Next(Sym.MOON, Sym.CIRCLE)).text(whose),
         )
         assertEquals("If the serial code contains K, cut wire 2. Otherwise cut wire 3.", Line.Cut(Cond.SerialHas('K'), Target.Pos(1), Target.Pos(2)).text(whose))
     }
@@ -375,14 +375,14 @@ class DefuseTest {
         assertEquals(listOf(false, false, true, true), DefuseRules.switches(row, switches, facts))
         assertEquals(listOf(false, false, true, false), DefuseRules.switches(row, switches, Facts(facts.lamps, facts.serial, flashing = true)))
 
-        val grid = listOf(Sym.STAR, Sym.MOON, Sym.SUN, Sym.FLAG, Sym.NOTE)
+        val grid = listOf(Sym.STAR, Sym.MOON, Sym.CIRCLE, Sym.FLAG, Sym.NOTE)
         val order = listOf(
             Line.Skip(listOf(Sym.NOTE)),
-            Line.Order(Clue.Next(Sym.SUN, Sym.STAR)),
-            Line.Either(Cond.SerialHas('Z'), Clue.First(Sym.SUN), Clue.Last(Sym.MOON)),
-            Line.Order(Clue.Before(Sym.FLAG, Sym.SUN)),
+            Line.Order(Clue.Next(Sym.CIRCLE, Sym.STAR)),
+            Line.Either(Cond.SerialHas('Z'), Clue.First(Sym.CIRCLE), Clue.Last(Sym.MOON)),
+            Line.Order(Clue.Before(Sym.FLAG, Sym.CIRCLE)),
         )
-        assertEquals(listOf(listOf(Sym.FLAG, Sym.SUN, Sym.STAR, Sym.MOON)), DefuseRules.orders(grid, order, facts))
+        assertEquals(listOf(listOf(Sym.FLAG, Sym.CIRCLE, Sym.STAR, Sym.MOON)), DefuseRules.orders(grid, order, facts))
         assertTrue("fewer rules leave more than one order", DefuseRules.orders(grid, order.dropLast(1), facts).size > 1)
     }
 

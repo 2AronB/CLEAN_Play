@@ -194,7 +194,11 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun startGame() { host?.startGame() }
-    fun endGame() { host?.endGame() }
+    fun endGame() {
+        host?.endGame()
+        // Practice table: the simulated players are always ready for the next game.
+        table?.let { open -> open.clients.forEach { it.setReady(true) } }
+    }
     fun move(data: String) { actingHost?.move(data); actingClient?.move(data) }
 
     fun ping() {

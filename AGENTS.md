@@ -5,8 +5,10 @@ Read docs/CONTINUE.md, then the relevant requirement in docs/PRODUCT.md.
 Read docs/PLAN.md for how the app is built and the next slices, docs/DECISIONS.md
 for lasting choices. Read only files needed for the task.
 Current phase: implementation. Baseline approved 2026-11-15 (D-022); slices
-S0–S2, S4 and S5 are authorized (D-023, D-031, D-034) and built: networking,
-Crazy Eights, Liar's Dice (D-033) and CLEAN Defuse (D-035) on plain screens.
+S0–S2 and S4–S6 are authorized (D-023, D-031, D-034, D-038) and built:
+networking, Crazy Eights, Liar's Dice (D-033), CLEAN Defuse (D-035) and a
+one-phone practice table for test builds (D-038); game screens had a first
+playability and look pass (D-039).
 The owner's phone checklists (docs/TEST-S1.md, docs/TEST-S2.md,
 docs/TEST-S5.md) are outstanding. S3 (finished look) and anything later are
 not authorized.
@@ -95,9 +97,10 @@ Do not change global or personal settings. A local Git repository exists
   `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`
 - Only `net/NearbyTransport.kt` may touch the Nearby library; everything else
   talks to the interfaces in `net/Transport.kt`. Lobby logic and whole games are
-  tested through the in-memory `FakeNetwork` in the test sources.
-- An emulator can smoke-test screens and that hosting starts, but cannot prove
-  two phones connect, and cannot show a game screen (a game needs two phones).
+  tested through the in-memory `net/LocalNetwork.kt`, which the practice table
+  also uses.
+- An emulator can show every lobby and game screen through the practice table
+  (start screen of a test build), but cannot prove two phones connect.
   Real-phone results come only from the owner (docs/TEST-S1.md, docs/TEST-S2.md,
   docs/TEST-S5.md).
 - No local Git remote exists; commit locally, never push without being asked.
