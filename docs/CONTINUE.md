@@ -7,8 +7,8 @@ Liar's Dice and **CLEAN Defuse**. The owner authorized S4–S5 ahead of S3
 (D-035–D-037, PRODUCT Q-16). **S3 (finished look) and anything later are not
 authorized.** Decisions: D-001…D-037.
 
-Defuse was built on branch `claude/clean-defuse-game-4728e2` in a worktree;
-it is not merged into `main` yet.
+Defuse was built on branch `claude/clean-defuse-game-4728e2` and merged into
+`main` on 2026-11-15 (fast-forward).
 
 ## What the app does now (version 0.3.0-defuse, wire protocol 5)
 - Start screen, hosting, joining, lobby: as before. The host's last game and
@@ -97,8 +97,7 @@ drops or returns. Crazy Eights and Liar's Dice ignore all three.
    TEST-S1 leftovers if not yet done).
 2. Review the agent's Defuse choices: D-035 (puzzles, numbers), D-036 (shared
    code), D-037 (what is saved, the "colour labels" name). Keep, change or drop.
-3. Decide whether to merge the branch into `main`.
-4. Decide on S3 (finished look), and on a borrowed-phones night for 3+ players.
+3. Decide on S3 (finished look), and on a borrowed-phones night for 3+ players.
 
 ## Notes for whoever works next
 - Nearby library is pinned to 19.3.0 on purpose (D-024).
