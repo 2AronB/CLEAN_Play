@@ -25,6 +25,13 @@ class ClientSession(
     var hosts: List<FoundHost> = emptyList(); private set
     var players: List<Player> = emptyList(); private set
     var pings: List<String> = emptyList(); private set
+
+    /** The game the host has picked. */
+    var lobbyGame: String = ""; private set
+
+    /** Id of the running game and this phone's own view of it; null while in the lobby. */
+    var gameId: String? = null; private set
+    var gameView: String? = null; private set
     var rejectReason: RejectReason? = null; private set
     var error: String? = null; private set
     var onChange: () -> Unit = {}
@@ -49,6 +56,7 @@ class ClientSession(
         status = Status.SEARCHING
         hosts = emptyList()
         players = emptyList()
+        clearGame()
         rejectReason = null
         error = null
         onChange()
@@ -61,6 +69,16 @@ class ClientSession(
 
     fun ping(text: String) {
         if (status == Status.IN_LOBBY) send(Message.Ping(text))
+    }
+
+    /** Asks the host to make a game move; the host decides whether the rules allow it. */
+    fun move(data: String) {
+        if (status == Status.IN_LOBBY && gameId != null) send(Message.Move(data))
+    }
+
+    private fun clearGame() {
+        gameId = null
+        gameView = null
     }
 
     private val listener = object : ClientListener {
@@ -91,13 +109,16 @@ class ClientSession(
             if (status == Status.REJECTED) return
             status = Status.LOST
             players = emptyList()
+            clearGame()
             onChange()
         }
 
         override fun onMessage(bytes: ByteArray) {
             when (val message = Codec.decode(bytes)) {
                 is Message.Welcome -> { myId = message.playerId; status = Status.IN_LOBBY; onChange() }
-                is Message.Lobby -> { players = message.players; onChange() }
+                is Message.Lobby -> { players = message.players; lobbyGame = message.game; onChange() }
+                is Message.Game -> { gameId = message.game; gameView = message.view; onChange() }
+                Message.End -> { clearGame(); onChange() }
                 is Message.PingFrom -> {
                     pings = (pings + "${message.fromName}: ${message.text}").takeLast(HostSession.MAX_LOG)
                     onChange()
@@ -106,6 +127,7 @@ class ClientSession(
                     status = Status.REJECTED
                     rejectReason = message.reason
                     players = emptyList()
+                    clearGame()
                     onChange()
                     transport.disconnect()
                 }

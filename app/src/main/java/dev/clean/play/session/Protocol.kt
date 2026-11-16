@@ -1,13 +1,15 @@
 package dev.clean.play.session
 
 /** Bump when the wire format changes; phones on different versions refuse to play together. */
-const val PROTOCOL_VERSION = 3
+const val PROTOCOL_VERSION = 4
 const val MAX_PLAYERS = 8
 const val MAX_NAME_LENGTH = 20
 const val MAX_TEXT_LENGTH = 100
 const val JOIN_CODE_LENGTH = 4
 private const val MAX_ID_LENGTH = 40
 private const val MAX_MESSAGE_BYTES = 8 * 1024
+private const val MAX_GAME_ID_LENGTH = 12
+private const val MAX_GAME_DATA_LENGTH = 2000
 
 data class Player(
     val id: String,
@@ -17,9 +19,9 @@ data class Player(
     val isHost: Boolean,
 )
 
-enum class RejectReason { FULL, VERSION, REMOVED, WRONG_CODE }
+enum class RejectReason { FULL, VERSION, REMOVED, WRONG_CODE, IN_GAME }
 
-/** Everything phones say to each other in the lobby. */
+/** Everything phones say to each other, in the lobby and during a game. */
 sealed interface Message {
     // Player's phone -> host
     /**
@@ -29,11 +31,18 @@ sealed interface Message {
     data class Hello(val version: Int, val token: String, val name: String, val code: String) : Message
     data class SetReady(val ready: Boolean) : Message
     data class Ping(val text: String) : Message
+    /** A game move, in the game's own text form. The host checks it against the rules. */
+    data class Move(val data: String) : Message
 
     // Host -> player's phone
     data class Welcome(val playerId: String) : Message
     data class Rejected(val reason: RejectReason) : Message
-    data class Lobby(val players: List<Player>) : Message
+    /** [game] is the id of the game the host has picked. */
+    data class Lobby(val players: List<Player>, val game: String = "") : Message
+    /** This phone's own view of the running game — never anyone else's. */
+    data class Game(val game: String, val view: String) : Message
+    /** The game is finished with; everyone is back in the lobby. */
+    data object End : Message
     data class PingFrom(val fromName: String, val text: String) : Message
 }
 
@@ -60,7 +69,10 @@ object Codec {
             is Message.Rejected -> listOf("X", message.reason.name)
             is Message.Lobby -> listOf("L", message.players.size.toString()) + message.players.flatMap {
                 listOf(clean(it.id, MAX_ID_LENGTH), cleanName(it.name), flag(it.ready), flag(it.connected), flag(it.isHost))
-            }
+            } + gameId(message.game)
+            is Message.Move -> listOf("M", data(message.data))
+            is Message.Game -> listOf("G", gameId(message.game), data(message.view))
+            Message.End -> listOf("E")
             is Message.PingFrom -> listOf("Q", cleanName(message.fromName), clean(message.text, MAX_TEXT_LENGTH))
         }
         return fields.joinToString(SEP.toString()).toByteArray(Charsets.UTF_8)
@@ -84,16 +96,22 @@ object Codec {
         "L" -> {
             val count = f[1].toInt()
             require(count in 0..MAX_PLAYERS)
-            size(f, 2 + count * 5)
+            size(f, 3 + count * 5)
             Message.Lobby(List(count) { i ->
                 val at = 2 + i * 5
                 Player(id(f[at]), name(f[at + 1]), bool(f[at + 2]), bool(f[at + 3]), bool(f[at + 4]))
-            })
+            }, checked(f.last(), gameId(f.last())))
         }
+        "M" -> { size(f, 2); Message.Move(checked(f[1], data(f[1]))) }
+        "G" -> { size(f, 3); require(f[1].isNotEmpty()); Message.Game(checked(f[1], gameId(f[1])), checked(f[2], data(f[2]))) }
+        "E" -> { size(f, 1); Message.End }
         "Q" -> { size(f, 3); Message.PingFrom(name(f[1]), text(f[2])) }
         else -> null
     }
 
+    private fun gameId(s: String) = s.filter { it in 'a'..'z' || it in '0'..'9' }.take(MAX_GAME_ID_LENGTH)
+    private fun data(s: String) = s.filter { it in ' '..'~' }.take(MAX_GAME_DATA_LENGTH)
+    private fun checked(s: String, cleaned: String): String { require(s == cleaned); return s }
     private fun digits(s: String) = s.filter { it in '0'..'9' }.take(JOIN_CODE_LENGTH)
     private fun code(s: String): String { require(s == digits(s)); return s }
     private fun flag(value: Boolean) = if (value) "1" else "0"

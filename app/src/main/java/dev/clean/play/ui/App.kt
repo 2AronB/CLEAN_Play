@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -31,6 +32,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -48,11 +50,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.clean.play.PlayViewModel
 import dev.clean.play.Ui
+import dev.clean.play.game.CrazyEights
+import dev.clean.play.game.DiceView
+import dev.clean.play.game.EightsView
+import dev.clean.play.game.Games
+import dev.clean.play.game.LiarsDice
 import dev.clean.play.net.FoundHost
 import dev.clean.play.session.JOIN_CODE_LENGTH
 import dev.clean.play.session.ClientSession
@@ -60,8 +68,8 @@ import dev.clean.play.session.MAX_PLAYERS
 import dev.clean.play.session.Player
 import dev.clean.play.session.RejectReason
 
-// Slice S1: deliberately plain screens that prove phones can find each other and stay
-// in sync. The finished look (design system, game library) is slice S2.
+// Deliberately plain screens (slices S1–S2). The finished look (design system, game
+// library) is slice S3.
 
 /** Asked for only when the player taps Host or Join. None of these is a location permission. */
 private fun nearbyPermissions(): Array<String> = buildList {
@@ -79,7 +87,7 @@ fun App(vm: PlayViewModel) {
             var confirmLeave by remember { mutableStateOf(false) }
             val ui = vm.ui
             BackHandler(enabled = ui != Ui.Home) {
-                if (ui is Ui.Lobby) confirmLeave = true else vm.leave()
+                if (ui is Ui.Lobby || ui is Ui.Playing) confirmLeave = true else vm.leave()
             }
             Column(
                 Modifier.safeDrawingPadding().padding(16.dp).verticalScroll(rememberScrollState()),
@@ -89,14 +97,16 @@ fun App(vm: PlayViewModel) {
                     Ui.Home -> Home(vm)
                     is Ui.Finding -> Finding(ui, vm)
                     is Ui.Lobby -> Lobby(ui, vm, onLeave = { confirmLeave = true })
+                    is Ui.Playing -> Playing(ui, vm, onLeave = { confirmLeave = true })
                 }
             }
-            if (confirmLeave && ui is Ui.Lobby) {
+            val isHost = (ui as? Ui.Lobby)?.isHost ?: (ui as? Ui.Playing)?.isHost
+            if (confirmLeave && isHost != null) {
                 AlertDialog(
                     onDismissRequest = { confirmLeave = false },
-                    title = { Text(if (ui.isHost) "Close this game?" else "Leave this game?") },
-                    text = { Text(if (ui.isHost) "Everyone will be disconnected." else "You can rejoin while the game is still open.") },
-                    confirmButton = { TextButton(onClick = { confirmLeave = false; vm.leave() }) { Text(if (ui.isHost) "Close game" else "Leave") } },
+                    title = { Text(if (isHost) "Close this game?" else "Leave this game?") },
+                    text = { Text(if (isHost) "Everyone will be disconnected." else "You can rejoin while the game is still open.") },
+                    confirmButton = { TextButton(onClick = { confirmLeave = false; vm.leave() }) { Text(if (isHost) "Close game" else "Leave") } },
                     dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Stay") } },
                 )
             }
@@ -119,7 +129,7 @@ private fun Home(vm: PlayViewModel) {
     }
 
     Text("CLEAN Play", style = MaterialTheme.typography.headlineLarge)
-    Text("Connection test build. Games arrive in later versions.", style = MaterialTheme.typography.bodyMedium)
+    Text("Games for people in the same room. One phone hosts, the others join.", style = MaterialTheme.typography.bodyMedium)
     OutlinedTextField(
         value = vm.name,
         onValueChange = vm::updateName,
@@ -193,6 +203,7 @@ private fun Finding(ui: Ui.Finding, vm: PlayViewModel) {
                     RejectReason.FULL -> "That game is full ($MAX_PLAYERS players)."
                     RejectReason.VERSION -> "That phone has a different version of CLEAN Play. Update both phones to the same version."
                     RejectReason.REMOVED -> "The host removed you from the game."
+                    RejectReason.IN_GAME -> "A game is being played there. You can join when it finishes."
                     RejectReason.WRONG_CODE -> "That code didn't match. Check the code on the host's phone and try again."
                     null -> "Could not join that game."
                 },
@@ -256,10 +267,70 @@ private fun Lobby(ui: Ui.Lobby, vm: PlayViewModel, onLeave: () -> Unit) {
         Text("I'm ready", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         Switch(checked = me?.ready == true, onCheckedChange = vm::setReady)
     }
-    Button(onClick = vm::ping, modifier = Modifier.fillMaxWidth()) { Text("Send test message to everyone") }
-    if (ui.pings.isNotEmpty()) {
-        Text("Messages received", style = MaterialTheme.typography.titleSmall)
-        ui.pings.asReversed().forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+    Text("Game", style = MaterialTheme.typography.titleMedium)
+    if (ui.isHost) {
+        Games.all.forEach { game ->
+            Row(
+                Modifier.fillMaxWidth().selectable(selected = game.id == ui.gameId, role = Role.RadioButton, onClick = { vm.selectGame(game.id) }),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = game.id == ui.gameId, onClick = null, modifier = Modifier.padding(12.dp))
+                Column {
+                    Text("${game.title} (${game.players.first}–${game.players.last} players)")
+                    Text(game.blurb, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        Button(onClick = vm::startGame, enabled = ui.startProblem == null, modifier = Modifier.fillMaxWidth()) { Text("Start game") }
+        ui.startProblem?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+    } else {
+        val game = Games.byId(ui.gameId)
+        if (game != null) {
+            Text("${game.title} (${game.players.first}–${game.players.last} players)")
+            Text(game.blurb, style = MaterialTheme.typography.bodySmall)
+        }
+        Text("The host starts the game when everyone is ready.", style = MaterialTheme.typography.bodySmall)
+    }
+    OutlinedButton(onClick = onLeave, modifier = Modifier.fillMaxWidth()) { Text(if (ui.isHost) "Close game" else "Leave game") }
+    TextButton(onClick = vm::ping) { Text("Send a test message to everyone") }
+    ui.pings.asReversed().forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+}
+
+/** Shared frame around every game: title, pause notice, the game itself, results buttons. */
+@Composable
+private fun Playing(ui: Ui.Playing, vm: PlayViewModel, onLeave: () -> Unit) {
+    KeepScreenOn()
+    val game = Games.byId(ui.gameId)
+    Text(game?.title ?: "Game", style = MaterialTheme.typography.headlineSmall)
+    val waiting = ui.waitingFor
+    if (waiting.isNotEmpty()) {
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Game paused", style = MaterialTheme.typography.titleMedium)
+                Text("Waiting for ${waiting.joinToString { it.name }} to rejoin.")
+                if (ui.isHost) {
+                    waiting.forEach { player ->
+                        OutlinedButton(onClick = { vm.remove(player.id) }) { Text("Carry on without ${player.name}") }
+                    }
+                }
+            }
+        }
+    }
+    val canAct = waiting.isEmpty()
+    val over = when (ui.gameId) {
+        CrazyEights.id -> EightsView.decode(ui.view)?.let { EightsScreen(it, ui, canAct, vm::move); it.over }
+        LiarsDice.id -> DiceView.decode(ui.view)?.let { DiceScreen(it, ui, canAct, vm::move); it.winner != null }
+        else -> null
+    }
+    if (over == null) ErrorText("This phone could not read the game. Make sure every phone has the same version of CLEAN Play.")
+    if (ui.isHost) {
+        if (over == true) {
+            Button(onClick = vm::startGame, enabled = ui.startProblem == null, modifier = Modifier.fillMaxWidth()) { Text("Play again") }
+            ui.startProblem?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        }
+        OutlinedButton(onClick = vm::endGame, modifier = Modifier.fillMaxWidth()) { Text(if (over == true) "Back to lobby" else "End game for everyone") }
+    } else if (over == true) {
+        Text("The host can start another game.", style = MaterialTheme.typography.bodySmall)
     }
     OutlinedButton(onClick = onLeave, modifier = Modifier.fillMaxWidth()) { Text(if (ui.isHost) "Close game" else "Leave game") }
 }

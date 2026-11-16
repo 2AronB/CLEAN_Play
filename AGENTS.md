@@ -4,10 +4,11 @@
 Read docs/CONTINUE.md, then the relevant requirement in docs/PRODUCT.md.
 Read docs/PLAN.md for how the app is built and the next slices, docs/DECISIONS.md
 for lasting choices. Read only files needed for the task.
-Current phase: implementation. Baseline approved 2026-11-15 (D-022); slices S0
-and S1 are authorized (D-023) and built; the owner's phone checklist
-(docs/TEST-S1.md) is partly passed, partly outstanding. S2 onward is not
-authorized. Order after S1: Crazy Eights, finished look, Defuse (D-030).
+Current phase: implementation. Baseline approved 2026-11-15 (D-022); slices
+S0–S2 are authorized (D-023, D-031) and built: networking, Crazy Eights and
+Liar's Dice (D-033) on plain screens. The owner's phone checklists
+(docs/TEST-S1.md, docs/TEST-S2.md) are outstanding. S3 onward is not
+authorized. Order: finished look, then Defuse (D-030).
 
 ## Product contract
 - Purpose/user: a free collection of in-person multiplayer games for 2–8 people
@@ -18,8 +19,9 @@ authorized. Order after S1: Crazy Eights, finished look, Defuse (D-030).
   hosts, the others join without accounts or internet, and they play one complete
   CLEAN Defuse mission (every phone has its own panel plus another player's
   rules, D-016), then see results and replay.
-- Scope/non-goals: docs/PRODUCT.md (baseline approved 2026-11-15). First game is
-  Crazy Eights, then Defuse (D-030). Do not build Heist or any other listed game.
+- Scope/non-goals: docs/PRODUCT.md (baseline approved 2026-11-15). Built games:
+  Crazy Eights and Liar's Dice; Defuse is next (D-030). Do not build Heist or
+  any other game without the owner asking.
 - Privacy/connectivity/accounts: no ads, tracking, analytics, accounts,
   subscriptions, paywalls or artificial gameplay limits. No server, cloud service
   or internet requirement; devices talk to each other directly and locally.
@@ -76,6 +78,9 @@ Do not change global or personal settings. A local Git repository exists
 - A phone's rejoin key never leaves the host; other phones see public seat ids
   only (D-027). Changing the wire format means bumping PROTOCOL_VERSION.
 - Enforce rule validation below the UI, on the authoritative side.
+- A game is one file in `game/` implementing `GameType`/`GameState` (rules, the
+  per-player view, moves as short text), one screen in `ui/GameScreens.kt`, and
+  one line in `Games.all`. Lobby and network code must not need to change.
 - Randomness (missions, roles) must be seedable so games can be reproduced in tests.
 - A player dropping or rejoining must not corrupt or silently end a game:
   a dropped player pauses it and can rejoin; the host leaving ends it (D-022).
@@ -87,10 +92,11 @@ Do not change global or personal settings. A local Git repository exists
   `$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'` then
   `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`
 - Only `net/NearbyTransport.kt` may touch the Nearby library; everything else
-  talks to the interfaces in `net/Transport.kt`. Lobby logic is tested through
-  the in-memory `FakeNetwork` in the test sources.
+  talks to the interfaces in `net/Transport.kt`. Lobby logic and whole games are
+  tested through the in-memory `FakeNetwork` in the test sources.
 - An emulator can smoke-test screens and that hosting starts, but cannot prove
-  two phones connect. Real-phone results come only from the owner (docs/TEST-S1.md).
+  two phones connect, and cannot show a game screen (a game needs two phones).
+  Real-phone results come only from the owner (docs/TEST-S1.md, docs/TEST-S2.md).
 - No local Git remote exists; commit locally, never push without being asked.
 - Rule/generator tests, real UI navigation, multi-device connection checks and
   human playtesting are separate; report each separately.

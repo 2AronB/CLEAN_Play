@@ -31,7 +31,24 @@ sealed interface Ui {
         val players: List<Player>,
         val pings: List<String>,
         val error: String?,
+        /** Id of the game the host has picked. */
+        val gameId: String,
+        /** Host only: why the game cannot start yet; null when it can. */
+        val startProblem: String?,
     ) : Ui
+    data class Playing(
+        val isHost: Boolean,
+        val myId: String,
+        val players: List<Player>,
+        val gameId: String,
+        /** This phone's own view of the game, in the game's text form. */
+        val view: String,
+        /** Host only: why "Play again" is not possible; null when it is. */
+        val startProblem: String?,
+    ) : Ui {
+        fun nameOf(id: String): String = if (id == myId) "You" else players.firstOrNull { it.id == id }?.name ?: "Someone"
+        val waitingFor: List<Player> get() = players.filter { !it.connected }
+    }
     data class Finding(
         val status: ClientSession.Status,
         val hosts: List<FoundHost>,
@@ -90,6 +107,10 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
     fun searchAgain() { client?.searchAgain() }
     fun setReady(ready: Boolean) { host?.setReady(ready); client?.setReady(ready) }
     fun remove(playerId: String) { host?.remove(playerId) }
+    fun selectGame(id: String) { host?.selectGame(id) }
+    fun startGame() { host?.startGame() }
+    fun endGame() { host?.endGame() }
+    fun move(data: String) { host?.move(data); client?.move(data) }
 
     fun ping() {
         val text = "Test ${++pingCount}"
@@ -108,9 +129,16 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
     private fun refresh() {
         val h = host
         val c = client
+        val hostView = h?.gameView
+        val clientGame = c?.gameId
+        val clientView = c?.gameView
         ui = when {
-            h != null -> Ui.Lobby(true, h.joinCode, HostSession.HOST_ID, h.players, h.pings, h.error)
-            c != null && c.status == ClientSession.Status.IN_LOBBY -> Ui.Lobby(false, null, c.myId.orEmpty(), c.players, c.pings, c.error)
+            h != null && hostView != null -> Ui.Playing(true, HostSession.HOST_ID, h.players, h.gameId, hostView, h.startProblem)
+            h != null -> Ui.Lobby(true, h.joinCode, HostSession.HOST_ID, h.players, h.pings, h.error, h.gameId, h.startProblem)
+            c != null && c.status == ClientSession.Status.IN_LOBBY && clientGame != null && clientView != null ->
+                Ui.Playing(false, c.myId.orEmpty(), c.players, clientGame, clientView, null)
+            c != null && c.status == ClientSession.Status.IN_LOBBY ->
+                Ui.Lobby(false, null, c.myId.orEmpty(), c.players, c.pings, c.error, c.lobbyGame, null)
             c != null -> Ui.Finding(c.status, c.hosts, c.rejectReason, c.error)
             else -> Ui.Home
         }

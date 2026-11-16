@@ -14,6 +14,8 @@ Only the owner can do this: it needs two real Android phones (13 or newer).
 - Later builds keep rejoin keys private (D-027) and add a join code (D-028,
   D-029), so **C1–C2 and C5 need one more run and section E is new**.
   Both phones must be reinstalled: old and new builds refuse each other.
+- Build 0.2.0-games adds a game picker and a Start button to the lobby; the
+  steps below are otherwise unchanged. Game checks are in docs/TEST-S2.md.
 
 ## Install on each phone
 1. On the phone: Settings > About phone > tap "Build number" seven times, then
@@ -35,7 +37,7 @@ Installing adds a new app called "CLEAN Play". It does not touch other apps or d
 | A2 | Phone 2: type a different name, tap **Join a game**, Allow. | Within about 10 seconds a button "Join [name]'s game" appears. |
 | A3 | Phone 2: tap that button, type the 4-digit join code shown on phone 1, tap Join. | Both phones show the same two players. No location prompt at any point. |
 | A4 | Each phone: flip **I'm ready** on and off. | The other phone shows Ready / Not ready within a second or two. |
-| A5 | Each phone: tap **Send test message to everyone**. | The message appears on both phones. |
+| A5 | Each phone: tap **Send a test message to everyone** (small link at the bottom of the lobby). | The message appears on both phones. |
 
 ## B. No internet, no router
 | # | Do this | Expect |

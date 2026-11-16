@@ -1,12 +1,15 @@
 package dev.clean.play.session
 
+import dev.clean.play.game.GameState
+import dev.clean.play.game.Games
 import dev.clean.play.net.HostListener
 import dev.clean.play.net.HostTransport
 import kotlin.random.Random
 
 /**
- * The host phone's lobby. It owns the one true list of players (D-008); every
- * other phone just displays what the host sends. No Android code here, so it is
+ * The host phone's lobby and game table. It owns the one true list of players and the
+ * one true game state (D-008); every other phone just displays what the host sends, and
+ * is only ever sent its own view of a game. No Android code here, so it is
  * tested without phones.
  */
 class HostSession(
@@ -47,9 +50,79 @@ class HostSession(
 
     fun ping(text: String) = deliverPing(seats[0].name, text)
 
+    /** The game the host has picked in the lobby. */
+    var gameId: String = Games.all.first().id; private set
+    private var game: GameState? = null
+
+    /** The host player's own view of the running game; null while in the lobby. */
+    var gameView: String? = null; private set
+    val gameOver: Boolean get() = game?.over == true
+
+    /** A game stops while any of its players is disconnected (D-022). */
+    val paused: Boolean get() = game != null && seats.any { !it.isHost && it.peerId == null }
+
+    fun selectGame(id: String) {
+        if (game != null || Games.byId(id) == null) return
+        gameId = id
+        publish()
+    }
+
+    /** Why the game cannot start yet, in words for the host; null when it can. */
+    val startProblem: String?
+        get() {
+            val type = Games.byId(gameId) ?: return "Pick a game."
+            val away = seats.filter { !it.isHost && it.peerId == null }
+            return when {
+                game != null && !gameOver -> "A game is already running."
+                seats.size < type.players.first -> "${type.title} needs at least ${type.players.first} players."
+                seats.size > type.players.last -> "${type.title} is for up to ${type.players.last} players."
+                away.isNotEmpty() -> "Waiting for ${away.joinToString { it.name }} to rejoin."
+                game == null && seats.any { !it.isHost && !it.ready } -> "Waiting for everyone to be ready."
+                else -> null
+            }
+        }
+
+    /** Starts the picked game from the lobby, or a fresh one after a game has finished. */
+    fun startGame(): Boolean {
+        if (startProblem != null) return false
+        val type = Games.byId(gameId) ?: return false
+        game = type.start(seats.map { it.id }, Random(random.nextLong()))
+        seats.forEach { it.ready = false }
+        publish()
+        sendViews()
+        return true
+    }
+
+    /** The host player's own move. */
+    fun move(data: String) = applyMove(HOST_ID, data)
+
+    /** Back to the lobby, whether or not the game had finished. */
+    fun endGame() {
+        if (game == null) return
+        game = null
+        gameView = null
+        seats.forEach { seat -> seat.peerId?.let { send(it, Message.End) } }
+        publish()
+    }
+
+    private fun applyMove(playerId: String, data: String) {
+        val current = game ?: return
+        if (paused || !current.move(playerId, data)) return
+        sendViews()
+    }
+
+    /** Each phone gets its own view and nobody else's (R-004). */
+    private fun sendViews() {
+        val current = game ?: return
+        gameView = current.view(HOST_ID)
+        seats.forEach { seat -> seat.peerId?.let { send(it, Message.Game(gameId, current.view(seat.id))) } }
+        onChange()
+    }
+
     /**
-     * Host removes a player from the lobby. Their seat and rejoin key are discarded and
-     * the join code changes, so they can only come back if someone tells them the new code.
+     * Host removes a player. Their seat and rejoin key are discarded and the join code
+     * changes, so they can only come back if someone tells them the new code. Mid-game,
+     * the game carries on without them if its rules allow, otherwise it ends.
      */
     fun remove(playerId: String) {
         val seat = seats.firstOrNull { it.id == playerId && !it.isHost } ?: return
@@ -57,7 +130,10 @@ class HostSession(
         seat.peerId?.let { send(it, Message.Rejected(RejectReason.REMOVED)) }
         joinCode = differentCode()
         wrongCodes = 0
+        val current = game
+        if (current != null && !current.remove(playerId)) return endGame()
         publish()
+        sendViews()
     }
 
     /** Host asks for a fresh join code. Players already in the lobby are not affected. */
@@ -83,7 +159,8 @@ class HostSession(
         override fun onMessage(peerId: String, bytes: ByteArray) {
             when (val message = Codec.decode(bytes)) {
                 is Message.Hello -> hello(peerId, message)
-                is Message.SetReady -> seatOf(peerId)?.let { it.ready = message.ready; publish() }
+                is Message.SetReady -> seatOf(peerId)?.let { if (game == null) { it.ready = message.ready; publish() } }
+                is Message.Move -> seatOf(peerId)?.let { applyMove(it.id, message.data) }
                 is Message.Ping -> seatOf(peerId)?.let { deliverPing(it.name, message.text) }
                 else -> Unit // malformed, or a message only hosts send: ignore
             }
@@ -103,6 +180,8 @@ class HostSession(
             seat.peerId = peerId
             seat.ready = false
         } else {
+            // Nobody new can sit down in the middle of a game.
+            if (game != null) return send(peerId, Message.Rejected(RejectReason.IN_GAME))
             if (hello.code != joinCode) {
                 if (++wrongCodes >= MAX_WRONG_CODES) resetCode()
                 return send(peerId, Message.Rejected(RejectReason.WRONG_CODE))
@@ -113,6 +192,8 @@ class HostSession(
         }
         send(peerId, Message.Welcome(seat.id))
         publish()
+        // A returning player gets their own view back, and the game resumes.
+        game?.let { send(peerId, Message.Game(gameId, it.view(seat.id))) }
     }
 
     private fun differentCode(): String {
@@ -141,7 +222,7 @@ class HostSession(
 
     private fun publish() {
         players = snapshot()
-        val message = Message.Lobby(players)
+        val message = Message.Lobby(players, gameId)
         seats.forEach { seat -> seat.peerId?.let { send(it, message) } }
         onChange()
     }
