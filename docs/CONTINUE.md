@@ -192,8 +192,12 @@ Owner: hosted on the phone and played from the computer's browser — works.
 So the host phone serves the page to other devices, and Android 16's
 local-network protection does not block it. The owner's second phone still
 could not connect, on shared Wi-Fi or on the host phone's own network. Cause
-not yet known; it is on the joining phone's side (its type, browser and the
-exact message are being asked for).
+found (Galaxy S24, Android 17, Chrome: "This site can't be reached",
+ERR_TOO_MANY_RETRIES): Chrome lacked Android's **Nearby devices** permission,
+which Android 17 needs for any app to reach local addresses. Watching the host
+phone showed no connection ever arrived. Allowing it fixed it; the game then
+worked. The host's join card now tells players where that setting is (the page
+itself cannot, since it never loads). Still untested: an iPhone.
 
 ## Next action (W1)
 Owner: install the new build, pause the VPN and retry docs/TEST-W1.md

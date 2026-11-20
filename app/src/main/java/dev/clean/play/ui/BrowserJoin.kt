@@ -72,12 +72,14 @@ internal fun BrowserJoinCard(browser: Ui.Browser, vm: PlayViewModel) {
                     Soft("Network: ${spot.name}" + (spot.password?.let { "\nPassword: $it" } ?: ""), center = true)
                     Step("2. Then open the game")
                     PageCode(browser)
+                    CantReach()
                     StayOpen()
                     TextButton(onClick = vm::stopHotspot, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Turn off this phone's network") }
                 }
                 else -> {
                     PageCode(browser)
                     if (browser.pageUrl != null) Soft("Scan with the phone's camera. They need to be on the same Wi-Fi as you.", center = true)
+                    CantReach()
                     StayOpen()
                     when (spot) {
                         LocalHotspot.State.Starting -> Soft("Making a network…", center = true)
@@ -121,6 +123,19 @@ private fun StayOpen() {
         style = MaterialTheme.typography.bodySmall,
         fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center,
+    )
+}
+
+/**
+ * Newer Android blocks Chrome from local addresses until it has the Nearby devices
+ * permission; the browser then shows "This site can't be reached" (owner's Galaxy S24,
+ * Android 17, 2026-11-20). The page cannot say this itself because it never loads.
+ */
+@Composable
+private fun CantReach() {
+    Soft(
+        "\"Site can't be reached\" on an Android? In its Settings > Apps > Chrome > Permissions, allow Nearby devices, then scan again.",
+        center = true,
     )
 }
 

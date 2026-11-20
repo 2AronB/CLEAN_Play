@@ -25,6 +25,7 @@ Play on screen, so a failure points at the network; A10 tries the background.
 | # | Do this | Expect |
 |---|---|---|
 | A1 | Android: **Host a game**. In the lobby, **Players without the app** > **Show code**. | *(seen)* A QR code and an address like `192.168.1.23:8080`. If it says the phone isn't on Wi-Fi, check Wi-Fi is on. |
+| A2a | (Android without the app, if you have one) Scan the code in Chrome. | If Chrome says "This site can't be reached" (ERR_TOO_MANY_RETRIES): Settings > Apps > Chrome > Permissions > **Nearby devices** > Allow, scan again; the host's card says so too. *(Owner, Galaxy S24 / Android 17, 2026-11-20: this fixed it.)* |
 | A2 | iPhone: open the Camera, point it at the code, tap the yellow link. | Safari opens **CLEAN Play** with the join code already filled in. Does Safari ask anything (for example about the local network)? Write down what. |
 | A3 | iPhone: type a name, **Join the game**. | *(seen)* Lobby: "Kay's game", both players, tonight's game. The Android lobby lists the new player. |
 | A4 | Android: pick **Crazy Eights**. | *(seen)* Android bottom line: "… plays in a browser, which can't show Crazy Eights yet." Start stays off. iPhone says it can't show it. |
