@@ -15,6 +15,13 @@ app, Android blocks other phones from reaching it, on every network; only the
 host phone itself can open the page. The lobby card now says "A VPN is on"
 when this applies. (Found on the owner's first try, 2026-11-20.)
 
+**Keep CLEAN Play on screen on the host phone the whole time.** Don't switch
+to Chrome, Claude or anything else while testing: about 15 seconds after the
+app leaves the screen, Android cuts it off from other phones (seen on the
+emulator). It recovers when you come back to it. To check the address on the
+host phone itself, do that *before* the other phone scans, then return to
+CLEAN Play.
+
 ## A. Same Wi-Fi (both phones on your home Wi-Fi)
 | # | Do this | Expect |
 |---|---|---|

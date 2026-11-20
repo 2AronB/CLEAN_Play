@@ -72,11 +72,13 @@ internal fun BrowserJoinCard(browser: Ui.Browser, vm: PlayViewModel) {
                     Soft("Network: ${spot.name}" + (spot.password?.let { "\nPassword: $it" } ?: ""), center = true)
                     Step("2. Then open the game")
                     PageCode(browser)
+                    StayOpen()
                     TextButton(onClick = vm::stopHotspot, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Turn off this phone's network") }
                 }
                 else -> {
                     PageCode(browser)
                     if (browser.pageUrl != null) Soft("Scan with the phone's camera. They need to be on the same Wi-Fi as you.", center = true)
+                    StayOpen()
                     when (spot) {
                         LocalHotspot.State.Starting -> Soft("Making a network…", center = true)
                         is LocalHotspot.State.Failed -> Text(spot.reason, color = MaterialTheme.colorScheme.error)
@@ -102,6 +104,21 @@ private fun PageCode(browser: Ui.Browser) {
         browser.address.removePrefix("http://"),
         Modifier.fillMaxWidth(),
         style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center,
+    )
+}
+
+/**
+ * Android cuts off an app's network a few seconds after it leaves the screen, so browser
+ * players lose the game if the host switches apps (seen on the emulator, 2026-11-20).
+ */
+@Composable
+private fun StayOpen() {
+    Text(
+        "Keep CLEAN Play on screen while browser players are in. If you switch apps, they can't reach the game until you come back.",
+        Modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.bodySmall,
         fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center,
     )

@@ -172,7 +172,7 @@ function connect() {
     send("H", String(PROTOCOL_VERSION), token(), cleanName(s.name), s.code);
     clearTimeout(welcomeTimer);
     if (!s.myId) welcomeTimer = setTimeout(() => {
-      if (!s.myId) backToJoin("No answer from the game. Check the code and try again.");
+      if (!s.myId) backToJoin("No answer from the game. Check the code, and that CLEAN Play is open on the host's phone.");
     }, 6000);
   };
   socket.onmessage = e => { if (typeof e.data === "string") receive(e.data.split(SEP)); };
@@ -180,7 +180,7 @@ function connect() {
     if (ws !== socket) return;
     ws = null;
     if (s.myId) { s.lost = true; render(); retry = setTimeout(connect, 2000); }
-    else if (s.screen === "connecting") backToJoin("Couldn't reach the game. Are you on the same Wi-Fi as the host?");
+    else if (s.screen === "connecting") backToJoin("Couldn't reach the game. Is CLEAN Play open on the host's phone, and are you both on the same Wi-Fi?");
   };
 }
 
@@ -302,7 +302,9 @@ function connectingScreen() {
 /** The host notices the closed connection and keeps the seat, as when an app player leaves. */
 function leave() { backToJoin(null); }
 
-function lostBanner() { return s.lost && h("div", { class: "banner" }, "Connection lost. Reconnecting…"); }
+function lostBanner() {
+  return s.lost && h("div", { class: "banner" }, "Can't reach the host. Ask them to open CLEAN Play on their phone. Reconnecting…");
+}
 
 function lobbyScreen() {
   setGameLook(null);

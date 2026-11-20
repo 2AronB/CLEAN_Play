@@ -164,9 +164,31 @@ to another port if 8080 is ever taken. Not verified yet: the page from another
 phone with the VPN paused, and the warning on a phone with a VPN (the emulator
 has none).
 
+## W1 second try (2026-11-20)
+Owner: VPNs off, same Wi-Fi, still no page on the second phone. Read off the
+owner's phone (adb, read-only): VPN gone, CLEAN Play serving on port 40859
+because the Eufy app holds 8080; the computer could ping the phone but got no
+answer from that port. At that moment CLEAN Play was in the background (the
+Claude app was on screen), and that phone has Android's "no network for
+background apps" rule on. Reproduced on the emulator from *outside* it
+(emulator port redirect, not adb's shortcut, which hid this): page loads with
+the app on screen; about 15 s after it leaves the screen, outside connections
+are dropped; it recovers when the app returns. Most likely the owner's test
+had Chrome or Claude in front of CLEAN Play. Done (merged): a bold "keep
+CLEAN Play on screen" line under the QR code; the page now says "Can't reach
+the host. Ask them to open CLEAN Play on their phone." Also seen: the owner's
+Android 16 has local-network protection active, and CLEAN Play cannot ask for
+that permission on 16 (it does not exist there). Not yet known whether that
+blocks it too; the emulator only has Android 17, where Host asks for it.
+Proposed, needs the owner (new permissions): a foreground service so the host
+keeps serving with its screen off or another app open — branch
+`claude/w1-foreground-service`, not merged.
+
 ## Next action (W1)
-Owner pauses Tailscale (or excludes CLEAN Play in it) and runs docs/TEST-W1.md
-again. Then the earlier list below still stands.
+Owner: host with CLEAN Play kept on screen (VPN paused) and retry
+docs/TEST-W1.md. If it still fails, connect the phone to adb and tell the
+agent; it can test from the computer with the app on screen, which settles
+the Android 16 local-network question. Decide on the foreground service.
 
 ## Next action (before W1)
 Owner runs docs/TEST-S6.md (it now covers the reworked screens) and says what
