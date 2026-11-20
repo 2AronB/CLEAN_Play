@@ -16,6 +16,8 @@ class HostSession(
     private val transport: HostTransport,
     hostName: String,
     private val random: Random,
+    /** A code to keep from the host's last game, so players can come straight back. */
+    code: String? = null,
 ) {
     /**
      * [id] is public and shown to everyone. [token] is the private key a phone uses to get
@@ -32,7 +34,7 @@ class HostSession(
      * Shown on the host's screen; a new phone must send it to get a seat, so only people
      * who can see or hear the host can join. Replaced after [MAX_WRONG_CODES] bad guesses.
      */
-    var joinCode: String = newCode(); private set
+    var joinCode: String = code?.takeIf { c -> c.length == JOIN_CODE_LENGTH && c.all { it.isDigit() } } ?: newCode(); private set
 
     var players: List<Player> = snapshot(); private set
     var pings: List<String> = emptyList(); private set

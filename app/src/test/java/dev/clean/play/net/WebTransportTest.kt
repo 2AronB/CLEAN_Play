@@ -35,10 +35,10 @@ class WebTransportTest {
 
     private fun <T> onMain(block: () -> T): T = main.submit(Callable { block() }).get()
 
-    private fun startHost(): Int {
-        web = WebHostTransport(page, post = { main.execute(it) }, games = setOf(LiarsDice.id), preferredPort = 0)
+    private fun startHost(port: Int = 0, code: String? = null): Int {
+        web = WebHostTransport(page, post = { main.execute(it) }, games = setOf(LiarsDice.id), preferredPort = port)
         onMain {
-            host = HostSession(CombinedHostTransport(listOf(web)), "Ana", Random(7))
+            host = HostSession(CombinedHostTransport(listOf(web)), "Ana", Random(7), code = code)
             host.start()
         }
         eventually { web.status is WebHostTransport.Status.Running }
@@ -172,6 +172,31 @@ class WebTransportTest {
         var frame = browser.nextFrame()
         while (frame != null && frame.first != WebHostTransport.OP_CLOSE) frame = browser.nextFrame()
         assertEquals(WebHostTransport.OP_CLOSE, frame?.first)
+    }
+
+    @Test
+    fun aNewGameOnTheKeptPortAndCodeTakesTheBrowserBack() {
+        val port = startHost()
+        val code = onMain { host.joinCode }
+        TestBrowser(port).use { first ->
+            first.send(Message.Hello(PROTOCOL_VERSION, "browser-key-5", "Bea", code))
+            first.nextOf<Message.Welcome>()
+            onMain { host.close() }
+        }
+        // The host starts a new game; the page's next retry sends the same Hello.
+        assertEquals(port, startHost(port, code))
+        assertEquals(code, onMain { host.joinCode })
+        val again = TestBrowser(port)
+        again.send(Message.Hello(PROTOCOL_VERSION, "browser-key-5", "Bea", code))
+        assertEquals(Message.Welcome("p1"), again.next())
+        assertEquals(listOf("Ana", "Bea"), (again.next() as Message.Lobby).players.map { it.name })
+    }
+
+    @Test
+    fun aKeptCodeThatIsNotFourDigitsIsReplaced() {
+        startHost(code = "12a4")
+        val code = onMain { host.joinCode }
+        assertTrue(code, code != "12a4" && code.length == 4 && code.all { it.isDigit() })
     }
 
     // ---- helpers ----

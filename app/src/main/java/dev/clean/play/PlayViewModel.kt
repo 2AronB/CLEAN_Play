@@ -98,6 +98,13 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
     private var host: HostSession? = null
     /** Players in a web browser (D-041); only while hosting a real game. */
     private var web: WebHostTransport? = null
+
+    /**
+     * Kept from one hosted game to the next until the app is closed, so the address and
+     * code browser players have stay good: their page finds the new lobby by itself.
+     */
+    private var keptPort: Int? = null
+    private var keptCode: String? = null
     private var hotspot: LocalHotspot? = null
     private var addresses: List<String> = emptyList()
     private var vpn = false
@@ -155,12 +162,16 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
     fun host() {
         leave()
         val page = getApplication<Application>().assets.open("web/index.html").use { it.readBytes() }
-        val browser = WebHostTransport(page, post = { clock.post(it) }, games = WEB_GAMES).also { it.onStatus = ::refresh }
+        val browser = WebHostTransport(page, post = { clock.post(it) }, games = WEB_GAMES, preferredPort = keptPort ?: WebHostTransport.DEFAULT_PORT)
+        browser.onStatus = {
+            (browser.status as? WebHostTransport.Status.Running)?.let { keptPort = it.port }
+            refresh()
+        }
         web = browser
         addresses = WebHostTransport.localAddresses().map { it.second }
         vpn = vpnOn()
         val transport = CombinedHostTransport(listOf(NearbyHostTransport(getApplication()), browser))
-        host = HostSession(transport, cleanName(name), SecureRandom().asKotlinRandom()).also {
+        host = HostSession(transport, cleanName(name), SecureRandom().asKotlinRandom(), code = keptCode).also {
             it.onChange = ::refresh
             it.start()
         }
@@ -265,7 +276,10 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         hotspot?.onChange = {}
         hotspot?.stop()
         web?.onStatus = {}
-        if (web != null) HostService.stop(getApplication())
+        if (web != null) {
+            keptCode = host?.joinCode
+            HostService.stop(getApplication())
+        }
         client?.close()
         host = null
         web = null

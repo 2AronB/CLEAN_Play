@@ -34,6 +34,7 @@ Play on screen, so a failure points at the network; A10 tries the background.
 | A7 | iPhone: lock the screen for 30 seconds, then unlock. | Android shows the game paused while the iPhone is away; after unlocking, the iPhone reconnects by itself (a "Reconnecting…" line may flash) and the game carries on. |
 | A8 | iPhone: close Safari completely (swipe it away), scan the code again. | *(seen: a page reload)* Straight back into the same seat with the same dice. |
 | A9 | Play to the end. Android: **Play again**. | iPhone shows the winner, then the new game. |
+| A11 | Android: **Close game**, then **Host a game** again. | *(seen)* Same join code and address; the browser player is back in the new lobby by itself within a few seconds. |
 | A10 | Android: lock the screen for a minute, then open another app for a minute, while the iPhone keeps playing or waits. | The iPhone stays connected throughout. Is there a "Hosting a CLEAN Play game" notification, or only an entry in Android's active-apps list? |
 
 ## B. No shared Wi-Fi (the Android phone makes a network)

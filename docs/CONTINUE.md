@@ -197,7 +197,15 @@ ERR_TOO_MANY_RETRIES): Chrome lacked Android's **Nearby devices** permission,
 which Android 17 needs for any app to reach local addresses. Watching the host
 phone showed no connection ever arrived. Allowing it fixed it; the game then
 worked. The host's join card now tells players where that setting is (the page
-itself cannot, since it never loads). Still untested: an iPhone.
+itself cannot, since it never loads). Owner then: it also works on an iPhone 6s
+(iOS 15.8.8), and on the host phone's own network with the Android.
+
+Owner's bug: after "Close game" and hosting again, browser players needed a
+new address. Fixed: the port and join code are kept from one hosted game to
+the next until the app is closed, so the page's own retry lands in the new
+lobby. Seen on the emulator (browser joined, Close game, Host again: same code,
+the browser player was back in the lobby by itself); two new unit tests. Not
+kept: a network made by "No shared Wi-Fi?" still ends with the game.
 
 ## Next action (W1)
 Owner: install the new build, pause the VPN and retry docs/TEST-W1.md
