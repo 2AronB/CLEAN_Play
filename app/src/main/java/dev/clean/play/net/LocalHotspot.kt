@@ -66,6 +66,10 @@ class LocalHotspot(context: Context) {
         }
 
         override fun onStopped() {
+            // Android stopped it (for example when Wi-Fi was switched back on). The request
+            // stays registered until the reservation is closed, and a new start would fail.
+            main.removeCallbacks(findAddress)
+            reservation?.close()
             reservation = null
             set(State.Off)
         }

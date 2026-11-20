@@ -31,7 +31,13 @@ private fun describe(e: Exception): String =
     if (e is ApiException) "${ConnectionsStatusCodes.getStatusCodeString(e.statusCode)} (code ${e.statusCode})"
     else e.message ?: e.javaClass.simpleName
 
-class NearbyHostTransport(context: Context) : HostTransport {
+/**
+ * [gentle]: Nearby may not switch this phone's Wi-Fi around to speed up links. Used while
+ * this phone runs its own network for browser players, which a Wi-Fi switch would end
+ * (seen on the emulator, 2026-11-20). Phones then talk over Bluetooth, which is enough
+ * for these small messages.
+ */
+class NearbyHostTransport(context: Context, private val gentle: Boolean = false) : HostTransport {
     private val nearby = Nearby.getConnectionsClient(context.applicationContext)
     private var listener: HostListener? = null
 
@@ -56,7 +62,7 @@ class NearbyHostTransport(context: Context) : HostTransport {
 
     override fun start(hostName: String, listener: HostListener) {
         this.listener = listener
-        val options = AdvertisingOptions.Builder().setStrategy(STRATEGY).build()
+        val options = AdvertisingOptions.Builder().setStrategy(STRATEGY).setDisruptiveUpgrade(!gentle).build()
         nearby.startAdvertising(hostName, SERVICE_ID, lifecycle, options)
             .addOnFailureListener { this.listener?.onError("Could not start hosting: ${describe(it)}") }
     }

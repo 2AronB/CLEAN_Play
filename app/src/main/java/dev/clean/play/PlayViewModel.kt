@@ -168,9 +168,10 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
             refresh()
         }
         web = browser
+        hotspot?.onChange = ::refresh
         addresses = WebHostTransport.localAddresses().map { it.second }
         vpn = vpnOn()
-        val transport = CombinedHostTransport(listOf(NearbyHostTransport(getApplication()), browser))
+        val transport = CombinedHostTransport(listOf(NearbyHostTransport(getApplication(), gentle = hotspot?.state is LocalHotspot.State.On), browser))
         host = HostSession(transport, cleanName(name), SecureRandom().asKotlinRandom(), code = keptCode).also {
             it.onChange = ::refresh
             it.start()
@@ -211,6 +212,7 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
 
     fun find() {
         leave()
+        dropHotspot() // joining someone else's game: this phone's own network would get in the way
         client = ClientSession(NearbyClientTransport(getApplication()), cleanName(name), rejoinKey).also {
             it.onChange = ::refresh
             it.start()
@@ -267,6 +269,11 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         actingClient?.ping(text)
     }
 
+    /**
+     * Leaves the current game. A network this phone made for browser players stays on
+     * (owner, 2026-11-20) so they need not rejoin it for the next game; it ends when the
+     * host turns it off, joins someone else's game, or closes the app.
+     */
     fun leave() {
         clock.removeCallbacks(tick)
         host?.onChange = {}
@@ -274,7 +281,6 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         table?.let { open -> open.clients.forEach { it.onChange = {} } }
         table?.close() ?: host?.close()
         hotspot?.onChange = {}
-        hotspot?.stop()
         web?.onStatus = {}
         if (web != null) {
             keptCode = host?.joinCode
@@ -283,7 +289,6 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         client?.close()
         host = null
         web = null
-        hotspot = null
         client = null
         table = null
         seat = 0
@@ -358,7 +363,16 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         return cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
     }
 
-    override fun onCleared() = leave()
+    private fun dropHotspot() {
+        hotspot?.onChange = {}
+        hotspot?.stop()
+        hotspot = null
+    }
+
+    override fun onCleared() {
+        leave()
+        dropHotspot()
+    }
 
     private companion object {
         const val TICK_MS = 250L
