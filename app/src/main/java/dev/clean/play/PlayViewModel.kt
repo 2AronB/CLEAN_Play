@@ -11,9 +11,13 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import dev.clean.play.game.Games
+import dev.clean.play.game.LiarsDice
+import dev.clean.play.net.CombinedHostTransport
 import dev.clean.play.net.FoundHost
+import dev.clean.play.net.LocalHotspot
 import dev.clean.play.net.NearbyClientTransport
 import dev.clean.play.net.NearbyHostTransport
+import dev.clean.play.net.WebHostTransport
 import dev.clean.play.session.ClientSession
 import dev.clean.play.session.HostSession
 import dev.clean.play.session.MAX_NAME_LENGTH
@@ -42,7 +46,15 @@ sealed interface Ui {
         val option: Int,
         /** Host only: why the game cannot start yet; null when it can. */
         val startProblem: String?,
+        /** Host only, real games only: how players without the app get in (D-041). */
+        val browser: Browser? = null,
     ) : Ui
+
+    /**
+     * [pageUrl] goes in the QR code and carries the join code; [address] is the same
+     * without it, short enough to read out. Both are null while [problem] says why.
+     */
+    data class Browser(val pageUrl: String?, val address: String?, val problem: String?, val hotspot: LocalHotspot.State)
     data class Playing(
         val isHost: Boolean,
         val myId: String,
@@ -75,6 +87,11 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val rejoinKey = UUID.randomUUID().toString()
     private var host: HostSession? = null
+    /** Players in a web browser (D-041); only while hosting a real game. */
+    private var web: WebHostTransport? = null
+    private var hotspot: LocalHotspot? = null
+    private var addresses: List<String> = emptyList()
+    private var ticks = 0
     private var client: ClientSession? = null
 
     /** Set while a practice table is open: every player is on this phone (R-011). */
@@ -115,13 +132,23 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
             val now = SystemClock.elapsedRealtime()
             host?.tick(now - lastTick)
             lastTick = now
+            // Wi-Fi can come and go while the lobby is open; keep the address on screen right.
+            if (web != null && ++ticks % ADDRESS_CHECK_TICKS == 0) {
+                val fresh = WebHostTransport.localAddresses().map { it.second }
+                if (fresh != addresses) { addresses = fresh; refresh() }
+            }
             clock.postDelayed(this, TICK_MS)
         }
     }
 
     fun host() {
         leave()
-        host = HostSession(NearbyHostTransport(getApplication()), cleanName(name), SecureRandom().asKotlinRandom()).also {
+        val page = getApplication<Application>().assets.open("web/index.html").use { it.readBytes() }
+        val browser = WebHostTransport(page, post = { clock.post(it) }, games = WEB_GAMES).also { it.onStatus = ::refresh }
+        web = browser
+        addresses = WebHostTransport.localAddresses().map { it.second }
+        val transport = CombinedHostTransport(listOf(NearbyHostTransport(getApplication()), browser))
+        host = HostSession(transport, cleanName(name), SecureRandom().asKotlinRandom()).also {
             it.onChange = ::refresh
             it.start()
         }
@@ -176,6 +203,15 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun resetCode() { host?.resetCode() }
+
+    /** Host: make a private Wi-Fi network on this phone for browser players, or stop it. */
+    fun startHotspot() {
+        if (web == null) return
+        val spot = hotspot ?: LocalHotspot(getApplication()).also { it.onChange = ::refresh; hotspot = it }
+        spot.start()
+    }
+
+    fun stopHotspot() { hotspot?.stop() }
     fun searchAgain() { actingClient?.searchAgain() }
     fun setReady(ready: Boolean) { actingHost?.setReady(ready); actingClient?.setReady(ready) }
     fun remove(playerId: String) { host?.remove(playerId) }
@@ -213,8 +249,13 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         client?.onChange = {}
         table?.let { open -> open.clients.forEach { it.onChange = {} } }
         table?.close() ?: host?.close()
+        hotspot?.onChange = {}
+        hotspot?.stop()
+        web?.onStatus = {}
         client?.close()
         host = null
+        web = null
+        hotspot = null
         client = null
         table = null
         seat = 0
@@ -252,7 +293,7 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         }
         ui = when {
             h != null && hostView != null -> Ui.Playing(true, HostSession.HOST_ID, h.players, h.gameId, hostView, viewAt, h.startProblem)
-            h != null -> Ui.Lobby(true, h.joinCode, HostSession.HOST_ID, h.players, h.pings, h.error, h.gameId, h.option, h.startProblem)
+            h != null -> Ui.Lobby(true, h.joinCode, HostSession.HOST_ID, h.players, h.pings, h.error, h.gameId, h.option, h.startProblem, browser(h.joinCode))
             c != null && c.status == ClientSession.Status.IN_LOBBY && clientGame != null && clientView != null ->
                 Ui.Playing(false, c.myId.orEmpty(), c.players, clientGame, clientView, viewAt, null)
             c != null && c.status == ClientSession.Status.IN_LOBBY ->
@@ -262,7 +303,29 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private fun browser(code: String): Ui.Browser? {
+        val server = web ?: return null
+        val spot = hotspot?.state ?: LocalHotspot.State.Off
+        val status = server.status
+        val address = if (spot is LocalHotspot.State.On) spot.address else addresses.firstOrNull()
+        val problem = when {
+            status is WebHostTransport.Status.Failed -> "${status.reason} Players without the app can't join this game."
+            status is WebHostTransport.Status.Starting -> "Starting…"
+            spot is LocalHotspot.State.On && address == null -> "Waiting for this phone's network to start…"
+            address == null -> "This phone isn't on Wi-Fi. Join the room's Wi-Fi, or make a network from this phone."
+            else -> null
+        }
+        val port = (status as? WebHostTransport.Status.Running)?.port
+        val base = if (problem == null) "http://$address:$port" else null
+        return Ui.Browser(base?.let { "$it/#$code" }, base, problem, spot)
+    }
+
     override fun onCleared() = leave()
 
-    private companion object { const val TICK_MS = 250L }
+    private companion object {
+        const val TICK_MS = 250L
+        const val ADDRESS_CHECK_TICKS = 12
+        /** The games the browser page can draw so far (W1 prototype: Liar's Dice only). */
+        val WEB_GAMES = setOf(LiarsDice.id)
+    }
 }

@@ -91,11 +91,14 @@ class HostSession(
         get() {
             val type = Games.byId(gameId) ?: return "Pick a game."
             val away = seats.filter { !it.isHost && it.peerId == null }
+            // A player in a web browser can only be dealt into games the page can draw (D-041).
+            val browserOnly = seats.filter { seat -> seat.peerId?.let { !transport.supports(it, type.id) } == true }
             return when {
                 game != null && !gameOver -> "A game is already running."
                 seats.size < type.players.first -> "${type.title} needs at least ${type.players.first} players."
                 seats.size > type.players.last -> "${type.title} is for up to ${type.players.last} players."
                 away.isNotEmpty() -> "Waiting for ${away.joinToString { it.name }} to rejoin."
+                browserOnly.isNotEmpty() -> "${browserOnly.joinToString { it.name }} ${if (browserOnly.size == 1) "plays" else "play"} in a browser, which can't show ${type.title} yet."
                 game == null && seats.any { !it.isHost && !it.ready } -> "Waiting for everyone to be ready."
                 else -> null
             }

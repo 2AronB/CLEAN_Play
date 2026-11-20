@@ -14,6 +14,12 @@ interface HostTransport {
     fun send(peerId: String, bytes: ByteArray)
     fun disconnect(peerId: String)
     fun stop()
+
+    /**
+     * Whether the player connected as [peerId] can play the game [gameId] there. Phones
+     * with the app can play everything; a web browser only the games its page can draw.
+     */
+    fun supports(peerId: String, gameId: String): Boolean = true
 }
 
 interface HostListener {

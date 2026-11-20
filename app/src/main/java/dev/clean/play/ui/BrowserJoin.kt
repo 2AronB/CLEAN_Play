@@ -1,0 +1,134 @@
+package dev.clean.play.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dev.clean.play.PlayViewModel
+import dev.clean.play.Ui
+import dev.clean.play.net.LocalHotspot
+
+/**
+ * Host's lobby (D-041): how players without the app get in. They scan a code with the
+ * phone camera and play in the browser. With no shared Wi-Fi, this phone can make a
+ * small network of its own: one code to join it, a second to open the game.
+ */
+@Composable
+internal fun BrowserJoinCard(browser: Ui.Browser, vm: PlayViewModel) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val spot = browser.hotspot
+    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Players without the app", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Soft("iPhones too: they play in the browser. Liar's Dice only, for now.")
+                }
+                TextButton(onClick = { open = !open }) { Text(if (open) "Hide" else "Show code") }
+            }
+            if (!open) return@Column
+            when (spot) {
+                is LocalHotspot.State.On -> {
+                    Step("1. Join this phone's Wi-Fi")
+                    Qr(wifiCode(spot.name, spot.password), "Wi-Fi network ${spot.name}")
+                    Soft("Network: ${spot.name}" + (spot.password?.let { "\nPassword: $it" } ?: ""), center = true)
+                    Step("2. Then open the game")
+                    PageCode(browser)
+                    TextButton(onClick = vm::stopHotspot, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Turn off this phone's network") }
+                }
+                else -> {
+                    PageCode(browser)
+                    if (browser.pageUrl != null) Soft("Scan with the phone's camera. They need to be on the same Wi-Fi as you.", center = true)
+                    when (spot) {
+                        LocalHotspot.State.Starting -> Soft("Making a network…", center = true)
+                        is LocalHotspot.State.Failed -> Text(spot.reason, color = MaterialTheme.colorScheme.error)
+                        else -> Unit
+                    }
+                    if (spot != LocalHotspot.State.Starting) {
+                        TextButton(onClick = vm::startHotspot, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("No shared Wi-Fi? Make one from this phone") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PageCode(browser: Ui.Browser) {
+    if (browser.pageUrl == null || browser.address == null) {
+        browser.problem?.let { Soft(it, center = true) }
+        return
+    }
+    Qr(browser.pageUrl, "the game page")
+    Text(
+        browser.address.removePrefix("http://"),
+        Modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center,
+    )
+}
+
+@Composable
+private fun Step(text: String) {
+    Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+}
+
+@Composable
+private fun Soft(text: String, center: Boolean = false) {
+    Text(
+        text,
+        Modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = if (center) TextAlign.Center else TextAlign.Start,
+    )
+}
+
+/** The text phone cameras read as "join this Wi-Fi network". */
+internal fun wifiCode(name: String, password: String?): String {
+    fun esc(s: String) = s.replace(Regex("""([\\;,:"])"""), """\\$1""")
+    return if (password == null) "WIFI:T:nopass;S:${esc(name)};;" else "WIFI:T:WPA;S:${esc(name)};P:${esc(password)};;"
+}
+
+/** A QR code, always dark on white (cameras need the contrast) with the standard margin. */
+@Composable
+private fun Qr(text: String, label: String, size: Dp = 220.dp) {
+    val modules = remember(text) { QrCode.encode(text) }
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(size).semantics { contentDescription = "QR code for $label" }) {
+            val count = modules.size + 8
+            val cell = this.size.minDimension / count
+            drawRect(Color.White)
+            for (y in modules.indices) for (x in modules.indices) {
+                if (modules[y][x]) drawRect(Color.Black, Offset((x + 4) * cell, (y + 4) * cell), Size(cell + 0.5f, cell + 0.5f))
+            }
+        }
+    }
+}

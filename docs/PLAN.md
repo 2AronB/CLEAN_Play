@@ -1,7 +1,7 @@
 # CLEAN Play — plan
 
-Status on 2026-11-16: slices S0–S2 and S4–S6 are built and merged into `main`.
-**Nothing further is authorized.** "Next steps" below is a proposal; each
+Status on 2026-11-20: slices S0–S2, S4–S6 and W1 (browser players, D-041)
+are built and merged into `main`. **Nothing further is authorized.** "Next steps" below is a proposal; each
 slice needs the owner's go-ahead.
 
 ## How the app is put together
@@ -35,13 +35,15 @@ slice needs the owner's go-ahead.
 | S2 | Crazy Eights, Liar's Dice | Tests; emulator via practice table; phones not yet (docs/TEST-S2.md) |
 | S4–S5 | CLEAN Defuse rules and screens (D-034–D-037) | Tests (every mission solvable, 2–8 players); emulator via practice table; phones not yet (docs/TEST-S5.md) |
 | S6 | Practice table, test builds only (D-038); first pass at how the three games look and play (D-039) | Tests; emulator; one phone not yet (docs/TEST-S6.md) |
+| W1 | Players without the app join from a web browser: the host serves its own page on the local network, QR code in the lobby, optional local-only hotspot (D-041). Liar's Dice only in the browser. | Tests (web server over real sockets, QR codes read back and decoded by OpenCV); emulator host + this computer's browser through a forwarded port; iPhone not yet (docs/TEST-W1.md) |
 | S3 | Finished look. Built (D-040): colours per game, start screen with a game library, lobby, the three game screens. **Not built, not authorized:** "Coming later" row, in-app theme choices, removing the S1 test message | Tests; emulator via practice table (light theme, 4 players; dark for Defuse and the lobby); phones not yet |
 
 Library and permissions (unchanged since S1): `play-services-nearby:19.3.0`
 (pinned, D-024); `BLUETOOTH_ADVERTISE`, `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN`,
 `NEARBY_WIFI_DEVICES` (one runtime prompt), `ACCESS_LOCAL_NETWORK`,
 `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE` (D-025), and `ACCESS_NETWORK_STATE`
-added by the library (D-026). No `INTERNET`, no location.
+added by the library (D-026). `INTERNET` since W1 (D-041), only to serve the
+page on the local network. No location.
 
 What Google's docs say about Nearby Connections (read 2026-11-15): fully
 offline; encrypted; messages up to about 32k delivered in order; no stated
@@ -90,16 +92,25 @@ after them. Tuning Defuse (S7) before polishing (S3) avoids polishing screens
 that then change. Hardening (S8) matters only once someone outside the room
 might install it.
 
-Added 2026-11-20, not yet placed in this order: **W1 — players join from a
-web browser**, see the proposal below. The owner asked for it ("Let's try
-that"); the prototype waits on approving the `INTERNET` permission.
+Added 2026-11-20: **W1 — players join from a web browser** was approved and
+built (D-041); see below. Its owner check is docs/TEST-W1.md (one Android
+phone, one iPhone). If it works, the next browser pages would be Crazy Eights,
+then Defuse — not authorized yet.
 
 Decisions the owner will be asked for along the way: whether the practice
 table should ever be visible to players; VIBRATE or no vibration; whether
 Liar's Dice stays (D-033); whether to keep Crazy Eights' no-draw-when-you-can-
 play rule (D-032).
 
-## Proposal: players join from a web browser (W1, proposed 2026-11-20 — not authorized)
+## Players join from a web browser (W1 — approved and built 2026-11-20, D-041)
+As built: `net/WebTransport.kt` (web server, WebSocket, the combined
+transport), `net/LocalHotspot.kt`, `ui/QrCode.kt`, `ui/BrowserJoin.kt` (lobby
+card), the page in `app/src/main/assets/web/index.html`. Prototype steps 1–4
+below are done; step 5 is docs/TEST-W1.md. Learned on the emulator: making the
+hotspot switched the host's own Wi-Fi off; phones that cannot do both will do
+the same. The original proposal follows.
+
+
 **Owner's reason (2026-11-20):** "a big hiccup to people using this will be
 finding a room with 6 androids and no iphones. Only needing one install would
 help usability a lot."

@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>CLEAN Play</title>
+<!--
+  CLEAN Play in a web browser (D-041). Served by the host's phone on the local network;
+  it loads nothing from anywhere else. It speaks the same messages as the app
+  (session/Protocol.kt) over a WebSocket, and only ever receives this player's own view.
+  Liar's Dice only, for now.
+-->
+<style>
+  :root {
+    --page: #FBF8F3; --raised: #F1ECE4; --high: #E6DFD4; --ink: #1E1B18; --soft: #5C554D; --line: #8A8178;
+    --primary: #46458C; --on-primary: #FFFFFF; --container: #E2E0FF; --on-container: #17164D;
+    --error: #B3261E; --paper: #FCFBF7; --pip: #1B1B1F;
+  }
+  body.dice {
+    --page: #FBF4EA; --raised: #F3E6D4; --high: #E9D8C1; --ink: #231A12; --soft: #5F4E3F; --line: #917C68;
+    --primary: #9C4318; --on-primary: #FFFFFF; --container: #FFDBC8; --on-container: #380F00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #151316; --raised: #211F23; --high: #2D2A30; --ink: #ECE6EA; --soft: #C6BEC6; --line: #968E96;
+      --primary: #C4C2FF; --on-primary: #1C1B5E; --container: #34337A; --on-container: #E2E0FF; --error: #FFB4AB;
+    }
+    body.dice {
+      --page: #1A130D; --raised: #271D15; --high: #34281E; --ink: #F1E3D6; --soft: #D3BFAD; --line: #9B8877;
+      --primary: #FFB690; --on-primary: #552000; --container: #7A3210; --on-container: #FFDBC8;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--page); color: var(--ink);
+    font: 17px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  #app { display: flex; flex-direction: column; min-height: 100%; max-width: 560px; margin: 0 auto;
+    padding: max(12px, env(safe-area-inset-top)) 16px 0; }
+  main { flex: 1; display: flex; flex-direction: column; gap: 12px; padding-bottom: 12px; }
+  footer { position: sticky; bottom: 0; background: var(--page); display: flex; flex-direction: column; gap: 8px;
+    padding: 8px 0 max(12px, env(safe-area-inset-bottom)); }
+  h1 { font-size: 28px; margin: 4px 0 0; }
+  h2 { font-size: 18px; margin: 4px 0 0; }
+  .bar { display: flex; align-items: center; gap: 8px; }
+  .bar h1, .bar h2 { flex: 1; margin: 0; }
+  .soft { color: var(--soft); font-size: 15px; }
+  .center { text-align: center; }
+  .tile { background: var(--raised); border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .callout { background: var(--container); color: var(--on-container); border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .error { color: var(--error); font-weight: 600; }
+  label { font-weight: 600; font-size: 15px; }
+  input { font: inherit; font-size: 20px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line);
+    background: var(--page); color: var(--ink); width: 100%; }
+  input.code { letter-spacing: 0.4em; font-size: 28px; font-weight: 700; text-align: center; }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 999px; padding: 14px 18px; min-height: 52px;
+    background: var(--primary); color: var(--on-primary); cursor: pointer; }
+  button:disabled { opacity: 0.38; cursor: default; }
+  button.text { background: none; color: var(--primary); min-height: 40px; padding: 8px 10px; }
+  button.tonal { background: var(--container); color: var(--on-container); }
+  button.outline { background: none; border: 1.5px solid var(--error); color: var(--error); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > .grow { flex: 1; }
+  .players { background: var(--raised); border-radius: 20px; }
+  .player { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
+  .player + .player { border-top: 1px solid var(--high); }
+  .player .name { flex: 1; font-weight: 600; }
+  .player.away { opacity: 0.5; }
+  .tick { font-weight: 700; color: var(--primary); }
+  .seats { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .seat { border-radius: 999px; padding: 6px 12px; background: var(--raised); font-size: 15px; }
+  .seat.turn { background: var(--primary); color: var(--on-primary); font-weight: 700; }
+  .seat.away { opacity: 0.5; }
+  .headline { font-size: 22px; font-weight: 700; text-align: center; margin: 0; }
+  .headline.mine { color: var(--primary); }
+  .status { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .bid { display: flex; align-items: center; gap: 12px; font-size: 44px; font-weight: 800; }
+  .bid.small { font-size: 18px; gap: 6px; }
+  .dice { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .die { display: block; }
+  .die.faded { opacity: 0.35; }
+  .reveal .who { display: flex; align-items: center; gap: 8px; }
+  .reveal .who span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .faces { display: flex; justify-content: space-between; }
+  .face { background: none; padding: 4px; min-height: 0; border-radius: 12px; }
+  .face.on { background: var(--primary); }
+  .count { font-size: 30px; font-weight: 800; width: 52px; text-align: center; }
+  .step { width: 56px; padding: 0; font-size: 26px; }
+  .banner { background: var(--container); color: var(--on-container); border-radius: 14px; padding: 10px 14px; font-weight: 600; text-align: center; }
+  dialog { border: 0; border-radius: 24px; padding: 20px; background: var(--raised); color: var(--ink); max-width: 480px; }
+  dialog::backdrop { background: rgba(0,0,0,0.4); }
+  dialog ul { padding-left: 20px; margin: 8px 0 16px; }
+  dialog li { margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="rules"></dialog>
+<script>
+"use strict";
+// ---- What the app's own Protocol.kt says, in JavaScript ----
+const SEP = "\u001F";
+const PROTOCOL_VERSION = 5;
+const MAX_NAME = 20;
+const GAME_TITLES = { eights: "Crazy Eights", dice: "Liar's Dice", defuse: "CLEAN Defuse" };
+const PLAYABLE = new Set(["dice"]); // games this page can draw
+const REJECTED = {
+  FULL: "This game is full.",
+  VERSION: "This game is on a different version of CLEAN Play.",
+  REMOVED: "The host took you out of the game.",
+  WRONG_CODE: "That code didn't work. Check the host's screen.",
+  IN_GAME: "A game is under way. Try again when it's over.",
+};
+const RULES = [
+  "Everyone rolls in secret. Only you see your dice.",
+  "Take turns bidding how many dice of one face are on the whole table: “four 3s”.",
+  "Each bid must go higher: more dice, or the same number of a higher face.",
+  "Don't believe the last bid? Call liar. Every die is shown, and whoever was wrong loses one.",
+  "Last player holding dice wins. Nothing is wild.",
+];
+
+function cleanName(text) {
+  const kept = Array.from(text).filter(c => c >= " " && c !== "\u007F").join("");
+  return kept.trim().slice(0, MAX_NAME).trim() || "Player";
+}
+
+function store(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* private mode: fine */ } }
+function recall(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+
+/** This browser's private rejoin key: lets it get its seat back after a drop. */
+function token() {
+  let t = recall("clean-play-key");
+  if (!t || !/^[0-9a-f]{32}$/.test(t)) {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    t = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+    store("clean-play-key", t);
+  }
+  return t;
+}
+
+// ---- State ----
+const s = {
+  screen: "join",       // join | connecting | lobby | game
+  name: recall("clean-play-name") || "",
+  code: (location.hash.match(/\d{4}/) || [""])[0],
+  message: null,        // why we are back on the join screen
+  myId: null,
+  players: [],
+  lobbyGame: "",
+  game: null,
+  view: null,
+  lost: false,          // connection dropped; trying again
+  revealOpen: false,
+  pick: null,           // { count, face } being chosen
+};
+let ws = null;
+let retry = null;
+let welcomeTimer = null;
+
+function send(...fields) { if (ws && ws.readyState === 1) ws.send(fields.join(SEP)); }
+
+function connect() {
+  clearTimeout(retry);
+  if (ws) { ws.onclose = null; ws.close(); }
+  const socket = new WebSocket("ws://" + location.host + "/ws");
+  ws = socket;
+  socket.onopen = () => {
+    send("H", String(PROTOCOL_VERSION), token(), cleanName(s.name), s.code);
+    clearTimeout(welcomeTimer);
+    if (!s.myId) welcomeTimer = setTimeout(() => {
+      if (!s.myId) backToJoin("No answer from the game. Check the code and try again.");
+    }, 6000);
+  };
+  socket.onmessage = e => { if (typeof e.data === "string") receive(e.data.split(SEP)); };
+  socket.onclose = () => {
+    if (ws !== socket) return;
+    ws = null;
+    if (s.myId) { s.lost = true; render(); retry = setTimeout(connect, 2000); }
+    else if (s.screen === "connecting") backToJoin("Couldn't reach the game. Are you on the same Wi-Fi as the host?");
+  };
+}
+
+function backToJoin(message) {
+  clearTimeout(retry); clearTimeout(welcomeTimer);
+  if (ws) { ws.onclose = null; ws.close(); ws = null; }
+  try { sessionStorage.removeItem("clean-play-joined"); } catch (e) { /* fine */ }
+  Object.assign(s, { screen: "join", message, myId: null, game: null, view: null, lost: false, players: [] });
+  setGameLook(null);
+  render();
+}
+
+function receive(f) {
+  switch (f[0]) {
+    case "W":
+      s.myId = f[1]; s.lost = false; s.message = null;
+      clearTimeout(welcomeTimer);
+      if (s.screen !== "game") s.screen = "lobby";
+      store("clean-play-name", s.name.trim());
+      try { sessionStorage.setItem("clean-play-joined", "1"); } catch (e) { /* fine */ }
+      break;
+    case "X":
+      return backToJoin(REJECTED[f[1]] || "The game turned you away.");
+    case "L": {
+      const n = Number(f[1]);
+      s.players = [];
+      for (let i = 0; i < n; i++) {
+        const at = 2 + i * 5;
+        s.players.push({ id: f[at], name: f[at + 1], ready: f[at + 2] === "1", connected: f[at + 3] === "1", host: f[at + 4] === "1" });
+      }
+      s.lobbyGame = f[f.length - 2];
+      break;
+    }
+    case "G":
+      s.game = f[1]; s.view = f[2]; s.screen = "game"; s.lost = false;
+      break;
+    case "E":
+      s.game = null; s.view = null; s.screen = "lobby"; s.revealOpen = false;
+      break;
+    default:
+      return; // test messages (Q) and anything new: ignore
+  }
+  render();
+}
+
+// ---- Building the page (text always goes in as text, never as markup) ----
+function h(tag, props, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "class") el.className = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of children.flat()) if (c != null && c !== false) el.append(c instanceof Node ? c : String(c));
+  return el;
+}
+
+const SVG = "http://www.w3.org/2000/svg";
+const SPOTS = { 1: [[50, 50]], 2: [[27, 27], [73, 73]], 3: [[27, 27], [50, 50], [73, 73]],
+  4: [[27, 27], [73, 27], [27, 73], [73, 73]], 5: [[27, 27], [73, 27], [50, 50], [27, 73], [73, 73]],
+  6: [[27, 27], [73, 27], [27, 50], [73, 50], [27, 73], [73, 73]] };
+
+/** A die with pips, the same on every phone, light or dark. */
+function die(face, size, opts = {}) {
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 100 100");
+  svg.setAttribute("width", size); svg.setAttribute("height", size);
+  svg.setAttribute("class", "die" + (opts.faded ? " faded" : ""));
+  svg.setAttribute("role", "img"); svg.setAttribute("aria-label", String(face));
+  const box = document.createElementNS(SVG, "rect");
+  Object.entries({ x: 2, y: 2, width: 96, height: 96, rx: 20, fill: "#FCFBF7", "stroke-width": opts.ring ? 9 : 3 })
+    .forEach(([k, v]) => box.setAttribute(k, v));
+  box.style.stroke = opts.ring ? "var(--primary)" : "rgba(27,27,31,0.35)";
+  svg.append(box);
+  for (const [x, y] of SPOTS[face]) {
+    const c = document.createElementNS(SVG, "circle");
+    c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", 9); c.setAttribute("fill", "#1B1B1F");
+    svg.append(c);
+  }
+  return svg;
+}
+
+function nameOf(id) { return id === s.myId ? "You" : (s.players.find(p => p.id === id) || {}).name || "Someone"; }
+function setGameLook(game) { document.body.className = game === "dice" ? "dice" : ""; }
+
+function render() {
+  const app = document.getElementById("app");
+  const screen = { join: joinScreen, connecting: connectingScreen, lobby: lobbyScreen, game: gameScreen }[s.screen]();
+  app.replaceChildren(...screen);
+}
+
+function joinScreen() {
+  setGameLook(null);
+  const name = h("input", { id: "name", autocomplete: "nickname", maxlength: MAX_NAME, placeholder: "Your name", value: s.name,
+    oninput: e => { s.name = e.target.value; } });
+  const code = h("input", { id: "code", class: "code", inputmode: "numeric", autocomplete: "one-time-code", maxlength: 4,
+    placeholder: "0000", value: s.code, oninput: e => { s.code = e.target.value.replace(/\D/g, "").slice(0, 4); e.target.value = s.code; } });
+  const go = () => {
+    if (!s.name.trim()) { s.message = "Type your name first."; return render(); }
+    if (s.code.length !== 4) { s.message = "The join code is the four digits on the host's screen."; return render(); }
+    s.screen = "connecting"; s.message = null; render(); connect();
+  };
+  return [
+    h("main", null,
+      h("h1", null, "CLEAN Play"),
+      h("p", { class: "soft" }, "You're joining from the browser. Keep this page open while you play."),
+      h("div", { class: "tile" }, h("label", { for: "name" }, "Your name"), name),
+      h("div", { class: "tile" }, h("label", { for: "code" }, "Join code from the host's screen"), code),
+      s.message && h("p", { class: "error" }, s.message)),
+    h("footer", null, h("button", { onclick: go }, "Join the game")),
+  ];
+}
+
+function connectingScreen() {
+  return [h("main", null, h("h1", null, "CLEAN Play"), h("p", { class: "soft" }, "Joining…"))];
+}
+
+/** The host notices the closed connection and keeps the seat, as when an app player leaves. */
+function leave() { backToJoin(null); }
+
+function lostBanner() { return s.lost && h("div", { class: "banner" }, "Connection lost. Reconnecting…"); }
+
+function lobbyScreen() {
+  setGameLook(null);
+  const me = s.players.find(p => p.id === s.myId);
+  const host = s.players.find(p => p.host);
+  const title = GAME_TITLES[s.lobbyGame] || "a game";
+  return [
+    h("main", null,
+      h("div", { class: "bar" }, h("h1", null, (host ? host.name : "Host") + "'s game"), h("button", { class: "text", onclick: leave }, "Leave")),
+      lostBanner(),
+      h("h2", null, `Players · ${s.players.length}`),
+      h("div", { class: "players" }, s.players.map(p =>
+        h("div", { class: "player" + (p.connected ? "" : " away") },
+          h("span", { class: "name" }, p.name + (p.id === s.myId ? " (you)" : "") + (p.host ? " · host" : "")),
+          !p.connected ? h("span", { class: "soft" }, "away") : p.ready ? h("span", { class: "tick" }, "✓ ready") : h("span", { class: "soft" }, "…")))),
+      h("h2", null, "Tonight's game"),
+      h("div", { class: "callout" },
+        h("strong", null, title),
+        PLAYABLE.has(s.lobbyGame)
+          ? h("button", { class: "text", onclick: showRules }, "How to play")
+          : h("span", null, `This browser can't show ${title} yet. Ask the host for Liar's Dice, or install the app.`))),
+    h("footer", null,
+      h("p", { class: "soft center" }, "The host starts the game when everyone is ready."),
+      h("button", { class: me && me.ready ? "tonal" : "", onclick: () => send("R", me && me.ready ? "0" : "1") },
+        me && me.ready ? "✓ Ready (tap to undo)" : "I'm ready")),
+  ];
+}
+
+function showRules() {
+  const d = document.getElementById("rules");
+  d.replaceChildren(h("h2", null, "Liar's Dice"), h("ul", null, RULES.map(r => h("li", null, r))),
+    h("button", { onclick: () => d.close() }, "Got it"));
+  d.showModal();
+}
+
+// ---- Liar's Dice (game/LiarsDice.kt DiceView) ----
+function faces(t) { return t ? t.split(".").map(Number) : []; }
+function decodeDice(text) {
+  const f = text.split(";");
+  if (f.length !== 6) return null;
+  const bid = f[2] ? f[2].split(",") : null;
+  let reveal = null;
+  if (f[4]) {
+    const parts = f[4].split("/");
+    const r = parts[0].split(",");
+    reveal = { count: +r[0], face: +r[1], by: r[2], caller: r[3], loser: r[4], actual: +r[5],
+      dice: parts.slice(1).map(p => { const [id, d] = p.split("="); return { id, dice: faces(d) }; }) };
+  }
+  return {
+    players: f[0].split(",").map(p => { const [id, n] = p.split("="); return { id, dice: +n }; }),
+    turn: f[1],
+    bid: bid && { count: +bid[0], face: +bid[1], by: bid[2] },
+    mine: faces(f[3]),
+    reveal,
+    winner: f[5] || null,
+  };
+}
+function beats(count, face, bid) { return !bid || count > bid.count || (count === bid.count && face > bid.face); }
+
+function bidPieces(count, face, big) {
+  return h("div", { class: "bid" + (big ? "" : " small") }, `${count} ×`, die(face, big ? 60 : 26));
+}
+
+function gameScreen() {
+  if (s.game !== "dice") {
+    setGameLook(null);
+    return [h("main", null,
+      h("div", { class: "bar" }, h("h1", null, GAME_TITLES[s.game] || "Game"), h("button", { class: "text", onclick: leave }, "Leave")),
+      h("div", { class: "callout" }, "This browser can't show this game yet. The host can end it from their phone."))];
+  }
+  setGameLook("dice");
+  const v = decodeDice(s.view || "");
+  if (!v) return [h("main", null, h("p", null, "Something went wrong reading the game."))];
+  const over = v.winner != null;
+  const myTurn = v.turn === s.myId && !over;
+  const total = v.players.reduce((a, p) => a + p.dice, 0);
+  const away = s.players.filter(p => !p.connected);
+  const connected = id => (s.players.find(p => p.id === id) || { connected: true }).connected;
+
+  const status = [];
+  if (over) status.push(h("p", { class: "headline" + (v.winner === s.myId ? " mine" : "") }, v.winner === s.myId ? "You win!" : `${nameOf(v.winner)} wins!`));
+  else if (!v.bid) {
+    status.push(h("p", { class: "headline" + (myTurn ? " mine" : "") }, myTurn ? "Your turn. Open the bidding." : `${nameOf(v.turn)} opens the bidding`));
+    status.push(h("p", { class: "soft" }, `${total} dice in play`));
+  } else {
+    status.push(bidPieces(v.bid.count, v.bid.face, true));
+    status.push(h("p", { class: "soft" }, `${v.bid.by === s.myId ? "Your" : nameOf(v.bid.by) + "'s"} bid · ${total} dice in play`));
+    status.push(h("p", { class: "headline" + (myTurn ? " mine" : "") }, myTurn ? "Your turn" : `${nameOf(v.turn)}'s turn`));
+  }
+
+  const body = [];
+  if (v.reveal) {
+    const r = v.reveal;
+    const full = !v.bid || s.revealOpen;
+    body.push(h("div", { class: "callout reveal", onclick: v.bid ? () => { s.revealOpen = !s.revealOpen; render(); } : null },
+      h("div", { class: "who" }, bidPieces(r.count, r.face, false),
+        h("strong", { style: "flex:1" }, `bid, ${r.actual} on the table. ${r.loser === s.myId ? "You lose a die." : nameOf(r.loser) + " loses a die."}`),
+        v.bid ? (full ? "▲" : "▼") : null),
+      full && h("div", null, `${nameOf(r.caller)} called liar on ${r.by === s.myId ? "you" : nameOf(r.by)}.`),
+      full && r.dice.map(p => h("div", { class: "who" }, h("span", null, nameOf(p.id)),
+        h("div", { class: "dice" }, p.dice.map(d => die(d, 28, { faded: d !== r.face })))))));
+  }
+  if (!over) {
+    body.push(h("div", { class: "tile" }, h("label", null, "Your dice"),
+      v.mine.length ? h("div", { class: "dice" }, v.mine.slice().sort().map(d => die(d, 56)))
+        : h("p", null, "You're out of dice. Enjoy the lying from a safe distance.")));
+  } else {
+    body.push(h("p", { class: "soft center" }, "The host can start another game from their phone."));
+  }
+
+  const footer = [];
+  if (myTurn) {
+    const key = JSON.stringify(v.bid) + total;
+    if (!s.pick || s.pick.key !== key) {
+      const b = v.bid;
+      s.pick = { key, count: !b ? 1 : b.face === 6 ? b.count + 1 : b.count, face: !b ? 2 : b.face === 6 ? 1 : b.face + 1 };
+    }
+    const p = s.pick;
+    const valid = p.count >= 1 && p.count <= total && beats(p.count, p.face, v.bid);
+    const paused = away.length > 0 || s.lost;
+    footer.push(h("div", { class: "tile" },
+      h("div", { class: "row" }, h("label", { class: "grow" }, "How many"),
+        h("button", { class: "tonal step", "aria-label": "Fewer", disabled: p.count <= 1, onclick: () => { p.count--; render(); } }, "−"),
+        h("span", { class: "count" }, String(p.count)),
+        h("button", { class: "tonal step", "aria-label": "More", disabled: p.count >= total, onclick: () => { p.count++; render(); } }, "+")),
+      h("div", { class: "faces" }, [1, 2, 3, 4, 5, 6].map(f =>
+        h("button", { class: "face" + (f === p.face ? " on" : ""), "aria-label": `${f}s`, "aria-pressed": String(f === p.face),
+          onclick: () => { p.face = f; render(); } }, die(f, 40, { ring: f === p.face })))),
+      !valid && h("p", { class: "soft" }, "Go higher: more dice, or a higher face.")));
+    footer.push(h("div", { class: "row" },
+      v.bid && h("button", { class: "outline grow", disabled: paused, onclick: () => send("M", "L") }, "Call liar"),
+      h("button", { class: "grow", style: "flex:1.4", disabled: paused || !valid, onclick: () => send("M", `B:${p.count}:${p.face}`) },
+        `Bid ${p.count} × ${p.face}s`)));
+  }
+
+  return [
+    h("main", null,
+      h("div", { class: "bar" }, h("h2", null, "Liar's Dice"),
+        h("button", { class: "text", onclick: showRules }, "? Rules"), h("button", { class: "text", onclick: leave }, "Leave")),
+      lostBanner(),
+      away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
+      h("div", { class: "seats" }, v.players.map(p => h("span", {
+        class: "seat" + (p.id === v.turn && !over ? " turn" : "") + (connected(p.id) ? "" : " away") },
+        `${nameOf(p.id)} · ${p.dice === 0 ? "out" : p.dice}`))),
+      h("div", { class: "status" }, status),
+      body),
+    footer.length ? h("footer", null, footer) : null,
+  ].filter(Boolean);
+}
+
+// A phone that was locked or switched away from comes back: reconnect at once.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && s.myId && !ws) connect();
+});
+
+// A new game's code scanned into this same tab changes only the "#code" part: no reload.
+window.addEventListener("hashchange", () => {
+  const code = (location.hash.match(/\d{4}/) || [""])[0];
+  if (!code || code === s.code) return;
+  s.code = code;
+  if (s.screen === "join") render();
+  else if (!s.myId || s.lost) { s.myId = null; s.screen = "connecting"; render(); connect(); }
+});
+
+// Phones reload a page that sat in the background. If this tab had joined, go straight
+// back in: the private key gets the same seat back without the code.
+let rejoining = false;
+try { rejoining = sessionStorage.getItem("clean-play-joined") === "1" && !!s.name.trim(); } catch (e) { /* fine */ }
+if (rejoining) { s.screen = "connecting"; connect(); }
+render();
+</script>
+</body>
+</html>

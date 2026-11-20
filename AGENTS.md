@@ -10,9 +10,11 @@ networking, Crazy Eights, Liar's Dice (D-033), CLEAN Defuse (D-035) and a
 one-phone practice table for test builds (D-038); game screens had a first
 playability and look pass (D-039), then all screens were reworked to the
 owner's design preferences in `..\DESIGN-PREFERENCES.md` (D-040); read that
-file before changing how anything looks.
+file before changing how anything looks. W1 (D-041) is built: players without
+the app join from a web browser on the local network (Liar's Dice only).
 The owner's checklists (docs/TEST-S6.md on one phone; docs/TEST-S1.md,
-docs/TEST-S2.md, docs/TEST-S5.md on two) are outstanding. Proposed next steps
+docs/TEST-S2.md, docs/TEST-S5.md on two; docs/TEST-W1.md with an iPhone) are
+outstanding. Proposed next steps
 are in docs/PLAN.md. What is left of S3 (finished look) and anything later
 are not authorized.
 
@@ -34,8 +36,9 @@ are not authorized.
   Joining is by nearby discovery plus the host's join code (D-028).
 - Distribution: eventual Google Play release (D-013); keep permissions minimal
   and justifiable. Publishing itself is not authorized.
-- Platform/design/accessibility: Android only for now (D-010); do not add
-  cross-platform machinery. Local transport: Nearby Connections (D-012).
+- Platform/design/accessibility: Android app only (D-010); players without
+  the app use the page the host phone serves (D-041), nothing else
+  cross-platform. Local transport: Nearby Connections (D-012).
   The game library and lobby must look finished even with
   one playable game; unbuilt games are clearly labeled or hidden.
 - Data that must be preserved: the player's name and last-used settings only
@@ -67,8 +70,9 @@ and affected data/workflows/tests; keep approval distinct from implementation.
 No dependencies, SDKs, permissions, services or network functionality without
 explicit approval. Approved so far (D-023): standard Android build tooling,
 Google Play services Nearby, the Bluetooth / nearby-devices / local-network
-permissions, and the two Wi-Fi state permissions Nearby requires (D-025). Never add
-INTERNET or location. Propose anything new in docs/PLAN.md with reasons first.
+permissions, the two Wi-Fi state permissions Nearby requires (D-025), and
+INTERNET, used only to serve the app's own page on the local network (D-041).
+Never contact anything outside the room; never add location. Propose anything new in docs/PLAN.md with reasons first.
 Do not rewrite large areas for preference or hide failures to get a green check.
 When parallel work is authorized, give each agent a bounded task, explicit file
 ownership, shared input contract and observable closure. Keep shared state/build
@@ -101,7 +105,8 @@ and all tests pass, merge it into main without asking.
   `$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'` then
   `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`
 - Only `net/NearbyTransport.kt` may touch the Nearby library; everything else
-  talks to the interfaces in `net/Transport.kt`. Lobby logic and whole games are
+  talks to the interfaces in `net/Transport.kt`. Browser players come in
+  through `net/WebTransport.kt` (page: `app/src/main/assets/web/index.html`). Lobby logic and whole games are
   tested through the in-memory `net/LocalNetwork.kt`, which the practice table
   also uses.
 - An emulator can show every lobby and game screen through the practice table

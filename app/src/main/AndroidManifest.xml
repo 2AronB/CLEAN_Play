@@ -18,6 +18,11 @@
          internet access. They let Nearby set up a direct phone-to-phone Wi-Fi link. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <!-- D-041: players without the app join from a web browser on the same local network.
+         Android needs this for any network socket, even one that only talks to phones in
+         the room. The app serves its own page to those phones and contacts nothing else.
+         Granted at install, no prompt. If it is blocked, Nearby play still works. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application android:allowBackup="false" android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@drawable/ic_launcher_play" android:roundIcon="@drawable/ic_launcher_play"

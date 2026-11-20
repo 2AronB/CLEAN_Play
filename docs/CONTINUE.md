@@ -1,17 +1,26 @@
 # Continue here
 
-**State on 2026-11-16:** baseline approved (D-022). Slices S0–S2 and S4–S6 are
-built: networking, lobby, Crazy Eights, Liar's Dice, CLEAN Defuse, and a
-one-phone **practice table** (D-038). Start screen, lobby and the three game
+**State on 2026-11-20:** baseline approved (D-022). Slices S0–S2, S4–S6 and
+W1 are built: networking, lobby, Crazy Eights, Liar's Dice, CLEAN Defuse, a
+one-phone **practice table** (D-038), and **browser players** (D-041). Start screen, lobby and the three game
 screens were reworked to the owner's design preferences
 (`..\DESIGN-PREFERENCES.md`, D-040). **The rest of S3 and anything later are
-not authorized.** Decisions: D-001…D-040.
+not authorized.** Decisions: D-001…D-041.
 
 Everything is merged into `main` (fast-forward, 2026-11-16). Standing rule
 from the owner: when a branch holds only the agent's own edits and all tests
 pass, merge it into `main` without asking (never push).
 
-## What the app does now (version 0.5.0-look, wire protocol 5)
+## What the app does now (version 0.6.0-web, wire protocol 5)
+- **Browser players (W1, D-041):** the host lobby has a "Players without the
+  app" card with a QR code. Phones without the app (iPhones too) scan it and
+  play in the browser: join, ready, Liar's Dice. Same messages as the app, over
+  a WebSocket to a small web server on the host phone. "No shared Wi-Fi? Make
+  one from this phone" starts Android's local-only hotspot and shows a second
+  QR code to join it. The host cannot start a game the page cannot draw while a
+  browser player is in. A reloaded tab rejoins its seat by itself. New
+  permission: `INTERNET` (needed for any socket); nothing outside the room is
+  contacted.
 - Colours: one calm palette for the start screen and lobby; each game has its
   own (Crazy Eights green, Liar's Dice terracotta, Defuse steel blue), in
   light and dark, following the phone's theme.
@@ -40,16 +49,42 @@ pass, merge it into `main` without asking (never push).
 - `.../session/` — `HostSession`, `ClientSession`, `Protocol.kt`,
   `PracticeTable.kt` (a host plus simulated players on one phone).
 - `.../net/Transport.kt` — the boundary; `NearbyTransport.kt` — the only Nearby
-  code; `LocalNetwork.kt` — in-memory, for the practice table and the tests.
+  code; `LocalNetwork.kt` — in-memory, for the practice table and the tests;
+  `WebTransport.kt` — web server for browser players, plus the transport that
+  joins it to Nearby; `LocalHotspot.kt`.
+- `app/src/main/assets/web/index.html` — the browser page (lobby, Liar's Dice).
+- `.../ui/QrCode.kt` (QR encoder, own code), `.../ui/BrowserJoin.kt` (lobby card).
 - `.../PlayViewModel.kt` (which seat is shown; the host's game clock),
   `.../ui/Theme.kt` (palettes), `.../ui/App.kt` (start screen, lobby, seat
   switcher, shared game frame), `.../ui/GameScreens.kt` (per game: status,
   body, buttons, rules text).
 - `app/src/test/` — `LobbyTest`, `CodecTest`, `GameSessionTest`,
   `DefuseSessionTest`, `PracticeTableTest`, `CrazyEightsTest`, `LiarsDiceTest`,
-  `DefuseTest`, `Bots`.
+  `DefuseTest`, `Bots`, `WebTransportTest`, `QrCodeTest`.
 
 ## Verified
+- 2026-11-20, W1: `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
+  :app:lintDebug` passed — 106 unit tests, 0 failures; lint 0 errors, 2
+  warnings (newer Gradle and Compose versions exist; not acted on). The web
+  tests run the real server over sockets on this computer: page, WebSocket,
+  join, ready, a Liar's Dice bid both ways, drop and rejoin with the same
+  dice, refusing a game the page cannot draw, bad frames. QR codes: checked
+  against the standard's worked example and tables, read back by the test,
+  and decoded by OpenCV (6 samples, versions 2–8, and the codes on the
+  emulator's screen).
+- **Seen on the emulator (Pixel 8) with this computer's browser as the
+  "iPhone"** (port forwarded with adb): lobby card and QR code; joining from
+  the page with the code filled in from the QR address; host sees the player
+  and the "can't show CLEAN Defuse" message; Liar's Dice started, a bid from
+  the host, "Call liar" and the reveal in the browser; a page reload went
+  straight back to the same seat and dice; End game sent the page back to its
+  lobby; the hotspot button made a network (name, password, two QR codes that
+  decode) and switched the emulator's own Wi-Fi off. Found and fixed on the
+  way: a reloaded tab used to land on the join screen; a new code scanned into
+  an open tab was ignored.
+- Not tried: a real iPhone or any second device over real Wi-Fi; the hotspot
+  reached from another phone; a locked iPhone; the INTERNET permission
+  blocked; the page in light theme on a phone.
 - 2026-11-16, in the worktree, after the rework: `.\gradlew.bat
   :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` passed — 91 unit
   tests, 0 failures; lint no issues. (The worktree has no `local.properties`;
@@ -64,7 +99,7 @@ pass, merge it into `main` without asking (never push).
   bid, Call liar, the reveal card; Defuse — switches, wires and symbols
   panels, rules cards, clock, lamp and serial part. **Dark theme:** Defuse
   (switches) and the lobby only.
-- Built app has no INTERNET and no location permission (manifest unchanged).
+- Built app (0.5.0-look) had no INTERNET and no location permission. Since W1 it has INTERNET (D-041); still no location.
 
 ## Not verified
 - **Anything on real phones for this build**, and any game with two real
@@ -115,13 +150,11 @@ pass, merge it into `main` without asking (never push).
   moment, numbers read off another panel, more than one surprise, sound.
 - The lobby's "test message" link and the Ping messages are leftovers from S1.
 
-## Proposed 2026-11-20: browser players (W1)
-Owner wants only the host to need the app, so iPhones can play. Proposal and
-prototype plan in docs/PLAN.md "Proposal: players join from a web browser".
-Waiting on the owner: approve the `INTERNET` permission (reverses R-013) and
-relax D-010 for browser players. Nothing built yet.
+## Next action (W1)
+Owner runs docs/TEST-W1.md (one Android phone, one iPhone). Then the earlier
+list below still stands.
 
-## Next action
+## Next action (before W1)
 Owner runs docs/TEST-S6.md (it now covers the reworked screens) and says what
 they think of the look; fix what they find. After that the proposed order is
 in docs/PLAN.md "Next steps": two-phone checks, Defuse for real people (S7),

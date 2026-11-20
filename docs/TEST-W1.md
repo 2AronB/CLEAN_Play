@@ -1,0 +1,41 @@
+# W1 checklist — players without the app (browser)
+
+Needs **one Android phone** (13 or newer) with the test build (0.6.0-web) and
+**one iPhone** (any phone with a browser works; an iPhone is the point). About
+20 minutes. Nothing here has been run on real phones. Rows marked *(seen)* the
+agent saw on the emulator, with this computer's browser standing in for the
+iPhone; the rest it could not try.
+
+Install the test build on the Android phone: docs/TEST-S1.md, "Install on each
+phone". Nothing is installed on the iPhone.
+
+## A. Same Wi-Fi (both phones on your home Wi-Fi)
+| # | Do this | Expect |
+|---|---|---|
+| A1 | Android: **Host a game**. In the lobby, **Players without the app** > **Show code**. | *(seen)* A QR code and an address like `192.168.1.23:8080`. If it says the phone isn't on Wi-Fi, check Wi-Fi is on. |
+| A2 | iPhone: open the Camera, point it at the code, tap the yellow link. | Safari opens **CLEAN Play** with the join code already filled in. Does Safari ask anything (for example about the local network)? Write down what. |
+| A3 | iPhone: type a name, **Join the game**. | *(seen)* Lobby: "Kay's game", both players, tonight's game. The Android lobby lists the new player. |
+| A4 | Android: pick **Crazy Eights**. | *(seen)* Android bottom line: "… plays in a browser, which can't show Crazy Eights yet." Start stays off. iPhone says it can't show it. |
+| A5 | Android: pick **Liar's Dice**. iPhone: **I'm ready**. Android: **Start game**. | *(seen)* Both screens show Liar's Dice; the iPhone shows its own five dice and nobody else's. |
+| A6 | Play a few rounds from both phones, including **Call liar** from the iPhone. | *(seen, one round)* Bids appear on both screens at once; the reveal shows everyone's dice; a die is lost. |
+| A7 | iPhone: lock the screen for 30 seconds, then unlock. | Android shows the game paused while the iPhone is away; after unlocking, the iPhone reconnects by itself (a "Reconnecting…" line may flash) and the game carries on. |
+| A8 | iPhone: close Safari completely (swipe it away), scan the code again. | *(seen: a page reload)* Straight back into the same seat with the same dice. |
+| A9 | Play to the end. Android: **Play again**. | iPhone shows the winner, then the new game. |
+
+## B. No shared Wi-Fi (the Android phone makes a network)
+Forget your home Wi-Fi for this part, or try it somewhere without Wi-Fi.
+| # | Do this | Expect |
+|---|---|---|
+| B1 | Android lobby: **Show code** > **No shared Wi-Fi? Make one from this phone**. | *(seen)* Step 1: a Wi-Fi code with a network name and password. Step 2: the game code. The phone's own Wi-Fi may switch off; that is normal. |
+| B2 | iPhone camera on the step 1 code, tap **Join network**. | iPhone joins. It may warn "No Internet Connection"; it should stay connected. |
+| B3 | iPhone camera on the step 2 code. | Same as A2–A6. |
+| B4 | Leave the iPhone on this network for a few minutes while playing. | Does the iPhone stay on it, or drop back to mobile data? |
+| B5 | Android: **Turn off this phone's network**. | Codes go back to the same-Wi-Fi view. |
+
+## C. Mixed table (optional, needs a second Android phone with the app)
+| # | Do this | Expect |
+|---|---|---|
+| C1 | Second Android phone joins through **Join a game** as usual; the iPhone through the code. | All three in one lobby; Liar's Dice plays with all three. |
+
+Tell the agent: which rows worked, anything Safari or the iPhone asked or
+warned about, and how the browser page looked and felt next to the app.

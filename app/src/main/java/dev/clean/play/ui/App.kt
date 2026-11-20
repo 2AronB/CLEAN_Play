@@ -409,6 +409,7 @@ private fun Lobby(ui: Ui.Lobby, vm: PlayViewModel, onLeave: () -> Unit) {
                 }
             }
         }
+        ui.browser?.let { BrowserJoinCard(it, vm) }
 
         Heading("Players · ${ui.players.size} of $MAX_PLAYERS")
         Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface) {
