@@ -168,6 +168,7 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         selectGame(prefs.getString("game", null) ?: Games.all.first().id)
         lastTick = SystemClock.elapsedRealtime()
         clock.postDelayed(tick, TICK_MS)
+        HostService.start(getApplication())
         refresh()
     }
 
@@ -264,6 +265,7 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         hotspot?.onChange = {}
         hotspot?.stop()
         web?.onStatus = {}
+        if (web != null) HostService.stop(getApplication())
         client?.close()
         host = null
         web = null

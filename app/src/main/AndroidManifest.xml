@@ -23,6 +23,12 @@
          the room. The app serves its own page to those phones and contacts nothing else.
          Granted at install, no prompt. If it is blocked, Nearby play still works. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Proposed with W1, awaiting the owner's approval: keeps a hosting phone reachable
+         by browser players when its screen locks or another app is opened. Android
+         otherwise cuts a background app off from other phones within seconds. No prompt.
+         Shows an ongoing "Hosting a CLEAN Play game" notification while hosting. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <application android:allowBackup="false" android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@drawable/ic_launcher_play" android:roundIcon="@drawable/ic_launcher_play"
@@ -34,5 +40,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <service android:name=".HostService" android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
     </application>
 </manifest>

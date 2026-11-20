@@ -116,7 +116,7 @@ private fun PageCode(browser: Ui.Browser) {
 @Composable
 private fun StayOpen() {
     Text(
-        "Keep CLEAN Play on screen while browser players are in. If you switch apps, they can't reach the game until you come back.",
+        "Keep this game open. Locking the phone or switching apps is fine; closing the game ends it for everyone.",
         Modifier.fillMaxWidth(),
         style = MaterialTheme.typography.bodySmall,
         fontWeight = FontWeight.Bold,
