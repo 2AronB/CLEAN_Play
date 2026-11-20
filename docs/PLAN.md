@@ -96,8 +96,8 @@ might install it.
 
 Added 2026-11-20: **W1 — players join from a web browser** was approved and
 built (D-041); see below. Its owner check is docs/TEST-W1.md (one Android
-phone, one iPhone). If it works, the next browser pages would be Crazy Eights,
-then Defuse — not authorized yet.
+phone, one iPhone). It has worked (2026-11-20); the next proposal is F1,
+"family night, browser first", below — not authorized yet.
 
 Decisions the owner will be asked for along the way: whether the practice
 table should ever be visible to players; VIBRATE or no vibration; whether
@@ -187,6 +187,94 @@ decision on whether the Play listing's wording changes (D-013, D-021).
 Not settled yet, to learn from the prototype: whether iPhones keep a Wi-Fi
 connection that has no internet without nagging; whether Nearby and the
 local-only hotspot can run on the host phone at the same time.
+
+## Proposal: family night, browser first (F1 — proposed 2026-11-20, not authorized)
+
+**Owner's ask (2026-11-20):** "a few simple games that we could build so I
+can test this with extended family", and: "I think we should move exclusively
+to one person hosts and the rest are in the browser?"
+
+### Browser first or browser only: recommendation
+Recommend **browser first now, decide on browser only after the family
+night.** Concretely: the host has the app and everyone else is told to scan
+the code; new games are built for the browser only; **Join a game** stays for
+the three games that already have app screens, but gets no new work.
+
+Why browser first: one install, iPhones included, and W1 has now worked on an
+Android (Galaxy S24), an old iPhone 6s and the host phone's own network.
+
+Why not remove app joining yet:
+- Browser joining has been tried once, by the owner. Extended family brings
+  many phones, guest Wi-Fi and older browsers. Nearby is the fallback when a
+  room's Wi-Fi blocks phones from seeing each other.
+- Android guests on Android 17 may need to allow Chrome's Nearby devices
+  permission first (seen on the S24). That is a step per guest.
+- Shared Wi-Fi traffic is not encrypted; Nearby's is. Fine among family; worth
+  knowing.
+
+What browser only would gain later: the Nearby library could go, and with it
+Google Play services' usage reporting (D-021) and the Bluetooth permissions.
+The app would get simpler and the Play listing easier to explain. Worth
+deciding with the family night's results in hand.
+
+### The host's own screen
+Each game today has two screens: Compose for app phones, HTML for browsers.
+For new games, recommend the host also plays **through the same page**,
+shown inside the app with Android's built-in WebView (part of Android, not a
+new library). Then a new game is its rules (Kotlin, tested as now) plus one
+page. The lobby, join code card and QR codes stay in Compose. Trade-off: the
+page has to follow the design preferences (`..\DESIGN-PREFERENCES.md`)
+itself, and app players on **Join a game** could not play these new games
+(the lobby already blocks a game a seat cannot show). Alternative: keep two
+screens per game, about double the screen work.
+
+### Games (all in PRODUCT's backlog list; original rules text and content)
+Ordered by effort. Each needs phones for something hidden or simultaneous.
+1. **Crazy Eights in the browser.** Rules exist; only the page is new. Gives
+   the family a familiar card game. 2–5 players.
+2. **Impostor** (backlog "Impostor"). Everyone's phone shows the same secret
+   word, except one player's, which says "You're the impostor" and the word's
+   category. In turn, each says one word about the secret out loud; two rounds;
+   then everyone votes on their phone at the same moment. Caught impostor gets
+   one guess at the word to steal the win. 3–12 players, ~5 minutes a round.
+   Needs a word list we write (family-friendly, ~300 words in ~15
+   categories).
+3. **Vote** (backlog "Vote"). A prompt appears ("Who would survive longest on
+   a desert island?"); everyone secretly picks a player; the host's screen
+   reveals the tally. A second round type: a number question ("How many
+   cousins are in this room?"), closest guess scores. Points over ten
+   prompts. 3–12 players. Needs ~150 prompts we write.
+4. **Telephone** (backlog "Telephone"). Everyone writes a short phrase; it
+   passes to the next phone, who draws it; the next describes the drawing;
+   and so on round the table. At the end, each chain is shown step by step on
+   the host's screen. 4–12 players. Needs drawing with a finger in the
+   browser: the most new work of the four, and the funniest to watch.
+
+Not proposed for this round: Defuse in the browser (largest page, timing-
+sensitive; better once the family night shows browsers hold up), trivia and
+charades (need large question/word banks to stay fresh).
+
+### Changes to shared code these need
+- **More than 8 players** for Impostor, Vote and Telephone: a per-game limit
+  instead of the fixed `MAX_PLAYERS = 8`, up to 12. Lobby message changes, so
+  `PROTOCOL_VERSION` goes up and app players need the new build.
+- **A host screen everyone can glance at** for reveals (Vote tallies,
+  Telephone chains): the host's own view, no new screen type.
+- **Word and prompt lists** stored inside the app as plain text; nothing
+  downloaded. Owner reviews them before the family night.
+- No new permission, library or service. WebView is built into Android.
+
+### Suggested order
+F1a: host plays through the page (WebView) + Crazy Eights page. F1b:
+per-game player limit + Impostor. F1c: Vote. F1d: Telephone. Each ends with
+tests and an emulator check, with the browser pane standing in for guests;
+the family night is the real test.
+
+### Decisions needed from the owner
+1. Browser first now (keep **Join a game** for existing games), or browser
+   only now?
+2. Host plays through the page in the app (WebView), or two screens per game?
+3. Which games, in what order (default: the four above, in that order)?
 
 ## Risks and unknowns
 | Risk | Why it matters | How to settle |

@@ -217,6 +217,10 @@ Android stopped the network, it could not be started again until the app
 restarted. Not verified: Nearby joining while the network is on (needs two
 phones).
 
+## Next action (F1 proposal)
+Owner reads docs/PLAN.md "Proposal: family night, browser first (F1)" and
+answers its three decisions. Nothing of F1 is built or authorized.
+
 ## Next action (W1)
 Owner: install the new build, pause the VPN and retry docs/TEST-W1.md
 (row A10 tries the screen locked). If it still fails, connect the phone to adb
