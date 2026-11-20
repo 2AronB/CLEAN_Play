@@ -52,6 +52,18 @@ internal fun BrowserJoinCard(browser: Ui.Browser, vm: PlayViewModel) {
                 }
                 TextButton(onClick = { open = !open }) { Text(if (open) "Hide" else "Show code") }
             }
+            if (browser.vpn) {
+                Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("A VPN is on", fontWeight = FontWeight.Bold)
+                        Text(
+                            "While a VPN app covers CLEAN Play, Android blocks other phones from reaching this game. " +
+                                "Pause the VPN, or exclude CLEAN Play in the VPN app's settings, then try again.",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            }
             if (!open) return@Column
             when (spot) {
                 is LocalHotspot.State.On -> {

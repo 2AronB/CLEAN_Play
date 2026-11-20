@@ -2,6 +2,8 @@ package dev.clean.play
 
 import android.app.Application
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -54,7 +56,14 @@ sealed interface Ui {
      * [pageUrl] goes in the QR code and carries the join code; [address] is the same
      * without it, short enough to read out. Both are null while [problem] says why.
      */
-    data class Browser(val pageUrl: String?, val address: String?, val problem: String?, val hotspot: LocalHotspot.State)
+    data class Browser(
+        val pageUrl: String?,
+        val address: String?,
+        val problem: String?,
+        val hotspot: LocalHotspot.State,
+        /** A VPN app covers CLEAN Play: Android then drops connections from other phones. */
+        val vpn: Boolean = false,
+    )
     data class Playing(
         val isHost: Boolean,
         val myId: String,
@@ -91,6 +100,7 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
     private var web: WebHostTransport? = null
     private var hotspot: LocalHotspot? = null
     private var addresses: List<String> = emptyList()
+    private var vpn = false
     private var ticks = 0
     private var client: ClientSession? = null
 
@@ -135,7 +145,8 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
             // Wi-Fi can come and go while the lobby is open; keep the address on screen right.
             if (web != null && ++ticks % ADDRESS_CHECK_TICKS == 0) {
                 val fresh = WebHostTransport.localAddresses().map { it.second }
-                if (fresh != addresses) { addresses = fresh; refresh() }
+                val vpnNow = vpnOn()
+                if (fresh != addresses || vpnNow != vpn) { addresses = fresh; vpn = vpnNow; refresh() }
             }
             clock.postDelayed(this, TICK_MS)
         }
@@ -147,6 +158,7 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         val browser = WebHostTransport(page, post = { clock.post(it) }, games = WEB_GAMES).also { it.onStatus = ::refresh }
         web = browser
         addresses = WebHostTransport.localAddresses().map { it.second }
+        vpn = vpnOn()
         val transport = CombinedHostTransport(listOf(NearbyHostTransport(getApplication()), browser))
         host = HostSession(transport, cleanName(name), SecureRandom().asKotlinRandom()).also {
             it.onChange = ::refresh
@@ -317,7 +329,17 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         }
         val port = (status as? WebHostTransport.Status.Running)?.port
         val base = if (problem == null) "http://$address:$port" else null
-        return Ui.Browser(base?.let { "$it/#$code" }, base, problem, spot)
+        return Ui.Browser(base?.let { "$it/#$code" }, base, problem, spot, vpn)
+    }
+
+    /**
+     * Whether a VPN app (Tailscale, a privacy VPN…) covers this app. Android then drops
+     * every connection another phone makes to it, on any network; only the phone itself
+     * can open the page. Found on the owner's phone, 2026-11-20.
+     */
+    private fun vpnOn(): Boolean {
+        val cm = getApplication<Application>().getSystemService(ConnectivityManager::class.java) ?: return false
+        return cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
     }
 
     override fun onCleared() = leave()

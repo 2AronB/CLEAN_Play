@@ -150,9 +150,23 @@ pass, merge it into `main` without asking (never push).
   moment, numbers read off another panel, more than one surprise, sound.
 - The lobby's "test message" link and the Ping messages are leftovers from S1.
 
+## W1 first real try (2026-11-20)
+Owner: the second phone joined the network but could not open the page, on
+home Wi-Fi and on the host's own network; the page opened on the host phone.
+Cause, read off the owner's phone over adb (read-only; nothing installed or
+changed): Tailscale's VPN was on. Android adds an incoming-interface filter
+for every app a VPN covers (CLEAN Play included), so connections from other
+devices are dropped and only the phone itself gets through. The app cannot
+change another app's VPN; the lobby card now warns "A VPN is on" and says to
+pause it or exclude CLEAN Play. Also seen: the Eufy camera app holds port 8080
+inside that phone (localhost only); harmless so far, and CLEAN Play falls back
+to another port if 8080 is ever taken. Not verified yet: the page from another
+phone with the VPN paused, and the warning on a phone with a VPN (the emulator
+has none).
+
 ## Next action (W1)
-Owner runs docs/TEST-W1.md (one Android phone, one iPhone). Then the earlier
-list below still stands.
+Owner pauses Tailscale (or excludes CLEAN Play in it) and runs docs/TEST-W1.md
+again. Then the earlier list below still stands.
 
 ## Next action (before W1)
 Owner runs docs/TEST-S6.md (it now covers the reworked screens) and says what

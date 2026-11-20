@@ -196,6 +196,7 @@ local-only hotspot can run on the host phone at the same time.
 | Host impersonation | The join code is typed into whichever phone answers to the host's name (D-028). | S8. |
 | Practice table leaks into a release | Playing every seat yourself spoils the games. | It is shown only in debuggable builds; S8 adds a release build and checks it. |
 | Google Play review (D-013) | Nearby permissions need a stated reason and a data-safety declaration; policies change. | S8; reuse CLEAN Stretch docs/PLAY_RELEASE.md. |
+| A VPN on the host phone (W1) | Android blocks other phones from reaching an app that a VPN covers; browser players cannot join. Seen on the owner's phone with Tailscale. | The lobby warns; the host pauses the VPN or excludes CLEAN Play. Nothing the app itself can change. |
 | Old Nearby library | Pinned to 19.3.0 because newer ones need newer build tools (D-024). | Revisit at the next toolchain upgrade across the CLEAN apps. |
 
 Heist and the rest of the backlog are not planned.

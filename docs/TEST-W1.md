@@ -9,6 +9,12 @@ iPhone; the rest it could not try.
 Install the test build on the Android phone: docs/TEST-S1.md, "Install on each
 phone". Nothing is installed on the iPhone.
 
+**Before you start: pause any VPN on the host phone** (Tailscale, a privacy
+VPN…), or exclude CLEAN Play in the VPN app's settings. While a VPN covers the
+app, Android blocks other phones from reaching it, on every network; only the
+host phone itself can open the page. The lobby card now says "A VPN is on"
+when this applies. (Found on the owner's first try, 2026-11-20.)
+
 ## A. Same Wi-Fi (both phones on your home Wi-Fi)
 | # | Do this | Expect |
 |---|---|---|
