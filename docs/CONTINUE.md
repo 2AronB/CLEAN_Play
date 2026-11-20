@@ -11,7 +11,7 @@ Everything is merged into `main` (fast-forward, 2026-11-16). Standing rule
 from the owner: when a branch holds only the agent's own edits and all tests
 pass, merge it into `main` without asking (never push).
 
-## What the app does now (version 0.6.1-web, wire protocol 5)
+## What the app does now (version 0.7.0-family, wire protocol 6)
 - **Browser players (W1, D-041):** the host lobby has a "Players without the
   app" card with a QR code. Phones without the app (iPhones too) scan it and
   play in the browser: join, ready, Liar's Dice. Same messages as the app, over
@@ -35,8 +35,10 @@ pass, merge it into `main` without asking (never push).
   players on this phone. A row of names at the top switches whose screen is
   shown; you act as that player. "Disconnect" drops the shown player so pause,
   rejoin and "Carry on without" can be tried. No radio, no permissions.
-- Three games: Crazy Eights (2–5), Liar's Dice (2–8), CLEAN Defuse (2–8, with
-  Difficulty and a per-phone colour-labels switch). See PRODUCT.
+- Four games: Crazy Eights (2–5), Liar's Dice (2–8), CLEAN Defuse (2–8, with
+  Difficulty and a per-phone colour-labels switch), Impostor (3–12, browser
+  only: the host plays it on the same page inside the app). Lobbies take up to
+  12. See PRODUCT.
 - A game screen: a one-line bar (name, **? Rules**, **⋮** with End game /
   Leave / Colour labels); pinned under it the thing everyone looks at (draw
   pile and card to beat; the bid; Defuse's clock, mistakes, lamp, serial
@@ -221,10 +223,14 @@ phones).
 F1a done: Crazy Eights in the browser. Seen on the emulator, browser pane as
 the guest: cards, playable cards raised, eight with the suit picker, the
 called suit shown, turns both ways. Not seen: drawing from the browser.
-Next: F1b — the host plays new games through the page in the app (WebView),
-a per-game player limit up to 12, and Impostor. Order changed slightly from
-the proposal: the WebView comes with Impostor, the first game that needs it,
-not with Crazy Eights, which keeps its app screen.
+F1b done: Impostor (3–12), page-only. The host plays it through the same page
+inside the app (WebView, from this phone's own server at 127.0.0.1; the host's
+private key gets the host's seat). Lobbies take up to 12; wire protocol 6, so
+every app phone needs this build. Seen on the emulator: host in the app plus
+two browser guests, a full round (ready, secret vote, the caught impostor's
+guess, results), then Play again with a fresh, covered word. 300 words in 15
+categories in `game/ImpostorWords.kt`: **the owner should skim them**.
+Next: F1c Vote, then F1d Telephone.
 
 ## Next action (W1)
 Owner: install the new build, pause the VPN and retry docs/TEST-W1.md

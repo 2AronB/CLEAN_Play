@@ -70,10 +70,24 @@ class Mood(val light: ColorScheme, val dark: ColorScheme) {
             ),
         )
 
+        val Impostor = Mood(
+            light = tones(
+                false, primary = 0xFF7B3F8C, onPrimary = 0xFFFFFFFF, container = 0xFFF6D9FF, onContainer = 0xFF30063E,
+                accent = 0xFF8A5300, onAccent = 0xFFFFFFFF, accentContainer = 0xFFFFDDB5, onAccentContainer = 0xFF2C1700,
+                page = 0xFFFAF5FB, raised = 0xFFF0E6F2, high = 0xFFE4D6E7, ink = 0xFF1F1621, soft = 0xFF5A4A5E, line = 0xFF8B7A8F,
+            ),
+            dark = tones(
+                true, primary = 0xFFE3B5F0, onPrimary = 0xFF48155A, container = 0xFF5E2A6E, onContainer = 0xFFF6D9FF,
+                accent = 0xFFFFB95C, onAccent = 0xFF4A2800, accentContainer = 0xFF693C00, onAccentContainer = 0xFFFFDDB5,
+                page = 0xFF161117, raised = 0xFF221B24, high = 0xFF2E2530, ink = 0xFFEEE3EF, soft = 0xFFCDBDD0, line = 0xFF978A9A,
+            ),
+        )
+
         fun of(gameId: String?): Mood = when (gameId) {
             CrazyEights.id -> Eights
             LiarsDice.id -> Dice
             dev.clean.play.game.Defuse.id -> Defuse
+            dev.clean.play.game.Impostor.id -> Impostor
             else -> Shell
         }
     }

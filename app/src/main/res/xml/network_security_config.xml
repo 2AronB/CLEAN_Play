@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- D-043: the host plays page-only games through its own page, served by this phone's
+     web server and shown in a WebView at http://127.0.0.1. Plain http is allowed for this
+     phone's own address only; everything else keeps Android's default (https only). -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+    </domain-config>
+</network-security-config>

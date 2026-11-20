@@ -61,15 +61,15 @@ class LobbyTest {
         assertFalse(cy.players.single { it.name == "Ben" }.ready)
     }
 
-    @Test fun `eight players fit and the ninth is turned away`() {
-        val sessions = (2..8).map { join("P$it").first }
-        assertEquals(8, host.players.size)
+    @Test fun `twelve players fit and the thirteenth is turned away`() {
+        val sessions = (2..MAX_PLAYERS).map { join("P$it").first }
+        assertEquals(MAX_PLAYERS, host.players.size)
         assertTrue(sessions.all { it.status == Status.IN_LOBBY && it.players == host.players })
         val (ninth, transport) = join("Late")
         assertEquals(Status.REJECTED, ninth.status)
         assertEquals(RejectReason.FULL, ninth.rejectReason)
         assertNull("rejected phone hangs up", transport.peerId)
-        assertEquals(8, host.players.size)
+        assertEquals(MAX_PLAYERS, host.players.size)
     }
 
     @Test fun `test message reaches all eight phones`() {
@@ -108,7 +108,7 @@ class LobbyTest {
     }
 
     @Test fun `a full lobby still lets a dropped player back in`() {
-        val joined = (2..8).map { join("P$it") }
+        val joined = (2..MAX_PLAYERS).map { join("P$it") }
         joined[0].second.dropConnection()
         assertEquals(Status.REJECTED, join("Late").first.status)
         joined[0].first.searchAgain()

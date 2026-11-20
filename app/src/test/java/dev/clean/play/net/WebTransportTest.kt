@@ -3,6 +3,9 @@ package dev.clean.play.net
 import dev.clean.play.game.CrazyEights
 import dev.clean.play.game.DiceView
 import dev.clean.play.game.LiarsDice
+import org.junit.Assert.assertFalse
+import dev.clean.play.game.ImpostorView
+import dev.clean.play.game.Impostor
 import dev.clean.play.session.Codec
 import dev.clean.play.session.HostSession
 import dev.clean.play.session.Message
@@ -36,7 +39,7 @@ class WebTransportTest {
     private fun <T> onMain(block: () -> T): T = main.submit(Callable { block() }).get()
 
     private fun startHost(port: Int = 0, code: String? = null): Int {
-        web = WebHostTransport(page, post = { main.execute(it) }, games = setOf(LiarsDice.id), preferredPort = port)
+        web = WebHostTransport(page, post = { main.execute(it) }, games = setOf(LiarsDice.id, Impostor.id), preferredPort = port)
         onMain {
             host = HostSession(CombinedHostTransport(listOf(web)), "Ana", Random(7), code = code)
             host.start()
@@ -197,6 +200,44 @@ class WebTransportTest {
         startHost(code = "12a4")
         val code = onMain { host.joinCode }
         assertTrue(code, code != "12a4" && code.length == 4 && code.all { it.isDigit() })
+    }
+
+    @Test
+    fun theHostsOwnPagePlaysTheHostSeatInAPageOnlyGame() {
+        val port = startHost()
+        val code = onMain { host.joinCode }
+        val key = onMain { host.hostKey }
+        val page = TestBrowser(port)
+        page.send(Message.Hello(PROTOCOL_VERSION, key, "anything", "0000"))
+        assertEquals("the host's key gets the host's seat, without the code", Message.Welcome(HostSession.HOST_ID), page.next())
+        val guests = List(2) { i ->
+            TestBrowser(port).also {
+                it.send(Message.Hello(PROTOCOL_VERSION, "guest-key-$i", "Guest $i", code))
+                it.nextOf<Message.Welcome>()
+                it.send(Message.SetReady(true))
+            }
+        }
+        eventually { onMain { host.players.size == 3 && host.players.drop(1).all { it.ready } } }
+        onMain { host.selectGame(Impostor.id) }
+        assertTrue(onMain { host.startProblem }.toString(), onMain { host.startGame() })
+        val view = ImpostorView.decode(page.nextOf<Message.Game>().view)!!
+        assertEquals(3, view.order.size)
+        page.send(Message.Move("R:1"))
+        eventually { HostSession.HOST_ID in ImpostorView.decode(onMain { host.gameView }!!)!!.ready }
+        guests.forEach { it.close() }
+    }
+
+    @Test
+    fun aPageOnlyGameCannotBeDealtToAPhoneThatJoinedWithTheApp() {
+        // Any transport other than the web page says no to page-only games.
+        val app = object : HostTransport {
+            override fun start(hostName: String, listener: HostListener) {}
+            override fun send(peerId: String, bytes: ByteArray) {}
+            override fun disconnect(peerId: String) {}
+            override fun stop() {}
+        }
+        assertFalse(app.supports("nearby-1", Impostor.id))
+        assertTrue(app.supports("nearby-1", LiarsDice.id))
     }
 
     // ---- helpers ----

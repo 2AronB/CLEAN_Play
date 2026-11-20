@@ -411,7 +411,7 @@ private fun Lobby(ui: Ui.Lobby, vm: PlayViewModel, onLeave: () -> Unit) {
         }
         ui.browser?.let { BrowserJoinCard(it, vm) }
 
-        Heading("Players · ${ui.players.size} of $MAX_PLAYERS")
+        Heading("Players · ${ui.players.size} of ${Games.byId(ui.gameId)?.players?.last ?: MAX_PLAYERS}")
         Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface) {
             Column {
                 ui.players.forEachIndexed { index, player ->
@@ -465,7 +465,9 @@ private fun Playing(ui: Ui.Playing, vm: PlayViewModel, onLeave: () -> Unit) {
     val eights = if (ui.gameId == CrazyEights.id) EightsView.decode(ui.view) else null
     val dice = if (ui.gameId == LiarsDice.id) DiceView.decode(ui.view) else null
     val defuse = if (ui.gameId == Defuse.id) DefuseView.decode(ui.view) else null
-    val over = eights?.over ?: dice?.let { it.winner != null } ?: defuse?.over
+    // Page-only games (D-043) are drawn by the page; the app only frames them.
+    val page = Games.byId(ui.gameId)?.webOnly == true
+    val over = if (page) ui.over else eights?.over ?: dice?.let { it.winner != null } ?: defuse?.over
     var rules by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
 
@@ -502,7 +504,7 @@ private fun Playing(ui: Ui.Playing, vm: PlayViewModel, onLeave: () -> Unit) {
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (waiting.isNotEmpty()) {
+            if (waiting.isNotEmpty() && !page) {
                 Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Game paused", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -520,7 +522,16 @@ private fun Playing(ui: Ui.Playing, vm: PlayViewModel, onLeave: () -> Unit) {
             defuse?.let { DefuseStatus(it, ui, canAct, vm.colourblind) }
         }
 
-        Column(
+        if (page) {
+            // The page shows its own pause line; the host's "carry on without" buttons stay here.
+            if (ui.isHost && waiting.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    waiting.forEach { player -> OutlinedButton(onClick = { vm.remove(player.id) }) { Text("Carry on without ${player.name}") } }
+                }
+            }
+            if (ui.pageUrl != null) HostPage(ui.pageUrl, Modifier.weight(1f).fillMaxWidth())
+            else Box(Modifier.weight(1f)) { ErrorText("This phone can't show ${Games.byId(ui.gameId)?.title} right now. End the game from the menu.") }
+        } else Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
             // A hand of cards sits at the bottom, near the thumbs; other games read from the top.
             verticalArrangement = Arrangement.spacedBy(12.dp, if (eights != null) Alignment.Bottom else Alignment.Top),

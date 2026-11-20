@@ -35,7 +35,8 @@ Play on screen, so a failure points at the network; A10 tries the background.
 | A8 | iPhone: close Safari completely (swipe it away), scan the code again. | *(seen: a page reload)* Straight back into the same seat with the same dice. |
 | A9 | Play to the end. Android: **Play again**. | iPhone shows the winner, then the new game. |
 | A11 | Android: **Close game**, then **Host a game** again. | *(seen)* Same join code and address; the browser player is back in the new lobby by itself within a few seconds. |
-| A12 | Android: pick **Crazy Eights**, start with the iPhone in. | *(seen)* The iPhone shows its own hand; playable cards stand up; an eight asks for a suit; drawing works. |
+| A12 | Android: pick **Crazy Eights**, start with the iPhone in. | *(seen)* The iPhone shows its own hand; playable cards stand up; an eight asks for a suit. Drawing from the iPhone: not yet seen. |
+| A13 | With at least two guests in browsers, pick **Impostor**, start. Play a round out loud. | *(seen)* Your own phone shows the game inside the app; each phone covers its word until tapped; one phone says "the impostor"; voting opens when all tap Ready; results show the word and votes. |
 | A10 | Android: lock the screen for a minute, then open another app for a minute, while the iPhone keeps playing or waits. | The iPhone stays connected throughout. Is there a "Hosting a CLEAN Play game" notification, or only an entry in Android's active-apps list? |
 
 ## B. No shared Wi-Fi (the Android phone makes a network)

@@ -14,6 +14,7 @@ import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import dev.clean.play.game.Games
 import dev.clean.play.game.CrazyEights
+import dev.clean.play.game.Impostor
 import dev.clean.play.game.LiarsDice
 import dev.clean.play.net.CombinedHostTransport
 import dev.clean.play.net.FoundHost
@@ -76,6 +77,10 @@ sealed interface Ui {
         val viewAt: Long,
         /** Host only: why "Play again" is not possible; null when it is. */
         val startProblem: String?,
+        /** Host only: the game has finished (used for games the app does not read itself). */
+        val over: Boolean = false,
+        /** Host only, page-only games (D-043): the page inside the app that plays the host's seat. */
+        val pageUrl: String? = null,
     ) : Ui {
         fun nameOf(id: String): String = if (id == myId) "You" else players.firstOrNull { it.id == id }?.name ?: "Someone"
         val waitingFor: List<Player> get() = players.filter { !it.connected }
@@ -175,6 +180,8 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         val transport = CombinedHostTransport(listOf(NearbyHostTransport(getApplication(), gentle = hotspot?.state is LocalHotspot.State.On), browser))
         host = HostSession(transport, cleanName(name), SecureRandom().asKotlinRandom(), code = keptCode).also {
             it.onChange = ::refresh
+            // A page-only game needs this phone's page running, for the host's own seat.
+            it.hostCanShow = { id -> Games.byId(id)?.webOnly != true || browser.status is WebHostTransport.Status.Running }
             it.start()
         }
         // Last-used settings: the game and difficulty picked last time.
@@ -326,7 +333,7 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
         ui = when {
-            h != null && hostView != null -> Ui.Playing(true, HostSession.HOST_ID, h.players, h.gameId, hostView, viewAt, h.startProblem)
+            h != null && hostView != null -> Ui.Playing(true, HostSession.HOST_ID, h.players, h.gameId, hostView, viewAt, h.startProblem, h.gameOver, hostPage(h))
             h != null -> Ui.Lobby(true, h.joinCode, HostSession.HOST_ID, h.players, h.pings, h.error, h.gameId, h.option, h.startProblem, browser(h.joinCode))
             c != null && c.status == ClientSession.Status.IN_LOBBY && clientGame != null && clientView != null ->
                 Ui.Playing(false, c.myId.orEmpty(), c.players, clientGame, clientView, viewAt, null)
@@ -335,6 +342,13 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
             c != null -> Ui.Finding(c.status, c.hosts, c.rejectReason, c.error)
             else -> Ui.Home
         }
+    }
+
+    /** The page on this phone's own server, with the host's private key (never shown or sent anywhere). */
+    private fun hostPage(h: HostSession): String? {
+        if (Games.byId(h.gameId)?.webOnly != true) return null
+        val port = (web?.status as? WebHostTransport.Status.Running)?.port ?: return null
+        return "http://127.0.0.1:$port/#host=${h.hostKey}"
     }
 
     private fun browser(code: String): Ui.Browser? {
@@ -379,6 +393,6 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         const val TICK_MS = 250L
         const val ADDRESS_CHECK_TICKS = 12
         /** The games the browser page can draw so far (W1 prototype: Liar's Dice only). */
-        val WEB_GAMES = setOf(LiarsDice.id, CrazyEights.id)
+        val WEB_GAMES = setOf(LiarsDice.id, CrazyEights.id, Impostor.id)
     }
 }

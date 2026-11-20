@@ -95,6 +95,9 @@ and all tests pass, merge it into main without asking.
   per-player view, moves as short text), one screen in `ui/GameScreens.kt` (status, body, buttons, rules text), a
   palette in `ui/Theme.kt`, and one line in `Games.all`. Lobby and network code must not need to change.
   A game may offer one lobby setting and may have a clock (D-036).
+  New games are page-only (D-043): `webOnly = true`, no Compose screen; their screen
+  is a section of `app/src/main/assets/web/index.html`, and the host plays them
+  through that page inside the app (`ui/HostPage.kt`). Lobbies take up to 12.
 - Randomness (missions, roles) must be seedable so games can be reproduced in tests.
 - A player dropping or rejoining must not corrupt or silently end a game:
   a dropped player pauses it and can rejoin; the host leaving ends it (D-022).

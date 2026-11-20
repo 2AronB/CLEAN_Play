@@ -26,7 +26,16 @@ class HostSession(
      */
     private class Seat(val id: String, val token: String?, val name: String, var ready: Boolean, var peerId: String?, val isHost: Boolean)
 
-    private val seats = mutableListOf(Seat(HOST_ID, token = null, cleanName(hostName), ready = false, peerId = null, isHost = true))
+    /**
+     * The host's own private key. The page inside the host's app (D-043) introduces itself
+     * with it to play the host's seat; it never leaves this phone.
+     */
+    val hostKey: String = (1..32).joinToString("") { "0123456789abcdef"[random.nextInt(16)].toString() }
+
+    private val seats = mutableListOf(Seat(HOST_ID, token = hostKey, cleanName(hostName), ready = false, peerId = null, isHost = true))
+
+    /** Whether the host's own phone can show a game (a page-only game needs the page running). */
+    var hostCanShow: (String) -> Boolean = { true }
     private var nextSeat = 1
     private var wrongCodes = 0
 
@@ -99,7 +108,10 @@ class HostSession(
                 game != null && !gameOver -> "A game is already running."
                 seats.size < type.players.first -> "${type.title} needs at least ${type.players.first} players."
                 seats.size > type.players.last -> "${type.title} is for up to ${type.players.last} players."
+                !hostCanShow(type.id) -> "This phone can't show ${type.title} right now."
                 away.isNotEmpty() -> "Waiting for ${away.joinToString { it.name }} to rejoin."
+                browserOnly.isNotEmpty() && type.webOnly ->
+                    "${type.title} is played in the browser. ${browserOnly.joinToString { it.name }} joined with the app: ask them to scan the code instead."
                 browserOnly.isNotEmpty() -> "${browserOnly.joinToString { it.name }} ${if (browserOnly.size == 1) "plays" else "play"} in a browser, which can't show ${type.title} yet."
                 game == null && seats.any { !it.isHost && !it.ready } -> "Waiting for everyone to be ready."
                 else -> null
@@ -203,8 +215,9 @@ class HostSession(
         var seat = seats.firstOrNull { it.token == hello.token }
         if (seat != null) {
             // Same player coming back after a drop (or on a fresh connection): same seat.
+            // For the host's key, it is the page inside the host's own app.
             seat.peerId = peerId
-            seat.ready = false
+            if (!seat.isHost) seat.ready = false
         } else {
             // Nobody new can sit down in the middle of a game.
             if (game != null) return send(peerId, Message.Rejected(RejectReason.IN_GAME))

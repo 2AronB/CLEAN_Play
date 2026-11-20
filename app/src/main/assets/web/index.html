@@ -9,7 +9,8 @@
   CLEAN Play in a web browser (D-041). Served by the host's phone on the local network;
   it loads nothing from anywhere else. It speaks the same messages as the app
   (session/Protocol.kt) over a WebSocket, and only ever receives this player's own view.
-  Crazy Eights and Liar's Dice, for now.
+  Crazy Eights, Liar's Dice and Impostor. The host's own app shows this same page for
+  games that have no app screen (D-043), with "#host=<key>" in the address.
 -->
 <style>
   :root {
@@ -25,7 +26,15 @@
     --page: #F3F7F2; --raised: #E4EDE4; --high: #D5E2D6; --ink: #17201A; --soft: #4A5A4E; --line: #7A8B7E;
     --primary: #1E6B43; --on-primary: #FFFFFF; --container: #BDE8CC; --on-container: #06381F;
   }
+  body.impostor {
+    --page: #FAF5FB; --raised: #F0E6F2; --high: #E4D6E7; --ink: #1F1621; --soft: #5A4A5E; --line: #8B7A8F;
+    --primary: #7B3F8C; --on-primary: #FFFFFF; --container: #F6D9FF; --on-container: #30063E;
+  }
   @media (prefers-color-scheme: dark) {
+    body.impostor {
+      --page: #161117; --raised: #221B24; --high: #2E2530; --ink: #EEE3EF; --soft: #CDBDD0; --line: #978A9A;
+      --primary: #E3B5F0; --on-primary: #48155A; --container: #5E2A6E; --on-container: #F6D9FF;
+    }
     body.eights {
       --page: #0E1712; --raised: #18241C; --high: #223127; --ink: #E1EBE3; --soft: #B5C7B9; --line: #81948A;
       --primary: #8ED7A9; --on-primary: #00391E; --container: #1D5236; --on-container: #BDE8CC;
@@ -124,6 +133,23 @@
   .suit b { font-size: 34px; font-weight: 400; line-height: 1.1; }
   .suit.red b { color: #C62828; }
   .suit small { font-weight: 400; opacity: 0.7; }
+  .secret { background: var(--container); color: var(--on-container); border-radius: 24px; padding: 22px 16px; text-align: center;
+    display: flex; flex-direction: column; gap: 6px; align-items: center; min-height: 0; font-weight: 400; width: 100%; }
+  .secret .big { font-size: 34px; font-weight: 800; line-height: 1.15; }
+  .secret.hidden .big { letter-spacing: 0.1em; }
+  .order { counter-reset: n; display: flex; flex-direction: column; gap: 0; background: var(--raised); border-radius: 20px; padding: 4px 0; }
+  .order div { padding: 8px 14px; display: flex; gap: 10px; }
+  .order div::before { counter-increment: n; content: counter(n); color: var(--soft); width: 1.4em; text-align: right; }
+  .order div.first { font-weight: 700; color: var(--primary); }
+  .choices { display: flex; flex-direction: column; gap: 8px; }
+  .choice { background: var(--raised); color: var(--ink); text-align: left; border: 2px solid transparent; }
+  .choice.on { border-color: var(--primary); background: var(--container); color: var(--on-container); }
+  .tally { display: flex; flex-direction: column; background: var(--raised); border-radius: 20px; }
+  .tally div { display: flex; padding: 10px 14px; gap: 8px; }
+  .tally div + div { border-top: 1px solid var(--high); }
+  .tally .grow { flex: 1; }
+  .tally .imp { color: var(--primary); font-weight: 700; }
+  body.embedded #app { padding-top: 4px; }
   dialog { border: 0; border-radius: 24px; padding: 20px; background: var(--raised); color: var(--ink); max-width: 480px; }
   dialog::backdrop { background: rgba(0,0,0,0.4); }
   dialog ul { padding-left: 20px; margin: 8px 0 16px; }
@@ -137,10 +163,10 @@
 "use strict";
 // ---- What the app's own Protocol.kt says, in JavaScript ----
 const SEP = "\u001F";
-const PROTOCOL_VERSION = 5;
+const PROTOCOL_VERSION = 6;
 const MAX_NAME = 20;
-const GAME_TITLES = { eights: "Crazy Eights", dice: "Liar's Dice", defuse: "CLEAN Defuse" };
-const PLAYABLE = new Set(["dice", "eights"]); // games this page can draw
+const GAME_TITLES = { eights: "Crazy Eights", dice: "Liar's Dice", defuse: "CLEAN Defuse", impostor: "Impostor" };
+const PLAYABLE = new Set(["dice", "eights", "impostor"]); // games this page can draw
 const REJECTED = {
   FULL: "This game is full.",
   VERSION: "This game is on a different version of CLEAN Play.",
@@ -155,6 +181,13 @@ const RULES = {
     "Each bid must go higher: more dice, or the same number of a higher face.",
     "Don't believe the last bid? Call liar. Every die is shown, and whoever was wrong loses one.",
     "Last player holding dice wins. Nothing is wild.",
+  ],
+  impostor: [
+    "Everyone's phone shows the same secret word, except the impostor's: they only see the category.",
+    "Go round in the order shown. Each person says one word about the secret, out loud. Go round twice.",
+    "Too obvious and the impostor catches on. Too vague and you look like the impostor.",
+    "When everyone taps Ready to vote, vote for who you think it is. Votes are secret until all are in.",
+    "Most votes on the impostor? They get one guess at the word to steal the win. Anyone else, or a tie, and the impostor wins.",
   ],
   eights: [
     "Play a card that matches the top card's suit or number.",
@@ -174,6 +207,7 @@ function recall(key) { try { return localStorage.getItem(key); } catch (e) { ret
 
 /** This browser's private rejoin key: lets it get its seat back after a drop. */
 function token() {
+  if (HOST_KEY) return HOST_KEY;
   let t = recall("clean-play-key");
   if (!t || !/^[0-9a-f]{32}$/.test(t)) {
     const bytes = new Uint8Array(16);
@@ -183,6 +217,11 @@ function token() {
   }
   return t;
 }
+
+// The host's own app shows this page for page-only games (D-043): "#host=<key>" is the
+// host's private key, which gets the host's seat. Nothing is typed and nothing stored.
+const HOST_KEY = (location.hash.match(/host=([0-9a-f]{32})/) || [])[1] || null;
+if (HOST_KEY) document.documentElement.classList.add("embedded");
 
 // ---- State ----
 const s = {
@@ -199,6 +238,7 @@ const s = {
   revealOpen: false,
   pick: null,           // { count, face } being chosen
   choosing: null,       // Crazy Eights: the eight waiting for a suit
+  showWord: false,      // Impostor: the secret is covered until tapped
 };
 let ws = null;
 let retry = null;
@@ -228,6 +268,7 @@ function connect() {
 }
 
 function backToJoin(message) {
+  if (HOST_KEY) { s.lost = true; render(); retry = setTimeout(connect, 1000); return; } // the host's own page never gives up
   clearTimeout(retry); clearTimeout(welcomeTimer);
   if (ws) { ws.onclose = null; ws.close(); ws = null; }
   try { sessionStorage.removeItem("clean-play-joined"); } catch (e) { /* fine */ }
@@ -258,10 +299,11 @@ function receive(f) {
       break;
     }
     case "G":
+      if (s.game !== f[1] || (s.view && s.view[0] === "D" && f[2][0] !== "D")) s.showWord = false; // a new game: cover the word again
       s.game = f[1]; s.view = f[2]; s.screen = "game"; s.lost = false;
       break;
     case "E":
-      s.game = null; s.view = null; s.screen = "lobby"; s.revealOpen = false;
+      s.game = null; s.view = null; s.screen = "lobby"; s.revealOpen = false; s.showWord = false;
       break;
     default:
       return; // test messages (Q) and anything new: ignore
@@ -308,7 +350,7 @@ function die(face, size, opts = {}) {
 }
 
 function nameOf(id) { return id === s.myId ? "You" : (s.players.find(p => p.id === id) || {}).name || "Someone"; }
-function setGameLook(game) { document.body.className = PLAYABLE.has(game) ? game : ""; }
+function setGameLook(game) { document.body.className = (PLAYABLE.has(game) ? game : "") + (HOST_KEY ? " embedded" : ""); }
 
 function render() {
   const app = document.getElementById("app");
@@ -344,6 +386,16 @@ function connectingScreen() {
 
 /** The host notices the closed connection and keeps the seat, as when an app player leaves. */
 function leave() { backToJoin(null); }
+
+/** The bar at the top of a game. Inside the host's app, the app's own bar is shown instead. */
+function gameBar(game) {
+  if (HOST_KEY) return null;
+  return h("div", { class: "bar" }, h("h2", null, GAME_TITLES[game]),
+    h("button", { class: "text", onclick: () => showRules(game) }, "? Rules"), h("button", { class: "text", onclick: leave }, "Leave"));
+}
+function afterGameLine() {
+  return HOST_KEY ? null : h("p", { class: "soft center" }, "The host can start another game from their phone.");
+}
 
 function lostBanner() {
   return s.lost && h("div", { class: "banner" }, "Can't reach the host. Ask them to open CLEAN Play on their phone. Reconnecting…");
@@ -413,6 +465,7 @@ function bidPieces(count, face, big) {
 
 function gameScreen() {
   if (s.game === "eights") return eightsScreen();
+  if (s.game === "impostor") return impostorScreen();
   if (s.game !== "dice") {
     setGameLook(null);
     return [h("main", null,
@@ -456,7 +509,7 @@ function gameScreen() {
       v.mine.length ? h("div", { class: "dice" }, v.mine.slice().sort().map(d => die(d, 56)))
         : h("p", null, "You're out of dice. Enjoy the lying from a safe distance.")));
   } else {
-    body.push(h("p", { class: "soft center" }, "The host can start another game from their phone."));
+    body.push(afterGameLine());
   }
 
   const footer = [];
@@ -486,8 +539,7 @@ function gameScreen() {
 
   return [
     h("main", null,
-      h("div", { class: "bar" }, h("h2", null, "Liar's Dice"),
-        h("button", { class: "text", onclick: () => showRules("dice") }, "? Rules"), h("button", { class: "text", onclick: leave }, "Leave")),
+      gameBar("dice"),
       lostBanner(),
       away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
       h("div", { class: "seats" }, v.players.map(p => h("span", {
@@ -607,8 +659,7 @@ function eightsScreen() {
 
   return [
     h("main", null,
-      h("div", { class: "bar" }, h("h2", null, "Crazy Eights"),
-        h("button", { class: "text", onclick: () => showRules("eights") }, "? Rules"), h("button", { class: "text", onclick: leave }, "Leave")),
+      gameBar("eights"),
       lostBanner(),
       away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
       h("div", { class: "seats" }, v.players.map(p => h("span", {
@@ -617,8 +668,99 @@ function eightsScreen() {
       h("div", { class: "status" }, table,
         h("p", { class: "headline" + (mine ? " mine" : "") }, line),
         lastLine && h("p", { class: "soft" }, lastLine)),
-      over ? h("p", { class: "soft center" }, "The host can start another game from their phone.")
+      over ? afterGameLine()
         : v.hand.length ? handEl : h("p", { class: "soft center" }, "No cards left.")),
+    footer.length ? h("footer", null, footer) : null,
+  ].filter(Boolean);
+}
+
+// ---- Impostor (game/Impostor.kt ImpostorView) ----
+function decodeImpostor(text) {
+  const f = text.split(";");
+  if (f.length !== 13 || !"CVGD".includes(f[0])) return null;
+  const list = t => (t ? t.split(",") : []);
+  return {
+    phase: f[0], order: list(f[1]), category: f[2], word: f[3], youAreImpostor: f[4] === "1",
+    ready: list(f[5]), voted: list(f[6]), myVote: f[7],
+    votes: list(f[8]).map(p => { const [voter, target] = p.split("="); return { voter, target }; }),
+    impostor: f[9], choices: list(f[10]), guess: f[11], winner: f[12],
+  };
+}
+
+function impostorScreen() {
+  setGameLook("impostor");
+  const v = decodeImpostor(s.view || "");
+  if (!v) return [h("main", null, h("p", null, "Something went wrong reading the game."))];
+  const away = s.players.filter(p => !p.connected);
+  const paused = away.length > 0 || s.lost;
+  const body = [], footer = [];
+
+  const secret = () => {
+    const shown = s.showWord;
+    const toggle = () => { s.showWord = !s.showWord; render(); };
+    if (v.youAreImpostor) {
+      return h("button", { class: "secret" + (shown ? "" : " hidden"), onclick: toggle },
+        shown ? [h("span", null, "You are"), h("span", { class: "big" }, "the impostor"), h("span", null, `Category: ${v.category}`),
+          h("span", { class: "soft" }, "Blend in: listen, then say something that fits. Tap to hide.")]
+          : [h("span", { class: "big" }, "• • •"), h("span", null, "Tap to see your word. Keep your screen to yourself.")]);
+    }
+    return h("button", { class: "secret" + (shown ? "" : " hidden"), onclick: toggle },
+      shown ? [h("span", null, `${v.category} · the secret word is`), h("span", { class: "big" }, v.word), h("span", { class: "soft" }, "Tap to hide.")]
+        : [h("span", { class: "big" }, "• • •"), h("span", null, "Tap to see your word. Keep your screen to yourself.")]);
+  };
+
+  if (v.phase === "C") {
+    const imReady = v.ready.includes(s.myId);
+    body.push(secret());
+    body.push(h("h2", null, "Say one word each, in this order. Go round twice."));
+    body.push(h("div", { class: "order" }, v.order.map((id, i) => h("div", { class: i === 0 ? "first" : "" }, nameOf(id)))));
+    footer.push(h("p", { class: "soft center" }, `${v.ready.length} of ${v.order.length} ready to vote`));
+    footer.push(h("button", { class: imReady ? "tonal" : "", disabled: paused, onclick: () => send("M", imReady ? "R:0" : "R:1") },
+      imReady ? "✓ Ready to vote (tap to undo)" : "Ready to vote"));
+  } else if (v.phase === "V") {
+    body.push(h("p", { class: "headline" }, "Who is the impostor?"));
+    body.push(h("p", { class: "soft center" }, v.myVote ? "You can change your vote until everyone has voted." : "Tap a name. Nobody sees votes until all are in."));
+    body.push(h("div", { class: "choices" }, v.order.filter(id => id !== s.myId).map(id =>
+      h("button", { class: "choice" + (v.myVote === id ? " on" : ""), disabled: paused, onclick: () => send("M", `V:${id}`) },
+        (v.myVote === id ? "✓ " : "") + nameOf(id)))));
+    body.push(secret());
+    footer.push(h("p", { class: "soft center" }, `${v.voted.length} of ${v.order.length} voted`));
+  } else {
+    const tally = {};
+    v.votes.forEach(x => { tally[x.target] = (tally[x.target] || 0) + 1; });
+    const caught = v.phase === "G" || v.guess !== "";
+    if (v.phase === "G") {
+      if (v.youAreImpostor) {
+        body.push(h("p", { class: "headline mine" }, "You've been caught!"));
+        body.push(h("p", { class: "center" }, `Guess the secret word to steal the win. Category: ${v.category}`));
+        body.push(h("div", { class: "choices" }, v.choices.map((w, i) =>
+          h("button", { class: "choice", disabled: paused, onclick: () => send("M", `G:${i}`) }, w))));
+      } else {
+        body.push(h("p", { class: "headline" }, `Caught: ${nameOf(v.impostor)}!`));
+        body.push(h("p", { class: "center" }, `${v.impostor === s.myId ? "You get" : nameOf(v.impostor) + " gets"} one guess at the word to steal the win…`));
+        body.push(h("div", { class: "secret" }, h("span", null, "The word"), h("span", { class: "big" }, v.word)));
+      }
+    } else {
+      const impostorWon = v.winner === "I";
+      const mine = (v.impostor === s.myId) === impostorWon;
+      body.push(h("p", { class: "headline" + (mine ? " mine" : "") },
+        impostorWon ? (v.impostor === s.myId ? "You win!" : `${nameOf(v.impostor)} wins!`) : (v.impostor === s.myId ? "They got you!" : "You found the impostor!")));
+      body.push(h("p", { class: "center" }, !caught ? `${v.impostor === s.myId ? "You were" : nameOf(v.impostor) + " was"} the impostor, and got away with it.`
+        : impostorWon ? `Caught, but guessed the word.` : `Caught, and guessed “${v.guess}”.`));
+      body.push(h("div", { class: "secret" }, h("span", null, `${v.category} · the word was`), h("span", { class: "big" }, v.word)));
+      body.push(afterGameLine());
+    }
+    body.push(h("h2", null, "Votes"));
+    body.push(h("div", { class: "tally" }, v.order.slice().sort((a, b) => (tally[b] || 0) - (tally[a] || 0)).map(id =>
+      h("div", null, h("span", { class: "grow" + (id === v.impostor ? " imp" : "") }, nameOf(id) + (id === v.impostor ? " · impostor" : "")),
+        h("span", { class: "soft" }, v.votes.filter(x => x.target === id).map(x => nameOf(x.voter)).join(", ") || "–"),
+        h("strong", null, String(tally[id] || 0))))));
+  }
+
+  return [
+    h("main", null, gameBar("impostor"), lostBanner(),
+      away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
+      body),
     footer.length ? h("footer", null, footer) : null,
   ].filter(Boolean);
 }
@@ -630,6 +772,7 @@ document.addEventListener("visibilitychange", () => {
 
 // A new game's code scanned into this same tab changes only the "#code" part: no reload.
 window.addEventListener("hashchange", () => {
+  if (HOST_KEY) return;
   const code = (location.hash.match(/\d{4}/) || [""])[0];
   if (!code || code === s.code) return;
   s.code = code;
@@ -641,6 +784,7 @@ window.addEventListener("hashchange", () => {
 // back in: the private key gets the same seat back without the code.
 let rejoining = false;
 try { rejoining = sessionStorage.getItem("clean-play-joined") === "1" && !!s.name.trim(); } catch (e) { /* fine */ }
+if (HOST_KEY) { s.name = "Host"; s.code = "0000"; rejoining = true; }
 if (rejoining) { s.screen = "connecting"; connect(); }
 render();
 </script>

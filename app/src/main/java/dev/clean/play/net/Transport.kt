@@ -1,5 +1,7 @@
 package dev.clean.play.net
 
+import dev.clean.play.game.Games
+
 /**
  * The boundary between game logic and radios. The real implementation is
  * NearbyTransport; tests use an in-memory fake. Game and lobby code must only
@@ -19,7 +21,7 @@ interface HostTransport {
      * Whether the player connected as [peerId] can play the game [gameId] there. Phones
      * with the app can play everything; a web browser only the games its page can draw.
      */
-    fun supports(peerId: String, gameId: String): Boolean = true
+    fun supports(peerId: String, gameId: String): Boolean = Games.byId(gameId)?.webOnly != true
 }
 
 interface HostListener {
