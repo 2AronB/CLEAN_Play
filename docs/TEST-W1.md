@@ -1,6 +1,6 @@
 # W1 checklist — players without the app (browser)
 
-Needs **one Android phone** (13 or newer) with the test build (0.6.0-web) and
+Needs **one Android phone** (13 or newer) with the test build (0.6.1-web) and
 **one iPhone** (any phone with a browser works; an iPhone is the point). About
 20 minutes. Nothing here has been run on real phones. Rows marked *(seen)* the
 agent saw on the emulator, with this computer's browser standing in for the
@@ -15,12 +15,11 @@ app, Android blocks other phones from reaching it, on every network; only the
 host phone itself can open the page. The lobby card now says "A VPN is on"
 when this applies. (Found on the owner's first try, 2026-11-20.)
 
-**Keep CLEAN Play on screen on the host phone the whole time.** Don't switch
-to Chrome, Claude or anything else while testing: about 15 seconds after the
-app leaves the screen, Android cuts it off from other phones (seen on the
-emulator). It recovers when you come back to it. To check the address on the
-host phone itself, do that *before* the other phone scans, then return to
-CLEAN Play.
+**Install this build even if you had W1 before.** Older W1 builds lost browser
+players about 15 seconds after CLEAN Play left the screen. This one keeps
+hosting in the background and shows a "Hosting a CLEAN Play game"
+notification (D-042; seen on the emulator). For rows A1–A9 still keep CLEAN
+Play on screen, so a failure points at the network; A10 tries the background.
 
 ## A. Same Wi-Fi (both phones on your home Wi-Fi)
 | # | Do this | Expect |
@@ -34,6 +33,7 @@ CLEAN Play.
 | A7 | iPhone: lock the screen for 30 seconds, then unlock. | Android shows the game paused while the iPhone is away; after unlocking, the iPhone reconnects by itself (a "Reconnecting…" line may flash) and the game carries on. |
 | A8 | iPhone: close Safari completely (swipe it away), scan the code again. | *(seen: a page reload)* Straight back into the same seat with the same dice. |
 | A9 | Play to the end. Android: **Play again**. | iPhone shows the winner, then the new game. |
+| A10 | Android: lock the screen for a minute, then open another app for a minute, while the iPhone keeps playing or waits. | The iPhone stays connected throughout. Is there a "Hosting a CLEAN Play game" notification, or only an entry in Android's active-apps list? |
 
 ## B. No shared Wi-Fi (the Android phone makes a network)
 Forget your home Wi-Fi for this part, or try it somewhere without Wi-Fi.

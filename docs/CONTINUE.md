@@ -5,13 +5,13 @@ W1 are built: networking, lobby, Crazy Eights, Liar's Dice, CLEAN Defuse, a
 one-phone **practice table** (D-038), and **browser players** (D-041). Start screen, lobby and the three game
 screens were reworked to the owner's design preferences
 (`..\DESIGN-PREFERENCES.md`, D-040). **The rest of S3 and anything later are
-not authorized.** Decisions: D-001…D-041.
+not authorized.** Decisions: D-001…D-042.
 
 Everything is merged into `main` (fast-forward, 2026-11-16). Standing rule
 from the owner: when a branch holds only the agent's own edits and all tests
 pass, merge it into `main` without asking (never push).
 
-## What the app does now (version 0.6.0-web, wire protocol 5)
+## What the app does now (version 0.6.1-web, wire protocol 5)
 - **Browser players (W1, D-041):** the host lobby has a "Players without the
   app" card with a QR code. Phones without the app (iPhones too) scan it and
   play in the browser: join, ready, Liar's Dice. Same messages as the app, over
@@ -20,7 +20,9 @@ pass, merge it into `main` without asking (never push).
   QR code to join it. The host cannot start a game the page cannot draw while a
   browser player is in. A reloaded tab rejoins its seat by itself. New
   permission: `INTERNET` (needed for any socket); nothing outside the room is
-  contacted.
+  contacted. While hosting, a foreground service (D-042) keeps the game
+  reachable with the screen locked or another app open, and shows an ongoing
+  "Hosting a CLEAN Play game" notification.
 - Colours: one calm palette for the start screen and lobby; each game has its
   own (Crazy Eights green, Liar's Dice terracotta, Defuse steel blue), in
   light and dark, following the phone's theme.
@@ -180,15 +182,16 @@ the host. Ask them to open CLEAN Play on their phone." Also seen: the owner's
 Android 16 has local-network protection active, and CLEAN Play cannot ask for
 that permission on 16 (it does not exist there). Not yet known whether that
 blocks it too; the emulator only has Android 17, where Host asks for it.
-Proposed, needs the owner (new permissions): a foreground service so the host
-keeps serving with its screen off or another app open — branch
-`claude/w1-foreground-service`, not merged.
+Then (approved, D-042, merged): a foreground service while hosting, so the
+host keeps serving with its screen off or another app open. On the emulator,
+reached from outside: still connected 40 s after leaving the screen (without
+it, dropped at 15 s), a fresh join worked, and leaving stopped the service.
 
 ## Next action (W1)
-Owner: host with CLEAN Play kept on screen (VPN paused) and retry
-docs/TEST-W1.md. If it still fails, connect the phone to adb and tell the
-agent; it can test from the computer with the app on screen, which settles
-the Android 16 local-network question. Decide on the foreground service.
+Owner: install the new build, pause the VPN and retry docs/TEST-W1.md
+(row A10 tries the screen locked). If it still fails, connect the phone to adb
+with CLEAN Play hosting on screen and tell the agent; it can test from the
+computer, which settles the Android 16 local-network question.
 
 ## Next action (before W1)
 Owner runs docs/TEST-S6.md (it now covers the reworked screens) and says what

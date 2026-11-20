@@ -23,7 +23,7 @@
          the room. The app serves its own page to those phones and contacts nothing else.
          Granted at install, no prompt. If it is blocked, Nearby play still works. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Proposed with W1, awaiting the owner's approval: keeps a hosting phone reachable
+    <!-- D-042: keeps a hosting phone reachable
          by browser players when its screen locks or another app is opened. Android
          otherwise cuts a background app off from other phones within seconds. No prompt.
          Shows an ongoing "Hosting a CLEAN Play game" notification while hosting. -->

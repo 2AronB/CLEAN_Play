@@ -43,7 +43,9 @@ Library and permissions (unchanged since S1): `play-services-nearby:19.3.0`
 `NEARBY_WIFI_DEVICES` (one runtime prompt), `ACCESS_LOCAL_NETWORK`,
 `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE` (D-025), and `ACCESS_NETWORK_STATE`
 added by the library (D-026). `INTERNET` since W1 (D-041), only to serve the
-page on the local network. No location.
+page on the local network. `FOREGROUND_SERVICE` and
+`FOREGROUND_SERVICE_CONNECTED_DEVICE` since D-042, so a hosting phone stays
+reachable in the background. No location.
 
 What Google's docs say about Nearby Connections (read 2026-11-15): fully
 offline; encrypted; messages up to about 32k delivered in order; no stated

@@ -71,7 +71,8 @@ No dependencies, SDKs, permissions, services or network functionality without
 explicit approval. Approved so far (D-023): standard Android build tooling,
 Google Play services Nearby, the Bluetooth / nearby-devices / local-network
 permissions, the two Wi-Fi state permissions Nearby requires (D-025), and
-INTERNET, used only to serve the app's own page on the local network (D-041).
+INTERNET, used only to serve the app's own page on the local network (D-041),
+and the two foreground-service permissions that keep a hosting phone reachable (D-042).
 Never contact anything outside the room; never add location. Propose anything new in docs/PLAN.md with reasons first.
 Do not rewrite large areas for preference or hide failures to get a green check.
 When parallel work is authorized, give each agent a bounded task, explicit file
