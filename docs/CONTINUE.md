@@ -187,6 +187,14 @@ host keeps serving with its screen off or another app open. On the emulator,
 reached from outside: still connected 40 s after leaving the screen (without
 it, dropped at 15 s), a fresh join worked, and leaving stopped the service.
 
+## W1 third try (2026-11-20, build 0.6.1-web)
+Owner: hosted on the phone and played from the computer's browser — works.
+So the host phone serves the page to other devices, and Android 16's
+local-network protection does not block it. The owner's second phone still
+could not connect, on shared Wi-Fi or on the host phone's own network. Cause
+not yet known; it is on the joining phone's side (its type, browser and the
+exact message are being asked for).
+
 ## Next action (W1)
 Owner: install the new build, pause the VPN and retry docs/TEST-W1.md
 (row A10 tries the screen locked). If it still fails, connect the phone to adb
