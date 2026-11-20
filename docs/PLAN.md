@@ -90,10 +90,90 @@ after them. Tuning Defuse (S7) before polishing (S3) avoids polishing screens
 that then change. Hardening (S8) matters only once someone outside the room
 might install it.
 
+Added 2026-11-20, not yet placed in this order: **W1 — players join from a
+web browser**, see the proposal below. The owner asked for it ("Let's try
+that"); the prototype waits on approving the `INTERNET` permission.
+
 Decisions the owner will be asked for along the way: whether the practice
 table should ever be visible to players; VIBRATE or no vibration; whether
 Liar's Dice stays (D-033); whether to keep Crazy Eights' no-draw-when-you-can-
 play rule (D-032).
+
+## Proposal: players join from a web browser (W1, proposed 2026-11-20 — not authorized)
+**Owner's reason (2026-11-20):** "a big hiccup to people using this will be
+finding a room with 6 androids and no iphones. Only needing one install would
+help usability a lot."
+
+**Idea.** The host's Android phone, besides Nearby, serves a small web page on
+the local network. Other players scan a QR code on the host's screen and play
+in Safari or Chrome. This works for iPhones and for Android phones without the
+app. Only the host installs anything. Nothing touches the internet.
+
+**Why it fits what is built.** The host already holds the true state, sends
+each seat only its own view, and takes moves as short text (`session/Protocol.kt`).
+A browser seat would be one more kind of connection behind `HostTransport`
+(`net/Transport.kt`), speaking the same messages over a WebSocket. Lobby, join
+code, rejoin, pause and the game rules stay as they are. The host runs Nearby and
+the web server side by side, so app players and browser players can share a table.
+
+**Two ways onto the same network**, both offered on the host's screen:
+1. *Same Wi-Fi.* QR code with the page's address (for example
+   `http://192.168.1.23:8080`). Works on most home Wi-Fi. Fails on networks
+   that stop devices seeing each other (hotels, cafés, many guest networks).
+2. *The host phone's own network.* Android's "local-only hotspot" makes a
+   private Wi-Fi network without internet. First QR code joins it (iPhone
+   cameras read Wi-Fi QR codes), second opens the page. Works anywhere, uses no
+   mobile data. Uses the already-approved `NEARBY_WIFI_DEVICES` and
+   `CHANGE_WIFI_STATE`; no location.
+
+**What it needs approved.**
+- **The `INTERNET` permission.** Android needs it for *any* network socket,
+  even one that only talks to phones in the room. Reverses R-013's "requests no
+  internet permission". The app would still contact nothing outside the room,
+  and the page would load nothing from outside (no web fonts, no scripts from
+  elsewhere). It is granted at install with no prompt; ordinary Android has no
+  switch to refuse it.
+- **Changing D-010** ("Android only, no cross-platform machinery") to allow a
+  browser player. No iPhone app, no Apple developer fee.
+- **No new library.** The web server and WebSocket would be written with
+  Java's built-in network classes (a few hundred lines). The page is plain
+  HTML and JavaScript stored inside the app.
+
+**If the internet permission is blocked anyway** (some phones and firewall
+apps can switch off an app's network access): the web server fails to start,
+the host's screen says "Browser players unavailable on this phone", and
+everything else works as today. Nearby runs inside Google Play services, so it
+does not depend on this app's permission. The prototype must show this.
+
+**Costs and limits.**
+- Each game's screen is written twice: Compose for the app, HTML for the
+  browser. Rules are not. Liar's Dice is cheapest, then Crazy Eights; Defuse
+  most work.
+- Only an Android phone with the app can host. An iPhone hosting needs an iOS
+  app.
+- Browser traffic on shared Wi-Fi is not encrypted (Nearby's is). Someone on the
+  same Wi-Fi with the right tools could read another player's hand. On the
+  host's own hotspot only people with its password are on the network.
+- Plain `http://` pages cannot keep the screen awake or vibrate on iPhone. A
+  locked iPhone drops its connection; the existing pause and rejoin handle
+  that, and the page remembers its rejoin key in the browser.
+
+**Prototype first (W1), then decide.** Smallest test that settles it:
+1. Add `INTERNET`; a web transport behind `HostTransport`; the host lobby shows
+   a QR code (drawn by our own code, no library) and the address in words.
+2. A browser page for the lobby (name, join code, ready) and Liar's Dice only.
+3. Local-only hotspot as the second option, with its Wi-Fi QR code.
+4. Tests: the web transport through the same lobby and game tests as Nearby
+   and the in-memory network; the codec unchanged.
+5. Owner checks (needs one Android and one iPhone): home Wi-Fi, then the
+   host's hotspot; drop and rejoin by locking the iPhone; an app player and a
+   browser player at one table.
+If it works and the owner wants it: Crazy Eights and Defuse pages, then a
+decision on whether the Play listing's wording changes (D-013, D-021).
+
+Not settled yet, to learn from the prototype: whether iPhones keep a Wi-Fi
+connection that has no internet without nagging; whether Nearby and the
+local-only hotspot can run on the host phone at the same time.
 
 ## Risks and unknowns
 | Risk | Why it matters | How to settle |

@@ -115,6 +115,12 @@ pass, merge it into `main` without asking (never push).
   moment, numbers read off another panel, more than one surprise, sound.
 - The lobby's "test message" link and the Ping messages are leftovers from S1.
 
+## Proposed 2026-11-20: browser players (W1)
+Owner wants only the host to need the app, so iPhones can play. Proposal and
+prototype plan in docs/PLAN.md "Proposal: players join from a web browser".
+Waiting on the owner: approve the `INTERNET` permission (reverses R-013) and
+relax D-010 for browser players. Nothing built yet.
+
 ## Next action
 Owner runs docs/TEST-S6.md (it now covers the reworked screens) and says what
 they think of the look; fix what they find. After that the proposed order is
