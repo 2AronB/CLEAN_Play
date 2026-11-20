@@ -204,8 +204,18 @@ Owner's bug: after "Close game" and hosting again, browser players needed a
 new address. Fixed: the port and join code are kept from one hosted game to
 the next until the app is closed, so the page's own retry lands in the new
 lobby. Seen on the emulator (browser joined, Close game, Host again: same code,
-the browser player was back in the lobby by itself); two new unit tests. Not
-kept: a network made by "No shared Wi-Fi?" still ends with the game.
+the browser player was back in the lobby by itself); two new unit tests.
+
+Owner then asked to keep the phone's own network too: it now stays on between
+hosted games and ends when the host turns it off, joins someone else's game,
+or closes the app. Seen on the emulator: Google Play services (Nearby)
+switches Wi-Fi when a new game starts advertising, which ended the network;
+while this phone's network is on, Nearby is now asked not to switch Wi-Fi
+(`setDisruptiveUpgrade(false)`), so app players connect over Bluetooth only.
+With that, the same network survived close and host again. Also fixed: after
+Android stopped the network, it could not be started again until the app
+restarted. Not verified: Nearby joining while the network is on (needs two
+phones).
 
 ## Next action (W1)
 Owner: install the new build, pause the VPN and retry docs/TEST-W1.md

@@ -45,6 +45,8 @@ Forget your home Wi-Fi for this part, or try it somewhere without Wi-Fi.
 | B2 | iPhone camera on the step 1 code, tap **Join network**. | iPhone joins. It may warn "No Internet Connection"; it should stay connected. |
 | B3 | iPhone camera on the step 2 code. | Same as A2–A6. |
 | B4 | Leave the iPhone on this network for a few minutes while playing. | Does the iPhone stay on it, or drop back to mobile data? |
+| B4a | Android: **Close game**, then **Host a game** again, **Show code**. | *(seen)* Same network name and password; the iPhone stays on it and comes back into the lobby by itself. |
+| B4b | (If you have a second Android with the app) join the new game through **Join a game** while this network is on. | Joins as usual (over Bluetooth this time). |
 | B5 | Android: **Turn off this phone's network**. | Codes go back to the same-Wi-Fi view. |
 
 ## C. Mixed table (optional, needs a second Android phone with the app)
