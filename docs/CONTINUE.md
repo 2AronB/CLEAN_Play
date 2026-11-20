@@ -236,7 +236,18 @@ a point for picking the room's favourite, none if nobody agrees) and three
 `game/VotePrompts.kt`: **the owner should skim them**. Seen on the emulator
 with two browser guests: a "who" prompt answered and revealed; the number,
 reveal and final screens checked by feeding the page sample views.
-Next: F1d Telephone.
+F1d Telephone: started, **not finished, not in main**. Branch
+`claude/f1d-telephone-wip` holds `game/Telephone.kt` (rules: 4–12 players,
+write / draw / describe, at most 8 steps, each chain revealed step by step by
+its starter) and `TelephoneTest.kt`; tests not yet run. Still to do: raise the
+message limits for drawings (game data 2000 -> ~16000 characters, messages
+8 KB -> ~20 KB, under Nearby's 32 KB; WebSocket frames 16 KB -> ~24 KB), the
+page's drawing canvas and reveal, registration (Games.all, WEB_GAMES, theme,
+badge, rules), emulator check, merge.
+
+Owner, next time: install 0.7.0-family (wire protocol 6, so every app phone
+needs it), skim the Impostor words and Vote prompts, and try Crazy Eights,
+Impostor and Vote with browser guests (docs/TEST-W1.md rows A12–A14).
 
 ## Next action (W1)
 Owner: install the new build, pause the VPN and retry docs/TEST-W1.md
