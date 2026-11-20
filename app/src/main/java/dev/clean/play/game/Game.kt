@@ -55,6 +55,6 @@ interface GameState {
 }
 
 object Games {
-    val all: List<GameType> = listOf(CrazyEights, LiarsDice, Defuse, Impostor)
+    val all: List<GameType> = listOf(CrazyEights, LiarsDice, Defuse, Impostor, Vote)
     fun byId(id: String): GameType? = all.firstOrNull { it.id == id }
 }

@@ -9,7 +9,7 @@
   CLEAN Play in a web browser (D-041). Served by the host's phone on the local network;
   it loads nothing from anywhere else. It speaks the same messages as the app
   (session/Protocol.kt) over a WebSocket, and only ever receives this player's own view.
-  Crazy Eights, Liar's Dice and Impostor. The host's own app shows this same page for
+  Crazy Eights, Liar's Dice, Impostor and Vote. The host's own app shows this same page for
   games that have no app screen (D-043), with "#host=<key>" in the address.
 -->
 <style>
@@ -30,7 +30,15 @@
     --page: #FAF5FB; --raised: #F0E6F2; --high: #E4D6E7; --ink: #1F1621; --soft: #5A4A5E; --line: #8B7A8F;
     --primary: #7B3F8C; --on-primary: #FFFFFF; --container: #F6D9FF; --on-container: #30063E;
   }
+  body.vote {
+    --page: #F4FBF8; --raised: #E5F0EC; --high: #D6E5E0; --ink: #161D1B; --soft: #3F4946; --line: #6F7976;
+    --primary: #006A60; --on-primary: #FFFFFF; --container: #9EF2E4; --on-container: #00201C;
+  }
   @media (prefers-color-scheme: dark) {
+    body.vote {
+      --page: #0E1513; --raised: #19211F; --high: #232B29; --ink: #DDE4E1; --soft: #BEC9C5; --line: #899390;
+      --primary: #82D5C8; --on-primary: #003731; --container: #005047; --on-container: #9EF2E4;
+    }
     body.impostor {
       --page: #161117; --raised: #221B24; --high: #2E2530; --ink: #EEE3EF; --soft: #CDBDD0; --line: #978A9A;
       --primary: #E3B5F0; --on-primary: #48155A; --container: #5E2A6E; --on-container: #F6D9FF;
@@ -150,6 +158,17 @@
   .tally .grow { flex: 1; }
   .tally .imp { color: var(--primary); font-weight: 700; }
   body.embedded #app { padding-top: 4px; }
+  .prompt { background: var(--container); color: var(--on-container); border-radius: 24px; padding: 20px 16px;
+    font-size: 24px; font-weight: 700; text-align: center; line-height: 1.25; }
+  .scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .scale button { padding: 0; min-height: 56px; font-size: 22px; background: var(--raised); color: var(--ink); border-radius: 16px; }
+  .scale button.on { background: var(--primary); color: var(--on-primary); }
+  .bar-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+  .bar-row + .bar-row { border-top: 1px solid var(--high); }
+  .bar-row .who { flex: 1; min-width: 0; }
+  .bar-row .who small { display: block; color: var(--soft); font-size: 14px; }
+  .bar-row .meter { height: 10px; border-radius: 5px; background: var(--primary); }
+  .bar-row.win .who strong { color: var(--primary); }
   dialog { border: 0; border-radius: 24px; padding: 20px; background: var(--raised); color: var(--ink); max-width: 480px; }
   dialog::backdrop { background: rgba(0,0,0,0.4); }
   dialog ul { padding-left: 20px; margin: 8px 0 16px; }
@@ -165,8 +184,8 @@
 const SEP = "\u001F";
 const PROTOCOL_VERSION = 6;
 const MAX_NAME = 20;
-const GAME_TITLES = { eights: "Crazy Eights", dice: "Liar's Dice", defuse: "CLEAN Defuse", impostor: "Impostor" };
-const PLAYABLE = new Set(["dice", "eights", "impostor"]); // games this page can draw
+const GAME_TITLES = { eights: "Crazy Eights", dice: "Liar's Dice", defuse: "CLEAN Defuse", impostor: "Impostor", vote: "Vote" };
+const PLAYABLE = new Set(["dice", "eights", "impostor", "vote"]); // games this page can draw
 const REJECTED = {
   FULL: "This game is full.",
   VERSION: "This game is on a different version of CLEAN Play.",
@@ -188,6 +207,13 @@ const RULES = {
     "Too obvious and the impostor catches on. Too vague and you look like the impostor.",
     "When everyone taps Ready to vote, vote for who you think it is. Votes are secret until all are in.",
     "Most votes on the impostor? They get one guess at the word to steal the win. Anyone else, or a tie, and the impostor wins.",
+  ],
+  vote: [
+    "Ten prompts. Answer each one in secret on your phone.",
+    "“Who” prompts: pick a player (yourself too). Everyone who picked the room's favourite scores a point (none if nobody agrees).",
+    "Number prompts: pick from 1 to 10. Whoever is closest to the room's average scores a point.",
+    "When everyone has answered, all answers are shown. Talk about it, then everyone taps Next.",
+    "Most points after the last prompt wins.",
   ],
   eights: [
     "Play a card that matches the top card's suit or number.",
@@ -466,6 +492,7 @@ function bidPieces(count, face, big) {
 function gameScreen() {
   if (s.game === "eights") return eightsScreen();
   if (s.game === "impostor") return impostorScreen();
+  if (s.game === "vote") return voteScreen();
   if (s.game !== "dice") {
     setGameLook(null);
     return [h("main", null,
@@ -759,6 +786,95 @@ function impostorScreen() {
 
   return [
     h("main", null, gameBar("impostor"), lostBanner(),
+      away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
+      body),
+    footer.length ? h("footer", null, footer) : null,
+  ].filter(Boolean);
+}
+
+// ---- Vote (game/Vote.kt VoteView) ----
+function decodeVote(text) {
+  const f = text.split(";");
+  if (f.length !== 12 || !"ARD".includes(f[0])) return null;
+  const list = t => (t ? t.split(",") : []);
+  const pairs = t => list(t).map(p => { const [a, b] = p.split("="); return { id: a, value: b }; });
+  return { phase: f[0], round: +f[1], rounds: +f[2], kind: f[3], prompt: f[4], order: list(f[5]), answered: list(f[6]),
+    myAnswer: f[7], answers: pairs(f[8]), scored: list(f[9]), scores: pairs(f[10]).map(x => ({ id: x.id, points: +x.value })), next: list(f[11]) };
+}
+
+function scoreboard(v, final) {
+  const rows = v.scores.slice().sort((a, b) => b.points - a.points);
+  const top = rows.length ? rows[0].points : 0;
+  return h("div", { class: "tally" }, rows.map(r =>
+    h("div", null, h("span", { class: "grow" + (final && r.points === top ? " imp" : "") }, nameOf(r.id)), h("strong", null, String(r.points)))));
+}
+
+function voteScreen() {
+  setGameLook("vote");
+  const v = decodeVote(s.view || "");
+  if (!v) return [h("main", null, h("p", null, "Something went wrong reading the game."))];
+  const away = s.players.filter(p => !p.connected);
+  const paused = away.length > 0 || s.lost;
+  const body = [], footer = [];
+
+  if (v.phase === "D") {
+    const top = Math.max(...v.scores.map(x => x.points));
+    const winners = v.scores.filter(x => x.points === top).map(x => x.id);
+    body.push(h("p", { class: "headline" + (winners.includes(s.myId) ? " mine" : "") },
+      winners.length > 1 ? `A tie: ${winners.map(nameOf).join(" and ")}!` : winners[0] === s.myId ? "You win!" : `${nameOf(winners[0])} wins!`));
+    body.push(h("p", { class: "soft center" }, "The room agreed with them most."));
+    body.push(scoreboard(v, true));
+    body.push(afterGameLine());
+  } else {
+    body.push(h("p", { class: "soft center" }, `Prompt ${v.round + 1} of ${v.rounds}`));
+    body.push(h("div", { class: "prompt" }, v.prompt));
+    if (v.phase === "A") {
+      if (v.kind === "W") {
+        body.push(h("div", { class: "choices" }, v.order.map(id =>
+          h("button", { class: "choice" + (v.myAnswer === id ? " on" : ""), disabled: paused, onclick: () => send("M", `A:${id}`) },
+            (v.myAnswer === id ? "✓ " : "") + (id === s.myId ? "Me" : nameOf(id))))));
+      } else {
+        body.push(h("div", { class: "scale" }, Array.from({ length: 10 }, (_, i) => String(i + 1)).map(n =>
+          h("button", { class: v.myAnswer === n ? "on" : "", disabled: paused, onclick: () => send("M", `A:${n}`) }, n))));
+        body.push(h("div", { class: "row soft" }, h("span", { class: "grow" }, "1 = not at all"), h("span", null, "10 = completely")));
+      }
+      footer.push(h("p", { class: "soft center" }, `${v.answered.length} of ${v.order.length} answered` + (v.myAnswer ? " · you can still change yours" : "")));
+    } else {
+      const rows = [];
+      if (v.kind === "W") {
+        const tally = {};
+        v.answers.forEach(a => { (tally[a.value] = tally[a.value] || []).push(a.id); });
+        const most = Math.max(...Object.values(tally).map(x => x.length));
+        Object.entries(tally).sort((a, b) => b[1].length - a[1].length).forEach(([id, voters]) => rows.push(
+          h("div", { class: "bar-row" + (voters.length === most ? " win" : "") },
+            h("div", { class: "who" }, h("strong", null, nameOf(id)), h("small", null, "picked by " + voters.map(nameOf).join(", "))),
+            h("div", { class: "meter", style: `width:${Math.round(80 * voters.length / v.order.length) + 10}px` }),
+            h("strong", null, String(voters.length)))));
+        body.push(h("p", { class: "headline" }, most > 1 ? `The room picked ${Object.keys(tally).filter(k => tally[k].length === most).map(nameOf).join(" and ")}` : "Nobody agreed!"));
+      } else {
+        const nums = v.answers.map(a => +a.value);
+        const avg = nums.reduce((x, y) => x + y, 0) / nums.length;
+        body.push(h("p", { class: "headline" }, `Room average: ${avg.toFixed(1)}`));
+        v.answers.slice().sort((a, b) => +b.value - +a.value).forEach(a => rows.push(
+          h("div", { class: "bar-row" + (v.scored.includes(a.id) ? " win" : "") },
+            h("div", { class: "who" }, h("strong", null, nameOf(a.id))),
+            h("div", { class: "meter", style: `width:${+a.value * 9}px` }),
+            h("strong", null, a.value))));
+      }
+      body.push(h("div", { class: "tally" }, rows));
+      body.push(h("p", { class: "center" + (v.scored.includes(s.myId) ? " mine headline" : " soft") },
+        v.scored.includes(s.myId) ? "+1 for you!" : v.scored.length ? `+1 for ${v.scored.map(nameOf).join(", ")}` : "No points this time."));
+      body.push(h("h2", null, "Scores"));
+      body.push(scoreboard(v, false));
+      const waiting = v.next.includes(s.myId);
+      footer.push(h("p", { class: "soft center" }, `${v.next.length} of ${v.order.length} ready for the next prompt`));
+      footer.push(h("button", { disabled: paused || waiting, onclick: () => send("M", "N") },
+        waiting ? "Waiting for the others…" : v.round + 1 >= v.rounds ? "See the winner" : "Next prompt"));
+    }
+  }
+
+  return [
+    h("main", null, gameBar("vote"), lostBanner(),
       away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
       body),
     footer.length ? h("footer", null, footer) : null,

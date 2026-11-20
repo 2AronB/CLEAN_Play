@@ -35,10 +35,10 @@ pass, merge it into `main` without asking (never push).
   players on this phone. A row of names at the top switches whose screen is
   shown; you act as that player. "Disconnect" drops the shown player so pause,
   rejoin and "Carry on without" can be tried. No radio, no permissions.
-- Four games: Crazy Eights (2–5), Liar's Dice (2–8), CLEAN Defuse (2–8, with
-  Difficulty and a per-phone colour-labels switch), Impostor (3–12, browser
-  only: the host plays it on the same page inside the app). Lobbies take up to
-  12. See PRODUCT.
+- Five games: Crazy Eights (2–5), Liar's Dice (2–8), CLEAN Defuse (2–8, with
+  Difficulty and a per-phone colour-labels switch), and browser-only Impostor
+  (3–12) and Vote (3–12): the host plays those on the same page inside the
+  app. Lobbies take up to 12. See PRODUCT.
 - A game screen: a one-line bar (name, **? Rules**, **⋮** with End game /
   Leave / Colour labels); pinned under it the thing everyone looks at (draw
   pile and card to beat; the bid; Defuse's clock, mistakes, lamp, serial
@@ -230,7 +230,13 @@ every app phone needs this build. Seen on the emulator: host in the app plus
 two browser guests, a full round (ready, secret vote, the caught impostor's
 guess, results), then Play again with a fresh, covered word. 300 words in 15
 categories in `game/ImpostorWords.kt`: **the owner should skim them**.
-Next: F1c Vote, then F1d Telephone.
+F1c done: Vote (3–12), page-only. Ten prompts: seven "who" (pick a player;
+a point for picking the room's favourite, none if nobody agrees) and three
+1–10 (a point for closest to the average). 100 + 40 prompts in
+`game/VotePrompts.kt`: **the owner should skim them**. Seen on the emulator
+with two browser guests: a "who" prompt answered and revealed; the number,
+reveal and final screens checked by feeding the page sample views.
+Next: F1d Telephone.
 
 ## Next action (W1)
 Owner: install the new build, pause the VPN and retry docs/TEST-W1.md

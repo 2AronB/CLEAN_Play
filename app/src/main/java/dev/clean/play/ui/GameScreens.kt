@@ -74,6 +74,7 @@ import dev.clean.play.game.DefuseView
 import dev.clean.play.game.DiceView
 import dev.clean.play.game.EightsView
 import dev.clean.play.game.Impostor
+import dev.clean.play.game.Vote
 import dev.clean.play.game.Hue
 import dev.clean.play.game.Kind
 import dev.clean.play.game.LiarsDice
@@ -124,6 +125,14 @@ internal fun howToPlay(gameId: String): List<String> = when (gameId) {
         "Too obvious and the impostor catches on. Too vague and you look like the impostor.",
         "When everyone taps Ready to vote, vote for who you think it is. Votes are secret until all are in.",
         "Most votes on the impostor? They get one guess at the word to steal the win. Anyone else, or a tie, and the impostor wins.",
+        "Played in the browser: guests scan the code; the host plays on this phone.",
+    )
+    Vote.id -> listOf(
+        "Ten prompts. Answer each one in secret on your phone.",
+        "\"Who\" prompts: pick a player (yourself too). Everyone who picked the room's favourite scores a point (none if nobody agrees).",
+        "Number prompts: pick from 1 to 10. Whoever is closest to the room's average scores a point.",
+        "When everyone has answered, all answers are shown. Talk about it, then everyone taps Next.",
+        "Most points after the last prompt wins.",
         "Played in the browser: guests scan the code; the host plays on this phone.",
     )
     else -> emptyList()
@@ -225,6 +234,9 @@ internal fun GameBadge(gameId: String, size: Dp = 44.dp) {
                 Wire(Hue.RED, false, Modifier.fillMaxWidth(), size * 0.26f)
                 Wire(Hue.YELLOW, true, Modifier.fillMaxWidth(), size * 0.26f)
                 Wire(Hue.BLUE, false, Modifier.fillMaxWidth(), size * 0.26f)
+            }
+            Vote.id -> Surface(Modifier.size(size * 0.86f), shape = RoundedCornerShape(size * 0.2f), color = MaterialTheme.colorScheme.primary) {
+                Box(contentAlignment = Alignment.Center) { Glyph("✓", size * 0.5f, MaterialTheme.colorScheme.onPrimary, bold = true) }
             }
             Impostor.id -> Surface(Modifier.size(size * 0.86f), shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary) {
                 Box(contentAlignment = Alignment.Center) { Glyph("?", size * 0.5f, MaterialTheme.colorScheme.onPrimary, bold = true) }
