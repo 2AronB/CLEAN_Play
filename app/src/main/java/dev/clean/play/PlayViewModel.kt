@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import dev.clean.play.game.Games
+import dev.clean.play.game.CrazyEights
 import dev.clean.play.game.LiarsDice
 import dev.clean.play.net.CombinedHostTransport
 import dev.clean.play.net.FoundHost
@@ -378,6 +379,6 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         const val TICK_MS = 250L
         const val ADDRESS_CHECK_TICKS = 12
         /** The games the browser page can draw so far (W1 prototype: Liar's Dice only). */
-        val WEB_GAMES = setOf(LiarsDice.id)
+        val WEB_GAMES = setOf(LiarsDice.id, CrazyEights.id)
     }
 }

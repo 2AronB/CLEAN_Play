@@ -217,9 +217,14 @@ Android stopped the network, it could not be started again until the app
 restarted. Not verified: Nearby joining while the network is on (needs two
 phones).
 
-## Next action (F1 proposal)
-Owner reads docs/PLAN.md "Proposal: family night, browser first (F1)" and
-answers its three decisions. Nothing of F1 is built or authorized.
+## F1 — family night, browser first (approved 2026-11-20, D-043)
+F1a done: Crazy Eights in the browser. Seen on the emulator, browser pane as
+the guest: cards, playable cards raised, eight with the suit picker, the
+called suit shown, turns both ways. Not seen: drawing from the browser.
+Next: F1b — the host plays new games through the page in the app (WebView),
+a per-game player limit up to 12, and Impostor. Order changed slightly from
+the proposal: the WebView comes with Impostor, the first game that needs it,
+not with Crazy Eights, which keeps its app screen.
 
 ## Next action (W1)
 Owner: install the new build, pause the VPN and retry docs/TEST-W1.md

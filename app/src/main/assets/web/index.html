@@ -9,7 +9,7 @@
   CLEAN Play in a web browser (D-041). Served by the host's phone on the local network;
   it loads nothing from anywhere else. It speaks the same messages as the app
   (session/Protocol.kt) over a WebSocket, and only ever receives this player's own view.
-  Liar's Dice only, for now.
+  Crazy Eights and Liar's Dice, for now.
 -->
 <style>
   :root {
@@ -21,7 +21,15 @@
     --page: #FBF4EA; --raised: #F3E6D4; --high: #E9D8C1; --ink: #231A12; --soft: #5F4E3F; --line: #917C68;
     --primary: #9C4318; --on-primary: #FFFFFF; --container: #FFDBC8; --on-container: #380F00;
   }
+  body.eights {
+    --page: #F3F7F2; --raised: #E4EDE4; --high: #D5E2D6; --ink: #17201A; --soft: #4A5A4E; --line: #7A8B7E;
+    --primary: #1E6B43; --on-primary: #FFFFFF; --container: #BDE8CC; --on-container: #06381F;
+  }
   @media (prefers-color-scheme: dark) {
+    body.eights {
+      --page: #0E1712; --raised: #18241C; --high: #223127; --ink: #E1EBE3; --soft: #B5C7B9; --line: #81948A;
+      --primary: #8ED7A9; --on-primary: #00391E; --container: #1D5236; --on-container: #BDE8CC;
+    }
     :root {
       --page: #151316; --raised: #211F23; --high: #2D2A30; --ink: #ECE6EA; --soft: #C6BEC6; --line: #968E96;
       --primary: #C4C2FF; --on-primary: #1C1B5E; --container: #34337A; --on-container: #E2E0FF; --error: #FFB4AB;
@@ -90,6 +98,32 @@
   .count { font-size: 30px; font-weight: 800; width: 52px; text-align: center; }
   .step { width: 56px; padding: 0; font-size: 26px; }
   .banner { background: var(--container); color: var(--on-container); border-radius: 14px; padding: 10px 14px; font-weight: 600; text-align: center; }
+  .table { display: flex; align-items: center; justify-content: center; gap: 16px; }
+  .card { position: relative; flex: none; background: var(--paper); border-radius: 12%/8.6%; border: 1px solid rgba(27,27,31,0.3);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.15); color: #1B1B1F; padding: 0; min-height: 0; font-weight: 800;
+    transition: transform 120ms; }
+  .card.red { color: #C62828; }
+  .card .rank { position: absolute; left: 10%; top: 3%; line-height: 1.1; }
+  .card .pip { position: absolute; right: 10%; bottom: 3%; font-weight: 400; line-height: 1; }
+  .card.faded { opacity: 0.45; }
+  .card.lit { transform: translateY(-8px); border: 2.5px solid var(--primary); box-shadow: 0 6px 12px rgba(0,0,0,0.25); }
+  .pile { position: relative; flex: none; background: var(--primary); color: var(--on-primary); border-radius: 12%/8.6%;
+    border: 1px solid rgba(27,27,31,0.3); padding: 7%; min-height: 0; display: flex; }
+  .pile.go { border: 3px solid var(--ink); box-shadow: 0 6px 12px rgba(0,0,0,0.25); }
+  .pile.empty { opacity: 0.4; }
+  .pile span { flex: 1; display: flex; align-items: center; justify-content: center; border: 1.5px solid rgba(255,255,255,0.6);
+    border-radius: 8%; font-weight: 800; font-size: 22px; }
+  .called { background: var(--paper); color: #1B1B1F; border: 2.5px solid var(--primary); border-radius: 16px; padding: 6px 12px;
+    display: flex; flex-direction: column; align-items: center; font-weight: 700; font-size: 14px; }
+  .called.red b { color: #C62828; }
+  .called b { font-size: 30px; font-weight: 400; line-height: 1.1; }
+  .hand { display: flex; flex-wrap: wrap; gap: 12px 8px; justify-content: center; padding-top: 10px; }
+  .suits { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+  .suit { background: var(--paper); color: #1B1B1F; border: 1px solid rgba(27,27,31,0.3); border-radius: 16px; padding: 10px;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 0; }
+  .suit b { font-size: 34px; font-weight: 400; line-height: 1.1; }
+  .suit.red b { color: #C62828; }
+  .suit small { font-weight: 400; opacity: 0.7; }
   dialog { border: 0; border-radius: 24px; padding: 20px; background: var(--raised); color: var(--ink); max-width: 480px; }
   dialog::backdrop { background: rgba(0,0,0,0.4); }
   dialog ul { padding-left: 20px; margin: 8px 0 16px; }
@@ -106,7 +140,7 @@ const SEP = "\u001F";
 const PROTOCOL_VERSION = 5;
 const MAX_NAME = 20;
 const GAME_TITLES = { eights: "Crazy Eights", dice: "Liar's Dice", defuse: "CLEAN Defuse" };
-const PLAYABLE = new Set(["dice"]); // games this page can draw
+const PLAYABLE = new Set(["dice", "eights"]); // games this page can draw
 const REJECTED = {
   FULL: "This game is full.",
   VERSION: "This game is on a different version of CLEAN Play.",
@@ -114,13 +148,21 @@ const REJECTED = {
   WRONG_CODE: "That code didn't work. Check the host's screen.",
   IN_GAME: "A game is under way. Try again when it's over.",
 };
-const RULES = [
-  "Everyone rolls in secret. Only you see your dice.",
-  "Take turns bidding how many dice of one face are on the whole table: “four 3s”.",
-  "Each bid must go higher: more dice, or the same number of a higher face.",
-  "Don't believe the last bid? Call liar. Every die is shown, and whoever was wrong loses one.",
-  "Last player holding dice wins. Nothing is wild.",
-];
+const RULES = {
+  dice: [
+    "Everyone rolls in secret. Only you see your dice.",
+    "Take turns bidding how many dice of one face are on the whole table: “four 3s”.",
+    "Each bid must go higher: more dice, or the same number of a higher face.",
+    "Don't believe the last bid? Call liar. Every die is shown, and whoever was wrong loses one.",
+    "Last player holding dice wins. Nothing is wild.",
+  ],
+  eights: [
+    "Play a card that matches the top card's suit or number.",
+    "Eights are wild. Play one on anything and name the suit to follow.",
+    "Nothing fits? Draw one card. If it fits you may play it; if not, your turn is over.",
+    "First to run out of cards wins.",
+  ],
+};
 
 function cleanName(text) {
   const kept = Array.from(text).filter(c => c >= " " && c !== "\u007F").join("");
@@ -156,6 +198,7 @@ const s = {
   lost: false,          // connection dropped; trying again
   revealOpen: false,
   pick: null,           // { count, face } being chosen
+  choosing: null,       // Crazy Eights: the eight waiting for a suit
 };
 let ws = null;
 let retry = null;
@@ -265,7 +308,7 @@ function die(face, size, opts = {}) {
 }
 
 function nameOf(id) { return id === s.myId ? "You" : (s.players.find(p => p.id === id) || {}).name || "Someone"; }
-function setGameLook(game) { document.body.className = game === "dice" ? "dice" : ""; }
+function setGameLook(game) { document.body.className = PLAYABLE.has(game) ? game : ""; }
 
 function render() {
   const app = document.getElementById("app");
@@ -324,8 +367,8 @@ function lobbyScreen() {
       h("div", { class: "callout" },
         h("strong", null, title),
         PLAYABLE.has(s.lobbyGame)
-          ? h("button", { class: "text", onclick: showRules }, "How to play")
-          : h("span", null, `This browser can't show ${title} yet. Ask the host for Liar's Dice, or install the app.`))),
+          ? h("button", { class: "text", onclick: () => showRules(s.lobbyGame) }, "How to play")
+          : h("span", null, `This browser can't show ${title} yet. Ask the host for another game, or install the app.`))),
     h("footer", null,
       h("p", { class: "soft center" }, "The host starts the game when everyone is ready."),
       h("button", { class: me && me.ready ? "tonal" : "", onclick: () => send("R", me && me.ready ? "0" : "1") },
@@ -333,9 +376,9 @@ function lobbyScreen() {
   ];
 }
 
-function showRules() {
+function showRules(game) {
   const d = document.getElementById("rules");
-  d.replaceChildren(h("h2", null, "Liar's Dice"), h("ul", null, RULES.map(r => h("li", null, r))),
+  d.replaceChildren(h("h2", null, GAME_TITLES[game]), h("ul", null, (RULES[game] || []).map(r => h("li", null, r))),
     h("button", { onclick: () => d.close() }, "Got it"));
   d.showModal();
 }
@@ -369,6 +412,7 @@ function bidPieces(count, face, big) {
 }
 
 function gameScreen() {
+  if (s.game === "eights") return eightsScreen();
   if (s.game !== "dice") {
     setGameLook(null);
     return [h("main", null,
@@ -443,7 +487,7 @@ function gameScreen() {
   return [
     h("main", null,
       h("div", { class: "bar" }, h("h2", null, "Liar's Dice"),
-        h("button", { class: "text", onclick: showRules }, "? Rules"), h("button", { class: "text", onclick: leave }, "Leave")),
+        h("button", { class: "text", onclick: () => showRules("dice") }, "? Rules"), h("button", { class: "text", onclick: leave }, "Leave")),
       lostBanner(),
       away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
       h("div", { class: "seats" }, v.players.map(p => h("span", {
@@ -451,6 +495,130 @@ function gameScreen() {
         `${nameOf(p.id)} · ${p.dice === 0 ? "out" : p.dice}`))),
       h("div", { class: "status" }, status),
       body),
+    footer.length ? h("footer", null, footer) : null,
+  ].filter(Boolean);
+}
+
+// ---- Crazy Eights (game/CrazyEights.kt EightsView) ----
+const SUITS = { C: { sym: "♣\uFE0E", label: "Clubs", red: false }, D: { sym: "♦\uFE0E", label: "Diamonds", red: true },
+  H: { sym: "♥\uFE0E", label: "Hearts", red: true }, S: { sym: "♠\uFE0E", label: "Spades", red: false } };
+const SUIT_ORDER = "CDHS";
+const RANKS = "A23456789TJQK";
+function card(code) {
+  if (!code || code.length !== 2) return null;
+  const rank = RANKS.indexOf(code[0]) + 1, suit = code[1];
+  if (rank < 1 || !SUITS[suit]) return null;
+  return { code, rank, suit, label: code[0] === "T" ? "10" : code[0] };
+}
+function cardText(c) { return c.label + SUITS[c.suit].sym; }
+function decodeEights(text) {
+  const f = text.split(";");
+  if (f.length !== 9) return null;
+  const top = card(f[2]);
+  if (!top || !SUITS[f[3]]) return null;
+  return {
+    players: f[0].split(",").map(p => { const [id, n] = p.split("="); return { id, cards: +n }; }),
+    turn: f[1], top, suit: f[3], stock: +f[4],
+    hand: f[5] ? f[5].split(",").map(card).filter(Boolean) : [],
+    drawn: f[6] ? card(f[6]) : null,
+    winners: f[7] ? f[7].split(",") : [],
+    last: f[8],
+  };
+}
+function canPlay(v, c) { return v.drawn ? c.code === v.drawn.code : c.rank === 8 || c.suit === v.suit || c.rank === v.top.rank; }
+
+/** A playing card, the same look as the app. [width] in pixels. */
+function cardFace(c, width, opts = {}) {
+  const el = h(opts.onclick ? "button" : "div", {
+    class: "card" + (SUITS[c.suit].red ? " red" : "") + (opts.faded ? " faded" : "") + (opts.lit ? " lit" : ""),
+    style: `width:${width}px;height:${Math.round(width * 1.4)}px`,
+    "aria-label": `${c.label} of ${SUITS[c.suit].label}`, onclick: opts.onclick },
+    h("span", { class: "rank", style: `font-size:${Math.round(width * 0.34)}px` }, c.label),
+    h("span", { class: "pip", style: `font-size:${Math.round(width * 0.52)}px` }, SUITS[c.suit].sym));
+  return el;
+}
+
+function eightsLastLine(v) {
+  const last = v.last.split(":");
+  if (last.length < 2) return null;
+  const who = nameOf(last[0]);
+  if (last[1] === "P") {
+    const c = card(last[2]);
+    if (!c) return null;
+    return `${who} played ${cardText(c)}` + (c.rank === 8 && SUITS[last[3]] ? ` and called ${SUITS[last[3]].label.toLowerCase()}` : "");
+  }
+  if (last[1] === "D") return `${who} drew a card`;
+  if (last[1] === "N") return `${who} couldn't play or draw`;
+  return null;
+}
+
+function chooseSuit(c, v) {
+  const d = document.getElementById("rules");
+  d.replaceChildren(h("h2", null, "Name the suit"),
+    h("div", { class: "suits" }, SUIT_ORDER.split("").map(k => {
+      const held = v.hand.filter(x => x.suit === k && x.code !== c.code).length;
+      return h("button", { class: "suit" + (SUITS[k].red ? " red" : ""), "aria-label": SUITS[k].label,
+        onclick: () => { d.close(); send("M", `P:${c.code}:${k}`); } },
+        h("b", null, SUITS[k].sym), SUITS[k].label, h("small", null, `you hold ${held}`));
+    })),
+    h("button", { class: "text", onclick: () => d.close() }, "Cancel"));
+  d.showModal();
+}
+
+function eightsScreen() {
+  setGameLook("eights");
+  const v = decodeEights(s.view || "");
+  if (!v) return [h("main", null, h("p", null, "Something went wrong reading the game."))];
+  const over = v.winners.length > 0;
+  const myTurn = v.turn === s.myId && !over;
+  const away = s.players.filter(p => !p.connected);
+  const paused = away.length > 0 || s.lost;
+  const canAct = myTurn && !paused;
+  const mustDraw = myTurn && !v.drawn && !v.hand.some(c => canPlay(v, c));
+  const connected = id => (s.players.find(p => p.id === id) || { connected: true }).connected;
+
+  let line;
+  if (v.winners.length > 1) line = `Stuck! Fewest cards: ${v.winners.map(nameOf).join(", ")}`;
+  else if (over) line = v.winners[0] === s.myId ? "You win!" : `${nameOf(v.winners[0])} wins!`;
+  else if (!myTurn) line = `${nameOf(v.turn)}'s turn`;
+  else if (v.drawn) line = `You drew ${cardText(v.drawn)}. Play it?`;
+  else if (mustDraw) line = v.stock === 0 ? "Nothing fits, nothing to draw" : "Nothing fits. Draw one.";
+  else line = "Your turn";
+  const mine = myTurn || v.winners.includes(s.myId);
+  const lastLine = eightsLastLine(v);
+
+  const pile = h(mustDraw && canAct ? "button" : "div", {
+    class: "pile" + (mustDraw && canAct ? " go" : "") + (v.stock === 0 ? " empty" : ""),
+    style: "width:62px;height:87px", "aria-label": `Draw pile, ${v.stock} left`,
+    onclick: mustDraw && canAct ? () => send("M", "D") : null }, h("span", null, String(v.stock)));
+  const table = h("div", { class: "table" }, pile, cardFace(v.top, 92),
+    v.suit !== v.top.suit && h("div", { class: "called" + (SUITS[v.suit].red ? " red" : "") }, h("b", null, SUITS[v.suit].sym), SUITS[v.suit].label));
+
+  const hand = v.hand.slice().sort((a, b) => SUIT_ORDER.indexOf(a.suit) - SUIT_ORDER.indexOf(b.suit) || a.rank - b.rank);
+  const handEl = h("div", { class: "hand" }, hand.map(c => {
+    const playable = myTurn && canPlay(v, c);
+    return cardFace(c, 66, { faded: myTurn && !playable, lit: playable,
+      onclick: playable && canAct ? () => (c.rank === 8 ? chooseSuit(c, v) : send("M", `P:${c.code}`)) : null });
+  }));
+
+  const footer = [];
+  if (myTurn && v.drawn) footer.push(h("button", { disabled: !canAct, onclick: () => send("M", "X") }, "Keep it and end my turn"));
+  else if (mustDraw) footer.push(h("button", { disabled: !canAct, onclick: () => send("M", "D") }, v.stock === 0 ? "Pass" : "Draw a card"));
+
+  return [
+    h("main", null,
+      h("div", { class: "bar" }, h("h2", null, "Crazy Eights"),
+        h("button", { class: "text", onclick: () => showRules("eights") }, "? Rules"), h("button", { class: "text", onclick: leave }, "Leave")),
+      lostBanner(),
+      away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
+      h("div", { class: "seats" }, v.players.map(p => h("span", {
+        class: "seat" + (p.id === v.turn && !over ? " turn" : "") + (connected(p.id) ? "" : " away") },
+        `${nameOf(p.id)} · ${p.cards}`))),
+      h("div", { class: "status" }, table,
+        h("p", { class: "headline" + (mine ? " mine" : "") }, line),
+        lastLine && h("p", { class: "soft" }, lastLine)),
+      over ? h("p", { class: "soft center" }, "The host can start another game from their phone.")
+        : v.hand.length ? handEl : h("p", { class: "soft center" }, "No cards left.")),
     footer.length ? h("footer", null, footer) : null,
   ].filter(Boolean);
 }

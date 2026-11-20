@@ -188,7 +188,7 @@ Not settled yet, to learn from the prototype: whether iPhones keep a Wi-Fi
 connection that has no internet without nagging; whether Nearby and the
 local-only hotspot can run on the host phone at the same time.
 
-## Proposal: family night, browser first (F1 — proposed 2026-11-20, not authorized)
+## Proposal: family night, browser first (F1 — approved 2026-11-20, D-043)
 
 **Owner's ask (2026-11-20):** "a few simple games that we could build so I
 can test this with extended family", and: "I think we should move exclusively
