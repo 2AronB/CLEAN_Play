@@ -42,7 +42,15 @@
     --page: #FFF8F0; --raised: #F4EBDD; --high: #E8DDCB; --ink: #1F1B13; --soft: #4E4639; --line: #807667;
     --primary: #7A5900; --on-primary: #FFFFFF; --container: #FFDF9E; --on-container: #261A00;
   }
+  body.bid {
+    --page: #FFF8F7; --raised: #F7E9E7; --high: #EDD8D5; --ink: #231918; --soft: #534341; --line: #857371;
+    --primary: #A4262C; --on-primary: #FFFFFF; --container: #FFDAD7; --on-container: #410005;
+  }
   @media (prefers-color-scheme: dark) {
+    body.bid {
+      --page: #1A1110; --raised: #271D1C; --high: #342827; --ink: #F1DEDC; --soft: #D8C2BF; --line: #A08C8A;
+      --primary: #FFB3AE; --on-primary: #680011; --container: #8C1520; --on-container: #FFDAD7;
+    }
     body.bluff {
       --page: #17130B; --raised: #231F16; --high: #2F2A20; --ink: #EBE1D4; --soft: #D1C5B4; --line: #9A8F80;
       --primary: #F5BF48; --on-primary: #402D00; --container: #5C4300; --on-container: #FFDF9E;
@@ -177,6 +185,27 @@
   .telephone-canvas { width: min(100%, 320px); aspect-ratio: 1; align-self: center; background: #FFFFFF;
     border-radius: 16px; border: 1.5px solid var(--line); touch-action: none; display: block; }
   .telephone-canvas.pad { width: min(100%, 420px, calc(100vh - 330px)); width: min(100%, 420px, calc(100dvh - 330px)); min-width: 200px; }
+  /* The body takes the game id as its class, and Liar's Dice already styles ".bid": undo that here. */
+  body.bid { display: block; font-size: 17px; font-weight: 400; gap: 0; align-items: normal; }
+  .bid-table { display: flex; align-items: center; justify-content: center; gap: 16px; }
+  .bid-prize { width: 96px; height: 134px; border-radius: 14px; background: var(--container); color: var(--on-container);
+    border: 3px solid var(--primary); display: flex; align-items: center; justify-content: center; font-size: 48px; font-weight: 800; flex: none; }
+  .bid-worth { display: flex; flex-direction: column; gap: 2px; }
+  .bid-worth strong { font-size: 30px; line-height: 1.1; }
+  .bid-hand { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 8px; }
+  .bid-card { min-height: 0; height: 74px; padding: 0; border-radius: 10px; font-size: 26px; font-weight: 800;
+    background: var(--paper); color: #1B1B1F; border: 1px solid rgba(27,27,31,0.3); transition: transform 120ms; }
+  .bid-card.on { background: var(--primary); color: var(--on-primary); border-color: var(--primary); transform: translateY(-6px);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.25); }
+  .bid-mini { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 46px; border-radius: 6px;
+    background: var(--paper); color: #1B1B1F; border: 1px solid rgba(27,27,31,0.3); font-weight: 800; font-size: 18px; flex: none; }
+  .bid-mini.won { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+  .bid-mini.tied { opacity: 0.45; text-decoration: line-through; }
+  .bid-row { display: flex; align-items: center; gap: 10px; padding: 8px 14px; }
+  .bid-row + .bid-row { border-top: 1px solid var(--high); }
+  .bid-row .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bid-row small { color: var(--soft); font-size: 14px; }
+  .bid-row.win .who { color: var(--primary); font-weight: 700; }
   .telephone-tools { display: flex; gap: 8px; justify-content: center; }
   .telephone-entry { display: flex; flex-direction: column; gap: 6px; }
   .telephone-entry .said { background: var(--container); color: var(--on-container); border-radius: 18px; padding: 14px;
@@ -261,6 +290,13 @@ const RULES = {
     "Then every phone shows the fakes and the real answer, mixed up. Pick the one you think is true (not your own).",
     "+2 for picking the truth. +1 for each player your fake fools.",
     "After each round, see who wrote what, then everyone taps Next. Most points wins.",
+  ],
+  bid: [
+    "Everyone holds cards 1 to 13. Each round one prize card from 1 to 13 is turned up.",
+    "Pick one of your cards to bid, in secret. You can change it until everyone has bid.",
+    "Then all bids are shown. The highest bid that nobody else matched wins the prize and scores its value.",
+    "No bid left unmatched? The prize carries over and is added to the next one.",
+    "Every card you bid is used up. After 13 rounds the highest score wins; a prize still carried over is lost.",
   ],
   eights: [
     "Play a card that matches the top card's suit or number.",
@@ -540,6 +576,7 @@ function bidPieces(count, face, big) {
 
 function gameScreen() {
   if (s.game === "eights") return eightsScreen();
+  if (s.game === "bid") return bidScreen();
   if (s.game === "bluff") return bluffScreen();
   if (s.game === "impostor") return impostorScreen();
   if (s.game === "vote") return voteScreen();
@@ -1198,6 +1235,98 @@ function bluffScreen() {
 
   return [
     h("main", null, gameBar("bluff"), lostBanner(),
+      away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
+      body),
+    footer.length ? h("footer", null, footer) : null,
+  ].filter(Boolean);
+}
+
+// ---- Bid (game/Bid.kt BidView) ----
+function decodeBid(text) {
+  const f = text.split(";");
+  if (f.length !== 14 || !"BRD".includes(f[0])) return null;
+  const list = t => (t ? t.split(",") : []);
+  const pairs = t => list(t).map(p => { const [a, b] = p.split("="); return { id: a, n: +b }; });
+  return { phase: f[0], round: +f[1], rounds: +f[2], prize: +f[3], carry: +f[4], order: list(f[5]), bidders: list(f[6]),
+    myBid: +f[7], hand: list(f[8]).map(Number), scores: pairs(f[9]), left: pairs(f[10]), bids: pairs(f[11]),
+    winner: f[12] || null, next: list(f[13]) };
+}
+
+/** The prize card and what it is worth with anything carried over. */
+function bidPrize(v) {
+  const worth = v.prize + v.carry;
+  return h("div", { class: "bid-table" },
+    h("div", { class: "bid-prize", role: "img", "aria-label": `Prize ${v.prize}` }, String(v.prize)),
+    h("div", { class: "bid-worth" },
+      h("span", { class: "soft" }, "Prize"),
+      h("strong", null, `${worth} point${worth === 1 ? "" : "s"}`),
+      v.carry > 0 && h("span", { class: "soft" }, `${v.prize} + ${v.carry} carried over`)));
+}
+
+/** Everyone's score and cards left; [extra] adds a per-player cell (bid tick or revealed card). */
+function bidPlayers(v, extra, final) {
+  const score = id => (v.scores.find(x => x.id === id) || { n: 0 }).n;
+  const left = id => (v.left.find(x => x.id === id) || { n: 0 }).n;
+  const ids = final ? v.order.slice().sort((a, b) => score(b) - score(a)) : v.order;
+  const top = Math.max(...v.order.map(score));
+  return h("div", { class: "tally" }, ids.map(id =>
+    h("div", { class: "bid-row" + ((final && score(id) === top) || (!final && v.winner === id) ? " win" : "") },
+      extra ? extra(id) : null,
+      h("span", { class: "who" }, nameOf(id), final ? null : h("small", null, ` · ${left(id)} card${left(id) === 1 ? "" : "s"} left`)),
+      h("strong", null, String(score(id))))));
+}
+
+function bidScreen() {
+  setGameLook("bid");
+  const v = decodeBid(s.view || "");
+  if (!v) return [h("main", null, h("p", null, "Something went wrong reading the game."))];
+  const away = s.players.filter(p => !p.connected);
+  const paused = away.length > 0 || s.lost;
+  const body = [], footer = [];
+
+  if (v.phase === "D") {
+    const score = id => (v.scores.find(x => x.id === id) || { n: 0 }).n;
+    const top = Math.max(...v.order.map(score));
+    const winners = v.order.filter(id => score(id) === top);
+    body.push(h("p", { class: "headline" + (winners.includes(s.myId) ? " mine" : "") },
+      winners.length > 1 ? `A tie: ${winners.map(nameOf).join(" and ")}!` : winners[0] === s.myId ? "You win!" : `${nameOf(winners[0])} wins!`));
+    if (v.carry > 0) body.push(h("p", { class: "soft center" }, `${v.carry} point${v.carry === 1 ? " was" : "s were"} still carried over and lost.`));
+    body.push(h("h2", null, "Final scores"));
+    body.push(bidPlayers(v, null, true));
+    body.push(afterGameLine());
+  } else if (v.phase === "B") {
+    body.push(h("p", { class: "soft center" }, `Round ${v.round + 1} of ${v.rounds}`));
+    body.push(bidPrize(v));
+    body.push(h("p", { class: "headline" + (v.myBid ? "" : " mine") }, v.myBid ? `You bid ${v.myBid}` : "Pick a card to bid"));
+    body.push(h("div", { class: "bid-hand" }, v.hand.map(c =>
+      h("button", { class: "bid-card" + (v.myBid === c ? " on" : ""), disabled: paused, "aria-pressed": v.myBid === c ? "true" : "false",
+        onclick: () => send("M", `B:${c}`) }, String(c)))));
+    body.push(h("h2", null, "Players"));
+    body.push(bidPlayers(v, id => h("span", { class: v.bidders.includes(id) ? "tick" : "soft" }, v.bidders.includes(id) ? "✓" : "…"), false));
+    footer.push(h("p", { class: "soft center" }, `${v.bidders.length} of ${v.order.length} have bid` + (v.myBid ? " · you can still change yours" : "")));
+  } else {
+    const counts = {};
+    v.bids.forEach(b => { counts[b.n] = (counts[b.n] || 0) + 1; });
+    const bidOf = id => (v.bids.find(b => b.id === id) || { n: 0 }).n;
+    const worth = v.prize + v.carry;
+    body.push(h("p", { class: "soft center" }, `Round ${v.round + 1} of ${v.rounds}`));
+    body.push(bidPrize(v));
+    body.push(h("p", { class: "headline" + (v.winner === s.myId ? " mine" : "") },
+      !v.winner ? `Every bid was matched. ${worth} carries over.`
+        : v.winner === s.myId ? `You win ${worth} with your ${bidOf(v.winner)}!` : `${nameOf(v.winner)} wins ${worth} with a ${bidOf(v.winner)}`));
+    body.push(bidPlayers(v, id => {
+      const n = bidOf(id);
+      return h("span", { class: "bid-mini" + (id === v.winner ? " won" : counts[n] > 1 ? " tied" : ""), "aria-label": `bid ${n}` + (counts[n] > 1 ? ", matched" : "") }, String(n));
+    }, false));
+    if (Object.values(counts).some(c => c > 1)) body.push(h("p", { class: "soft center" }, "Crossed-out bids were matched, so they can't win."));
+    const waiting = v.next.includes(s.myId);
+    footer.push(h("p", { class: "soft center" }, `${v.next.length} of ${v.order.length} ready for the next round`));
+    footer.push(h("button", { disabled: paused || waiting, onclick: () => send("M", "N") },
+      waiting ? "Waiting for the others…" : v.round + 1 >= v.rounds ? "See the winner" : "Next round"));
+  }
+
+  return [
+    h("main", null, gameBar("bid"), lostBanner(),
       away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
       body),
     footer.length ? h("footer", null, footer) : null,
