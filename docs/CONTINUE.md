@@ -1,17 +1,17 @@
 # Continue here
 
-**State on 2026-11-20:** baseline approved (D-022). Slices S0–S2, S4–S6 and
+**State on 2026-11-21:** baseline approved (D-022). Slices S0–S2, S4–S6 and
 W1 are built: networking, lobby, Crazy Eights, Liar's Dice, CLEAN Defuse, a
 one-phone **practice table** (D-038), and **browser players** (D-041). Start screen, lobby and the three game
 screens were reworked to the owner's design preferences
 (`..\DESIGN-PREFERENCES.md`, D-040). **The rest of S3 and anything later are
-not authorized.** Decisions: D-001…D-042.
+not authorized.** Decisions: D-001…D-044.
 
 Everything is merged into `main` (fast-forward, 2026-11-16). Standing rule
 from the owner: when a branch holds only the agent's own edits and all tests
 pass, merge it into `main` without asking (never push).
 
-## What the app does now (version 0.7.0-family, wire protocol 6)
+## What the app does now (version 0.8.0-family, wire protocol 6)
 - **Browser players (W1, D-041):** the host lobby has a "Players without the
   app" card with a QR code. Phones without the app (iPhones too) scan it and
   play in the browser: join, ready, Liar's Dice. Same messages as the app, over
@@ -37,8 +37,8 @@ pass, merge it into `main` without asking (never push).
   rejoin and "Carry on without" can be tried. No radio, no permissions.
 - Six games: Crazy Eights (2–5), Liar's Dice (2–8), CLEAN Defuse (2–8, with
   Difficulty and a per-phone colour-labels switch), and browser-only Impostor
-  (3–12), Vote (3–12) and Telephone (4–12): the host plays those on the same
-  page inside the app. Lobbies take up to 12. See PRODUCT.
+  (3–12), Vote (3–12), Telephone (4–12), Charades (3–12), Bluff (3–10) and
+  Bid (2–10): the host plays those on the same page inside the app. Lobbies take up to 12. See PRODUCT.
 - A game screen: a one-line bar (name, **? Rules**, **⋮** with End game /
   Leave / Colour labels); pinned under it the thing everyone looks at (draw
   pile and card to beat; the bid; Defuse's clock, mistakes, lamp, serial
@@ -248,12 +248,18 @@ app plus three browser guests: phrases, a touch drawing on the host and a
 mouse drawing in a browser each arriving on the next player's screen, typing
 kept while others hand in, describing, and the reveal step by step on every
 screen. Not seen: a whole game to "That's every chain!" (covered by tests).
-F2 (Charades, Bluff, Bid) is being built by three parallel threads; see
-docs/f2/BRIEF.md. The coordinator merges them.
+F2 merged (2026-11-21, D-044): Charades, Bluff and Bid, built by three
+parallel threads (brief docs/f2/BRIEF.md; each game's rules as built, choices
+and questions in docs/f2/charades.md, bluff.md, bid.md). Merging needed only
+the shared one-line lists joined, plus one fix: Liar's Dice's `.bid` CSS
+class became `.dice-bid` (the page puts the game id on `<body>`, so Bid's
+whole page turned huge). Content to skim: 200 Charades words
+(`game/CharadesWords.kt`), 84 Bluff facts (`game/BluffFacts.kt`; bluff.md
+lists the few worth a second look).
 
-Owner, next time: install 0.7.0-family (wire protocol 6, so every app phone
-needs it), skim the Impostor words and Vote prompts, and try Crazy Eights,
-Impostor and Vote with browser guests (docs/TEST-W1.md rows A12–A14).
+Owner, next time: install 0.8.0-family (wire protocol 6, so every app phone
+needs it), skim the Impostor words, Vote prompts, Charades words and Bluff
+facts, and try the browser games with guests (docs/TEST-W1.md rows A12–A18).
 
 ## Next action (W1)
 Owner: install the new build, pause the VPN and retry docs/TEST-W1.md

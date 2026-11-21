@@ -191,7 +191,9 @@ class CharadesTest {
         assertNotNull(CharadesView.decode(game.view(actor)))
         game.move(actor, "S"); assertNotNull(CharadesView.decode(game.view(actor)))
         game.move(actor, "Y"); assertNotNull(CharadesView.decode(game.view(actor)))
-        while (!game.over) { game.move(game.currentActor, "S"); game.timeUp() }
+        assertTrue(game.move(actor, "B")) // back to acting, so the clock can run out
+        var guard = 0
+        while (!game.over && guard++ < 100) { game.move(game.currentActor, "S"); game.timeUp() }
         val done = game.seen(actor)
         assertEquals(CharadesPhase.DONE, done.phase)
         assertEquals("", done.actor)

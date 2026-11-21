@@ -9,7 +9,7 @@
   CLEAN Play in a web browser (D-041). Served by the host's phone on the local network;
   it loads nothing from anywhere else. It speaks the same messages as the app
   (session/Protocol.kt) over a WebSocket, and only ever receives this player's own view.
-  Crazy Eights, Liar's Dice, Impostor, Vote and Telephone. The host's own app shows this same page for
+  Crazy Eights, Liar's Dice, Impostor, Vote, Telephone, Bluff, Bid and Charades. The host's own app shows this same page for
   games that have no app screen (D-043), with "#host=<key>" in the address.
 -->
 <style>
@@ -134,8 +134,8 @@
   .headline { font-size: 22px; font-weight: 700; text-align: center; margin: 0; }
   .headline.mine { color: var(--primary); }
   .status { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-  .bid { display: flex; align-items: center; gap: 12px; font-size: 44px; font-weight: 800; }
-  .bid.small { font-size: 18px; gap: 6px; }
+  .dice-bid { display: flex; align-items: center; gap: 12px; font-size: 44px; font-weight: 800; }
+  .dice-bid.small { font-size: 18px; gap: 6px; }
   .dice { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
   .die { display: block; }
   .die.faded { opacity: 0.35; }
@@ -198,8 +198,6 @@
   .telephone-canvas { width: min(100%, 320px); aspect-ratio: 1; align-self: center; background: #FFFFFF;
     border-radius: 16px; border: 1.5px solid var(--line); touch-action: none; display: block; }
   .telephone-canvas.pad { width: min(100%, 420px, calc(100vh - 330px)); width: min(100%, 420px, calc(100dvh - 330px)); min-width: 200px; }
-  /* The body takes the game id as its class, and Liar's Dice already styles ".bid": undo that here. */
-  body.bid { display: block; font-size: 17px; font-weight: 400; gap: 0; align-items: normal; }
   .bid-table { display: flex; align-items: center; justify-content: center; gap: 16px; }
   .bid-prize { width: 96px; height: 134px; border-radius: 14px; background: var(--container); color: var(--on-container);
     border: 3px solid var(--primary); display: flex; align-items: center; justify-content: center; font-size: 48px; font-weight: 800; flex: none; }
@@ -260,8 +258,8 @@
 const SEP = "\u001F";
 const PROTOCOL_VERSION = 6;
 const MAX_NAME = 20;
-const GAME_TITLES = { eights: "Crazy Eights", dice: "Liar's Dice", defuse: "CLEAN Defuse", impostor: "Impostor", vote: "Vote", telephone: "Telephone", bluff: "Bluff" };
-const PLAYABLE = new Set(["dice", "eights", "impostor", "vote", "telephone", "bluff"]); // games this page can draw
+const GAME_TITLES = { eights: "Crazy Eights", dice: "Liar's Dice", defuse: "CLEAN Defuse", impostor: "Impostor", vote: "Vote", telephone: "Telephone", bluff: "Bluff", bid: "Bid", charades: "Charades" };
+const PLAYABLE = new Set(["dice", "eights", "impostor", "vote", "telephone", "bluff", "bid", "charades"]); // games this page can draw
 const REJECTED = {
   FULL: "This game is full.",
   VERSION: "This game is on a different version of CLEAN Play.",
@@ -591,7 +589,7 @@ function decodeDice(text) {
 function beats(count, face, bid) { return !bid || count > bid.count || (count === bid.count && face > bid.face); }
 
 function bidPieces(count, face, big) {
-  return h("div", { class: "bid" + (big ? "" : " small") }, `${count} ×`, die(face, big ? 60 : 26));
+  return h("div", { class: "dice-bid" + (big ? "" : " small") }, `${count} ×`, die(face, big ? 60 : 26));
 }
 
 function gameScreen() {

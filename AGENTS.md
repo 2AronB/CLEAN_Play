@@ -28,7 +28,8 @@ are not authorized.
   CLEAN Defuse mission (every phone has its own panel plus another player's
   rules, D-016), then see results and replay.
 - Scope/non-goals: docs/PRODUCT.md (baseline approved 2026-11-15). Built games:
-  Crazy Eights, Liar's Dice and Defuse. Do not build Heist or
+  Crazy Eights, Liar's Dice, Defuse, and page-only Impostor, Vote, Telephone,
+  Charades, Bluff and Bid (D-043, D-044). Do not build Heist or
   any other game without the owner asking.
 - Privacy/connectivity/accounts: no ads, tracking, analytics, accounts,
   subscriptions, paywalls or artificial gameplay limits. No server, cloud service
