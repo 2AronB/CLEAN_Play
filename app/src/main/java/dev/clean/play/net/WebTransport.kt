@@ -224,7 +224,7 @@ class WebHostTransport(
         /** Every browser player's connection id starts with this; Nearby ids never do. */
         const val PEER_PREFIX = "web-"
         const val MAX_CONNECTIONS = 16
-        const val MAX_FRAME_BYTES = 16 * 1024
+        const val MAX_FRAME_BYTES = 24 * 1024
         private const val MAX_REQUEST_BYTES = 8 * 1024
         private const val REQUEST_TIMEOUT_MS = 10_000
         private const val PING_EVERY_MS = 8_000L

@@ -38,6 +38,7 @@ Play on screen, so a failure points at the network; A10 tries the background.
 | A12 | Android: pick **Crazy Eights**, start with the iPhone in. | *(seen)* The iPhone shows its own hand; playable cards stand up; an eight asks for a suit. Drawing from the iPhone: not yet seen. |
 | A13 | With at least two guests in browsers, pick **Impostor**, start. Play a round out loud. | *(seen)* Your own phone shows the game inside the app; each phone covers its word until tapped; one phone says "the impostor"; voting opens when all tap Ready; results show the word and votes. |
 | A14 | With at least two guests in browsers, pick **Vote**, start. Play all ten prompts. | *(seen, one prompt)* Answers stay hidden until all are in; the reveal shows who picked whom; scores add up; the winner shows at the end. |
+| A15 | With at least three guests in browsers, pick **Telephone**, start. Play it through. | *(seen, up to the reveal)* Write, draw with a finger, describe; nobody sees more than the step before theirs; each starter reveals their chain step by step. |
 | A10 | Android: lock the screen for a minute, then open another app for a minute, while the iPhone keeps playing or waits. | The iPhone stays connected throughout. Is there a "Hosting a CLEAN Play game" notification, or only an entry in Android's active-apps list? |
 
 ## B. No shared Wi-Fi (the Android phone makes a network)

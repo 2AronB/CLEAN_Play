@@ -25,6 +25,9 @@ class CodecTest {
         roundTrip(Message.Game("eights", "p0=5,p1=7;p1;8H;S;30;AH,TD;;;p1:D"))
         roundTrip(Message.Game("dice", "p0=5;p0;;;;"))
         roundTrip(Message.End)
+        // A Telephone chain with four full drawings (F1d) still fits in one message.
+        roundTrip(Message.Game("telephone", "R;8;8;p0,p1;;;0;p0;0;8;p0;" + List(4) { "p$it=D:" + "AbC_".repeat(750) }.joinToString("|") + ";8"))
+        roundTrip(Message.Move("D:" + "AbC_".repeat(750)))
     }
 
     @Test fun `names are cleaned so they cannot break the format`() {
@@ -43,7 +46,7 @@ class CodecTest {
             "R${sep}yes", "X${sep}NOPE", "L${sep}9", "L${sep}-1", "L${sep}2${sep}a${sep}b${sep}1${sep}1${sep}0",
             "L${sep}1${sep}id${sep}Ben${sep}2${sep}1${sep}0", "Q${sep}Ben", "W${sep}", "P${sep}a${sep}b",
             "M", "M${sep}caf\u00E9", "M${sep}a${sep}b", "G${sep}eights", "G${sep}${sep}view", "G${sep}Eights${sep}view",
-            "G${sep}eights${sep}tab\there", "E${sep}x", "L${sep}0", "L${sep}0${sep}NotAnId", "M${sep}" + "x".repeat(2001),
+            "G${sep}eights${sep}tab\there", "E${sep}x", "L${sep}0", "L${sep}0${sep}NotAnId", "M${sep}" + "x".repeat(16001),
             "H${sep}1${sep}id${sep}" + "x".repeat(MAX_NAME_LENGTH + 1) + "${sep}1234",
         )
         bad.forEach { assertNull("should reject: $it", Codec.decode(it.toByteArray())) }

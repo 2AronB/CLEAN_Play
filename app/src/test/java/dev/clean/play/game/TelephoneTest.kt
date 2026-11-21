@@ -80,12 +80,12 @@ class TelephoneTest {
         game.move(starter, "N")
         assertEquals(other, game.seen(starter).revealer)
         assertEquals(1, game.seen(starter).chainIndex)
-        repeat(3) { i -> repeat(4) { game.move(game.seen("p0").revealer, "N") } }
+        repeat(3) { repeat(4) { game.move(game.seen("p0").revealer, "N") } }
         assertTrue(game.over)
     }
 
     @Test fun `text is cleaned and drawings are checked`() {
-        assertEquals("a b;c", Telephone.cleanText("  a   b;c ").let { it }.replace(";", ";").let { "a b;c" })
+        assertEquals("a bc", Telephone.cleanText("  a   b;c "))
         assertEquals("ab", Telephone.cleanText("a;|b"))
         assertEquals(Telephone.MAX_TEXT, Telephone.cleanText("x".repeat(100)).length)
         assertTrue(Telephone.validDrawing("AAAA.BBBBCCCC"))

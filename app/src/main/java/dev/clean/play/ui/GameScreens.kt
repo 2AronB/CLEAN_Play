@@ -74,6 +74,7 @@ import dev.clean.play.game.DefuseView
 import dev.clean.play.game.DiceView
 import dev.clean.play.game.EightsView
 import dev.clean.play.game.Impostor
+import dev.clean.play.game.Telephone
 import dev.clean.play.game.Vote
 import dev.clean.play.game.Hue
 import dev.clean.play.game.Kind
@@ -125,6 +126,13 @@ internal fun howToPlay(gameId: String): List<String> = when (gameId) {
         "Too obvious and the impostor catches on. Too vague and you look like the impostor.",
         "When everyone taps Ready to vote, vote for who you think it is. Votes are secret until all are in.",
         "Most votes on the impostor? They get one guess at the word to steal the win. Anyone else, or a tie, and the impostor wins.",
+        "Played in the browser: guests scan the code; the host plays on this phone.",
+    )
+    Telephone.id -> listOf(
+        "Everyone writes a short phrase.",
+        "Each phrase passes to the next player, who draws it. The next one describes that drawing in words, the next draws that, and so on.",
+        "You only ever see the one step before yours.",
+        "At the end, whoever started each chain shows it step by step. No points: just watch it go wrong.",
         "Played in the browser: guests scan the code; the host plays on this phone.",
     )
     Vote.id -> listOf(
@@ -234,6 +242,9 @@ internal fun GameBadge(gameId: String, size: Dp = 44.dp) {
                 Wire(Hue.RED, false, Modifier.fillMaxWidth(), size * 0.26f)
                 Wire(Hue.YELLOW, true, Modifier.fillMaxWidth(), size * 0.26f)
                 Wire(Hue.BLUE, false, Modifier.fillMaxWidth(), size * 0.26f)
+            }
+            Telephone.id -> Surface(Modifier.size(size * 0.86f), shape = RoundedCornerShape(size * 0.2f), color = MaterialTheme.colorScheme.primary) {
+                Box(contentAlignment = Alignment.Center) { Glyph("✎︎", size * 0.5f, MaterialTheme.colorScheme.onPrimary, bold = true) }
             }
             Vote.id -> Surface(Modifier.size(size * 0.86f), shape = RoundedCornerShape(size * 0.2f), color = MaterialTheme.colorScheme.primary) {
                 Box(contentAlignment = Alignment.Center) { Glyph("✓", size * 0.5f, MaterialTheme.colorScheme.onPrimary, bold = true) }

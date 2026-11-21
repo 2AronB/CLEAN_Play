@@ -8,9 +8,10 @@ const val MAX_NAME_LENGTH = 20
 const val MAX_TEXT_LENGTH = 100
 const val JOIN_CODE_LENGTH = 4
 private const val MAX_ID_LENGTH = 40
-private const val MAX_MESSAGE_BYTES = 8 * 1024
+// Room for a Telephone chain with its drawings (F1d), still under Nearby's 32 KB per message.
+private const val MAX_MESSAGE_BYTES = 20 * 1024
 private const val MAX_GAME_ID_LENGTH = 12
-private const val MAX_GAME_DATA_LENGTH = 2000
+private const val MAX_GAME_DATA_LENGTH = 16000
 private const val MAX_OPTION = 9
 
 data class Player(

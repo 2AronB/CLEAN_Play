@@ -9,7 +9,7 @@
   CLEAN Play in a web browser (D-041). Served by the host's phone on the local network;
   it loads nothing from anywhere else. It speaks the same messages as the app
   (session/Protocol.kt) over a WebSocket, and only ever receives this player's own view.
-  Crazy Eights, Liar's Dice, Impostor and Vote. The host's own app shows this same page for
+  Crazy Eights, Liar's Dice, Impostor, Vote and Telephone. The host's own app shows this same page for
   games that have no app screen (D-043), with "#host=<key>" in the address.
 -->
 <style>
@@ -34,7 +34,15 @@
     --page: #F4FBF8; --raised: #E5F0EC; --high: #D6E5E0; --ink: #161D1B; --soft: #3F4946; --line: #6F7976;
     --primary: #006A60; --on-primary: #FFFFFF; --container: #9EF2E4; --on-container: #00201C;
   }
+  body.telephone {
+    --page: #FAF8FF; --raised: #EEEDF7; --high: #E2E1EC; --ink: #1A1B21; --soft: #45464F; --line: #767680;
+    --primary: #3B5BA9; --on-primary: #FFFFFF; --container: #DBE1FF; --on-container: #00174B;
+  }
   @media (prefers-color-scheme: dark) {
+    body.telephone {
+      --page: #121318; --raised: #1E1F25; --high: #292A30; --ink: #E3E2E9; --soft: #C5C6D0; --line: #8F909A;
+      --primary: #B3C5FF; --on-primary: #002B75; --container: #224290; --on-container: #DBE1FF;
+    }
     body.vote {
       --page: #0E1513; --raised: #19211F; --high: #232B29; --ink: #DDE4E1; --soft: #BEC9C5; --line: #899390;
       --primary: #82D5C8; --on-primary: #003731; --container: #005047; --on-container: #9EF2E4;
@@ -158,6 +166,13 @@
   .tally .grow { flex: 1; }
   .tally .imp { color: var(--primary); font-weight: 700; }
   body.embedded #app { padding-top: 4px; }
+  .telephone-canvas { width: min(100%, 320px); aspect-ratio: 1; align-self: center; background: #FFFFFF;
+    border-radius: 16px; border: 1.5px solid var(--line); touch-action: none; display: block; }
+  .telephone-canvas.pad { width: min(100%, 420px, calc(100vh - 330px)); width: min(100%, 420px, calc(100dvh - 330px)); min-width: 200px; }
+  .telephone-tools { display: flex; gap: 8px; justify-content: center; }
+  .telephone-entry { display: flex; flex-direction: column; gap: 6px; }
+  .telephone-entry .said { background: var(--container); color: var(--on-container); border-radius: 18px; padding: 14px;
+    font-size: 22px; font-weight: 700; text-align: center; }
   .prompt { background: var(--container); color: var(--on-container); border-radius: 24px; padding: 20px 16px;
     font-size: 24px; font-weight: 700; text-align: center; line-height: 1.25; }
   .scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
@@ -184,8 +199,8 @@
 const SEP = "\u001F";
 const PROTOCOL_VERSION = 6;
 const MAX_NAME = 20;
-const GAME_TITLES = { eights: "Crazy Eights", dice: "Liar's Dice", defuse: "CLEAN Defuse", impostor: "Impostor", vote: "Vote" };
-const PLAYABLE = new Set(["dice", "eights", "impostor", "vote"]); // games this page can draw
+const GAME_TITLES = { eights: "Crazy Eights", dice: "Liar's Dice", defuse: "CLEAN Defuse", impostor: "Impostor", vote: "Vote", telephone: "Telephone" };
+const PLAYABLE = new Set(["dice", "eights", "impostor", "vote", "telephone"]); // games this page can draw
 const REJECTED = {
   FULL: "This game is full.",
   VERSION: "This game is on a different version of CLEAN Play.",
@@ -207,6 +222,12 @@ const RULES = {
     "Too obvious and the impostor catches on. Too vague and you look like the impostor.",
     "When everyone taps Ready to vote, vote for who you think it is. Votes are secret until all are in.",
     "Most votes on the impostor? They get one guess at the word to steal the win. Anyone else, or a tie, and the impostor wins.",
+  ],
+  telephone: [
+    "Everyone writes a short phrase.",
+    "Each phrase passes to the next player, who draws it. The next one describes that drawing in words, the next draws that, and so on.",
+    "You only ever see the one step before yours.",
+    "At the end, whoever started each chain shows it step by step. No points: just watch it go wrong.",
   ],
   vote: [
     "Ten prompts. Answer each one in secret on your phone.",
@@ -379,6 +400,8 @@ function nameOf(id) { return id === s.myId ? "You" : (s.players.find(p => p.id =
 function setGameLook(game) { document.body.className = (PLAYABLE.has(game) ? game : "") + (HOST_KEY ? " embedded" : ""); }
 
 function render() {
+  // While someone is typing or drawing, other players handing in must not wipe it.
+  if (s.screen === "game" && s.game === "telephone" && telephoneKeepWork()) return;
   const app = document.getElementById("app");
   const screen = { join: joinScreen, connecting: connectingScreen, lobby: lobbyScreen, game: gameScreen }[s.screen]();
   app.replaceChildren(...screen);
@@ -493,6 +516,7 @@ function gameScreen() {
   if (s.game === "eights") return eightsScreen();
   if (s.game === "impostor") return impostorScreen();
   if (s.game === "vote") return voteScreen();
+  if (s.game === "telephone") return telephoneScreen();
   if (s.game !== "dice") {
     setGameLook(null);
     return [h("main", null,
@@ -875,6 +899,163 @@ function voteScreen() {
 
   return [
     h("main", null, gameBar("vote"), lostBanner(),
+      away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
+      body),
+    footer.length ? h("footer", null, footer) : null,
+  ].filter(Boolean);
+}
+
+// ---- Telephone (game/Telephone.kt TelephoneView) ----
+const T_DIGITS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+const T_MAX_TEXT = 60, T_MAX_DRAWING = 3000, T_GRID = 4095;
+const tp = { key: null, strokes: [], text: "", waitEl: null, pad: null };
+
+function decodeTelephone(text) {
+  const f = text.split(";");
+  if (f.length !== 13 || !"PRD".includes(f[0])) return null;
+  const list = t => (t ? t.split(",") : []);
+  return { phase: f[0], step: +f[1], steps: +f[2], order: list(f[3]), waitingFor: list(f[4]), prompt: f[5],
+    handedIn: f[6] === "1", starter: f[7], chainIndex: +f[8], chains: +f[9], revealer: f[10],
+    shown: f[11] ? f[11].split("|").map(p => { const i = p.indexOf("="); return { author: p.slice(0, i), entry: p.slice(i + 1) }; }) : [],
+    chainLength: +f[12] };
+}
+
+/** Strokes of [x, y] points on a 0..4095 grid <-> the compact text the game stores. */
+function encodeStrokes(strokes) {
+  const pt = v => T_DIGITS[v >> 6] + T_DIGITS[v & 63];
+  let kept = strokes.filter(st => st.length > 0);
+  let text = kept.map(st => st.map(([x, y]) => pt(x) + pt(y)).join("")).join(".");
+  // Too detailed: drop every other point (keeping the ends) until it fits.
+  while (text.length > T_MAX_DRAWING) {
+    kept = kept.map(st => st.length <= 2 ? st : st.filter((_, i) => i % 2 === 0 || i === st.length - 1));
+    text = kept.map(st => st.map(([x, y]) => pt(x) + pt(y)).join("")).join(".");
+    if (kept.every(st => st.length <= 2) && text.length > T_MAX_DRAWING) { kept = kept.slice(0, -1); text = kept.map(st => st.map(([x, y]) => pt(x) + pt(y)).join("")).join("."); }
+  }
+  return text;
+}
+function decodeStrokes(text) {
+  const val = (a, b) => T_DIGITS.indexOf(a) * 64 + T_DIGITS.indexOf(b);
+  return text.split(".").map(st => { const pts = []; for (let i = 0; i + 3 < st.length; i += 4) pts.push([val(st[i], st[i + 1]), val(st[i + 2], st[i + 3])]); return pts; });
+}
+function paint(canvas, strokes) {
+  const c = canvas.getContext("2d"), n = canvas.width, k = n / T_GRID;
+  c.fillStyle = "#FFFFFF"; c.fillRect(0, 0, n, n);
+  c.strokeStyle = "#1B1B1F"; c.lineWidth = n / 90; c.lineCap = "round"; c.lineJoin = "round";
+  strokes.forEach(st => {
+    if (!st.length) return;
+    c.beginPath(); c.moveTo(st[0][0] * k, st[0][1] * k);
+    if (st.length === 1) c.lineTo(st[0][0] * k + 0.1, st[0][1] * k);
+    st.forEach(([x, y]) => c.lineTo(x * k, y * k));
+    c.stroke();
+  });
+}
+function picture(strokesText, label) {
+  const canvas = h("canvas", { class: "telephone-canvas", width: 600, height: 600, role: "img", "aria-label": label });
+  paint(canvas, decodeStrokes(strokesText));
+  return canvas;
+}
+function drawingPad() {
+  const canvas = h("canvas", { class: "telephone-canvas pad", width: 800, height: 800, "aria-label": "Drawing area" });
+  let current = null;
+  const at = e => { const r = canvas.getBoundingClientRect();
+    return [Math.max(0, Math.min(T_GRID, Math.round((e.clientX - r.left) / r.width * T_GRID))), Math.max(0, Math.min(T_GRID, Math.round((e.clientY - r.top) / r.height * T_GRID)))]; };
+  canvas.addEventListener("pointerdown", e => { canvas.setPointerCapture(e.pointerId); current = [at(e)]; tp.strokes.push(current); paint(canvas, tp.strokes); e.preventDefault(); });
+  canvas.addEventListener("pointermove", e => {
+    if (!current) return;
+    const p = at(e), last = current[current.length - 1];
+    if (Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]) < 24) return; // skip tiny moves: keeps drawings small
+    current.push(p); paint(canvas, tp.strokes);
+  });
+  const end = () => { current = null; };
+  canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
+  paint(canvas, tp.strokes);
+  tp.pad = canvas;
+  return canvas;
+}
+
+function telephoneKey(v) { return v && v.phase === "P" && !v.handedIn ? `${v.step}|${v.prompt}` : null; }
+function waitingText(v) { return v.waitingFor.length ? `Waiting for ${v.waitingFor.map(nameOf).join(", ")}` : ""; }
+
+/** Same step, still working: only refresh the "waiting for" line. True if that was enough. */
+function telephoneKeepWork() {
+  const v = decodeTelephone(s.view || "");
+  const key = telephoneKey(v);
+  if (!key || key !== tp.key || !tp.waitEl || !tp.waitEl.isConnected || s.lost || s.players.some(p => !p.connected)) return false;
+  tp.waitEl.textContent = waitingText(v);
+  return true;
+}
+
+function telephoneScreen() {
+  setGameLook("telephone");
+  const v = decodeTelephone(s.view || "");
+  if (!v) return [h("main", null, h("p", null, "Something went wrong reading the game."))];
+  const away = s.players.filter(p => !p.connected);
+  const paused = away.length > 0 || s.lost;
+  const key = telephoneKey(v);
+  if (key !== tp.key) { tp.key = key; tp.strokes = []; tp.text = ""; }
+  tp.waitEl = null;
+  const body = [], footer = [];
+
+  if (v.phase === "P") {
+    const drawing = v.step % 2 === 1;
+    body.push(h("p", { class: "soft center" }, `Step ${v.step + 1} of ${v.steps}`));
+    if (v.handedIn) {
+      body.push(h("p", { class: "headline" }, "Handed in!"));
+      tp.waitEl = h("p", { class: "soft center" }, waitingText(v));
+      body.push(tp.waitEl);
+    } else if (drawing) {
+      body.push(h("p", { class: "center" }, "Draw this. No letters or numbers!"));
+      body.push(h("div", { class: "prompt" }, v.prompt.replace(/^T:/, "")));
+      body.push(drawingPad());
+      body.push(h("div", { class: "telephone-tools" },
+        h("button", { class: "tonal", onclick: () => { tp.strokes.pop(); paint(tp.pad, tp.strokes); } }, "Undo"),
+        h("button", { class: "tonal", onclick: () => { tp.strokes = []; paint(tp.pad, tp.strokes); } }, "Clear")));
+      tp.waitEl = h("p", { class: "soft center" }, waitingText(v));
+      body.push(tp.waitEl);
+      body.push(h("button", { disabled: paused, onclick: () => {
+        if (!tp.strokes.some(st => st.length)) return;
+        send("M", "D:" + encodeStrokes(tp.strokes));
+      } }, "Hand in my drawing"));
+    } else {
+      const first = v.step === 0;
+      if (first) body.push(h("p", { class: "center" }, "Write a short phrase for someone to draw: “a cat riding a bicycle”."));
+      else { body.push(h("p", { class: "center" }, "What is this? Describe the drawing in a few words.")); body.push(picture(v.prompt.replace(/^D:/, ""), "The drawing to describe")); }
+      const input = h("input", { maxlength: T_MAX_TEXT, placeholder: first ? "Your phrase" : "It's…", value: tp.text, autocomplete: "off",
+        oninput: e => { tp.text = e.target.value; } });
+      body.push(input);
+      tp.waitEl = h("p", { class: "soft center" }, waitingText(v));
+      body.push(tp.waitEl);
+      body.push(h("button", { disabled: paused, onclick: () => {
+        const t = Array.from(tp.text).filter(c => c >= " " && c <= "~" && c !== ";" && c !== "|").join("").trim();
+        if (t) send("M", "T:" + t);
+      } }, "Hand it in"));
+    }
+  } else if (v.phase === "R") {
+    body.push(h("p", { class: "soft center" }, `Chain ${v.chainIndex + 1} of ${v.chains}`));
+    body.push(h("p", { class: "headline" }, `${v.starter === s.myId ? "Your" : nameOf(v.starter) + "'s"} chain`));
+    if (tp.shownKey !== `${v.chainIndex}|${v.shown.length}`) {
+      // A new step was shown: bring it into view once it is on the page.
+      tp.shownKey = `${v.chainIndex}|${v.shown.length}`;
+      setTimeout(() => { const all = document.querySelectorAll(".telephone-entry"); if (all.length) all[all.length - 1].scrollIntoView({ block: "center", behavior: "smooth" }); }, 50);
+    }
+    v.shown.forEach((e, i) => {
+      const who = nameOf(e.author);
+      if (e.entry.startsWith("D:")) body.push(h("div", { class: "telephone-entry" }, h("strong", null, `${who} drew:`), picture(e.entry.slice(2), `${who}'s drawing`)));
+      else body.push(h("div", { class: "telephone-entry" }, h("strong", null, i === 0 ? `${who} wrote:` : `${who} thought it was:`), h("div", { class: "said" }, e.entry.slice(2))));
+    });
+    if (v.revealer === s.myId) {
+      footer.push(h("button", { disabled: paused, onclick: () => send("M", "N") },
+        v.shown.length < v.chainLength ? "Show the next step" : v.chainIndex + 1 < v.chains ? "Next chain" : "Finish"));
+    } else {
+      footer.push(h("p", { class: "soft center" }, `${nameOf(v.revealer)} is showing this chain.`));
+    }
+  } else {
+    body.push(h("p", { class: "headline" }, "That's every chain!"));
+    body.push(afterGameLine());
+  }
+
+  return [
+    h("main", null, gameBar("telephone"), lostBanner(),
       away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
       body),
     footer.length ? h("footer", null, footer) : null,

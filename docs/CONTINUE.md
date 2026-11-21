@@ -35,10 +35,10 @@ pass, merge it into `main` without asking (never push).
   players on this phone. A row of names at the top switches whose screen is
   shown; you act as that player. "Disconnect" drops the shown player so pause,
   rejoin and "Carry on without" can be tried. No radio, no permissions.
-- Five games: Crazy Eights (2–5), Liar's Dice (2–8), CLEAN Defuse (2–8, with
+- Six games: Crazy Eights (2–5), Liar's Dice (2–8), CLEAN Defuse (2–8, with
   Difficulty and a per-phone colour-labels switch), and browser-only Impostor
-  (3–12) and Vote (3–12): the host plays those on the same page inside the
-  app. Lobbies take up to 12. See PRODUCT.
+  (3–12), Vote (3–12) and Telephone (4–12): the host plays those on the same
+  page inside the app. Lobbies take up to 12. See PRODUCT.
 - A game screen: a one-line bar (name, **? Rules**, **⋮** with End game /
   Leave / Colour labels); pinned under it the thing everyone looks at (draw
   pile and card to beat; the bid; Defuse's clock, mistakes, lamp, serial
@@ -236,14 +236,20 @@ a point for picking the room's favourite, none if nobody agrees) and three
 `game/VotePrompts.kt`: **the owner should skim them**. Seen on the emulator
 with two browser guests: a "who" prompt answered and revealed; the number,
 reveal and final screens checked by feeding the page sample views.
-F1d Telephone: started, **not finished, not in main**. Branch
-`claude/f1d-telephone-wip` holds `game/Telephone.kt` (rules: 4–12 players,
-write / draw / describe, at most 8 steps, each chain revealed step by step by
-its starter) and `TelephoneTest.kt`; tests not yet run. Still to do: raise the
-message limits for drawings (game data 2000 -> ~16000 characters, messages
-8 KB -> ~20 KB, under Nearby's 32 KB; WebSocket frames 16 KB -> ~24 KB), the
-page's drawing canvas and reveal, registration (Games.all, WEB_GAMES, theme,
-badge, rules), emulator check, merge.
+F1d done (2026-11-21): Telephone (4–12), page-only. Everyone writes a
+phrase; it passes round: draw, describe, draw…, at most 8 steps; each chain's
+starter then reveals it step by step. Drawings are finger strokes sent as
+compact text (at most 3000 characters each). To carry a chain with its
+drawings, the message limits went up: game data 2000 -> 16000 characters,
+messages 8 KB -> 20 KB (under Nearby's 32 KB), browser frames 16 -> 24 KB.
+A player leaving mid-round ends the game (the chains no longer line up with
+the seats); during the reveal it carries on. Seen on the emulator, host in the
+app plus three browser guests: phrases, a touch drawing on the host and a
+mouse drawing in a browser each arriving on the next player's screen, typing
+kept while others hand in, describing, and the reveal step by step on every
+screen. Not seen: a whole game to "That's every chain!" (covered by tests).
+F2 (Charades, Bluff, Bid) is being built by three parallel threads; see
+docs/f2/BRIEF.md. The coordinator merges them.
 
 Owner, next time: install 0.7.0-family (wire protocol 6, so every app phone
 needs it), skim the Impostor words and Vote prompts, and try Crazy Eights,
