@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import dev.clean.play.game.Games
+import dev.clean.play.game.Charades
 import dev.clean.play.game.BidGame
 import dev.clean.play.game.CrazyEights
 import dev.clean.play.game.Impostor

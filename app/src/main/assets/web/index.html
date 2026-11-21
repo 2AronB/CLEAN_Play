@@ -46,7 +46,15 @@
     --page: #FFF8F7; --raised: #F7E9E7; --high: #EDD8D5; --ink: #231918; --soft: #534341; --line: #857371;
     --primary: #A4262C; --on-primary: #FFFFFF; --container: #FFDAD7; --on-container: #410005;
   }
+  body.charades {
+    --page: #FFF8F9; --raised: #F6E8EC; --high: #EBD8DE; --ink: #22191C; --soft: #574148; --line: #8A7178;
+    --primary: #A2316B; --on-primary: #FFFFFF; --container: #FFD8E7; --on-container: #3E0021;
+  }
   @media (prefers-color-scheme: dark) {
+    body.charades {
+      --page: #191113; --raised: #261C1F; --high: #33272A; --ink: #EFDFE2; --soft: #DBBFC6; --line: #A38A90;
+      --primary: #FFB0CC; --on-primary: #620A3B; --container: #831D53; --on-container: #FFD8E7;
+    }
     body.bid {
       --page: #1A1110; --raised: #271D1C; --high: #342827; --ink: #F1DEDC; --soft: #D8C2BF; --line: #A08C8A;
       --primary: #FFB3AE; --on-primary: #680011; --container: #8C1520; --on-container: #FFDAD7;
@@ -181,6 +189,11 @@
   .tally div + div { border-top: 1px solid var(--high); }
   .tally .grow { flex: 1; }
   .tally .imp { color: var(--primary); font-weight: 700; }
+  .charades-clock { font-size: 56px; font-weight: 800; text-align: center; line-height: 1; font-variant-numeric: tabular-nums; }
+  .charades-clock.low { color: var(--primary); }
+  .charades-words { display: flex; flex-wrap: wrap; gap: 6px; }
+  .charades-words span { background: var(--raised); border-radius: 999px; padding: 6px 12px; font-size: 15px; }
+  .charades-words small { color: var(--soft); }
   body.embedded #app { padding-top: 4px; }
   .telephone-canvas { width: min(100%, 320px); aspect-ratio: 1; align-self: center; background: #FFFFFF;
     border-radius: 16px; border: 1.5px solid var(--line); touch-action: none; display: block; }
@@ -297,6 +310,13 @@ const RULES = {
     "Then all bids are shown. The highest bid that nobody else matched wins the prize and scores its value.",
     "No bid left unmatched? The prize carries over and is added to the next one.",
     "Every card you bid is used up. After 13 rounds the highest score wins; a prize still carried over is lost.",
+  ],
+  charades: [
+    "Take turns to act: two turns each with 3 to 5 players, one each with 6 or more.",
+    "On your turn, tap Start my turn. Your phone shows a word and a 60-second clock. Act it out: no talking, no pointing at things.",
+    "Everyone else shouts guesses. Their phones never show the word.",
+    "Guessed? Tap Got it, then who guessed it: you both score 1. Too hard? Skip it, no points.",
+    "When time runs out, the next player starts their turn. Most points at the end wins.",
   ],
   eights: [
     "Play a card that matches the top card's suit or number.",
@@ -576,6 +596,7 @@ function bidPieces(count, face, big) {
 
 function gameScreen() {
   if (s.game === "eights") return eightsScreen();
+  if (s.game === "charades") return charadesScreen();
   if (s.game === "bid") return bidScreen();
   if (s.game === "bluff") return bluffScreen();
   if (s.game === "impostor") return impostorScreen();
@@ -1327,6 +1348,89 @@ function bidScreen() {
 
   return [
     h("main", null, gameBar("bid"), lostBanner(),
+      away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
+      body),
+    footer.length ? h("footer", null, footer) : null,
+  ].filter(Boolean);
+}
+
+// ---- Charades (game/Charades.kt CharadesView) ----
+function decodeCharades(text) {
+  const f = text.split(";");
+  if (f.length !== 10 || !"WACD".includes(f[0])) return null;
+  const pairs = t => (t ? t.split(",") : []).map(p => { const [a, b] = p.split("="); return [a, b]; });
+  return { phase: f[0], turn: +f[1], turns: +f[2], actor: f[3], seconds: +f[4], category: f[5], word: f[6],
+    guessed: pairs(f[7]).map(([word, by]) => ({ word, by })), lastActor: f[8], scores: pairs(f[9]).map(([id, n]) => ({ id, points: +n })) };
+}
+
+function charadesScreen() {
+  setGameLook("charades");
+  const v = decodeCharades(s.view || "");
+  if (!v) return [h("main", null, h("p", null, "Something went wrong reading the game."))];
+  const away = s.players.filter(p => !p.connected);
+  const paused = away.length > 0 || s.lost;
+  const body = [], footer = [];
+  const me = v.actor === s.myId;
+  const clock = () => h("div", { class: "charades-clock" + (v.seconds <= 10 ? " low" : "") },
+    `${Math.floor(v.seconds / 60)}:${String(v.seconds % 60).padStart(2, "0")}`);
+  const words = (title, empty) => [h("h2", null, title),
+    v.guessed.length ? h("div", { class: "charades-words" }, v.guessed.map(g => h("span", null, g.word + " ", h("small", null, "· " + nameOf(g.by)))))
+      : h("p", { class: "soft" }, empty)];
+  const board = final => {
+    const rows = v.scores.slice().sort((a, b) => b.points - a.points);
+    const top = rows.length ? rows[0].points : 0;
+    return h("div", { class: "tally" }, rows.map(r => h("div", null,
+      h("span", { class: "grow" + (final && r.points === top ? " imp" : "") }, nameOf(r.id) + (r.id === v.actor && "AC".includes(v.phase) ? " · acting" : "")),
+      h("strong", null, String(r.points)))));
+  };
+
+  if (v.phase === "D") {
+    const top = Math.max(...v.scores.map(x => x.points));
+    const winners = v.scores.filter(x => x.points === top).map(x => x.id);
+    body.push(h("p", { class: "headline" + (winners.includes(s.myId) ? " mine" : "") },
+      winners.length > 1 ? `A tie: ${winners.map(nameOf).join(" and ")}!` : winners[0] === s.myId ? "You win!" : `${nameOf(winners[0])} wins!`));
+    if (v.lastActor) body.push(...words(`${nameOf(v.lastActor)}'s last turn`, "Nothing guessed."));
+    body.push(h("h2", null, "Scores"));
+    body.push(board(true));
+    body.push(afterGameLine());
+  } else if (v.phase === "W") {
+    body.push(h("p", { class: "soft center" }, `Turn ${v.turn} of ${v.turns}`));
+    if (v.lastActor) {
+      body.push(h("p", { class: "headline" }, "Time's up!"));
+      body.push(...words(`${v.lastActor === s.myId ? "Your" : nameOf(v.lastActor) + "'s"} turn`, "Nothing guessed."));
+    }
+    body.push(h("p", { class: "headline" + (me ? " mine" : "") }, me ? "Your turn to act!" : `${nameOf(v.actor)} acts next`));
+    body.push(h("p", { class: "soft center" }, me ? "Stand where everyone can see you. No talking!" : "Get ready to shout your guesses."));
+    body.push(h("h2", null, "Scores"));
+    body.push(board(false));
+    if (me) footer.push(h("button", { disabled: paused, onclick: () => send("M", "S") }, "Start my turn"));
+    else footer.push(h("p", { class: "soft center" }, `Waiting for ${nameOf(v.actor)} to start.`));
+  } else if (me) {
+    body.push(clock());
+    body.push(h("div", { class: "secret" }, h("span", null, `${v.category} · act this out`), h("span", { class: "big" }, v.word),
+      h("span", { class: "soft" }, "No talking. Keep your screen to yourself.")));
+    if (v.phase === "C") {
+      body.push(h("p", { class: "headline" }, "Who guessed it?"));
+      body.push(h("div", { class: "choices" }, v.scores.filter(x => x.id !== s.myId).map(x =>
+        h("button", { class: "choice", disabled: paused, onclick: () => send("M", `G:${x.id}`) }, nameOf(x.id)))));
+      footer.push(h("button", { class: "tonal", disabled: paused, onclick: () => send("M", "B") }, "Back: not guessed yet"));
+    } else {
+      footer.push(h("div", { class: "row" },
+        h("button", { class: "tonal grow", disabled: paused, onclick: () => send("M", "K") }, "Skip"),
+        h("button", { class: "grow", disabled: paused, onclick: () => send("M", "Y") }, "Got it")));
+    }
+    body.push(...words("Guessed this turn", "Nothing yet."));
+  } else {
+    body.push(clock());
+    body.push(h("p", { class: "headline" }, `${nameOf(v.actor)} is acting`));
+    body.push(h("p", { class: "soft center" }, v.phase === "C" ? "Got it! Picking who guessed…" : "Shout your guesses!"));
+    body.push(...words("Guessed this turn", "Nothing yet."));
+    body.push(h("h2", null, "Scores"));
+    body.push(board(false));
+  }
+
+  return [
+    h("main", null, gameBar("charades"), lostBanner(),
       away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
       body),
     footer.length ? h("footer", null, footer) : null,
