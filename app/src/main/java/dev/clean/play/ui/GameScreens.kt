@@ -75,6 +75,7 @@ import dev.clean.play.game.DiceView
 import dev.clean.play.game.EightsView
 import dev.clean.play.game.Impostor
 import dev.clean.play.game.Vote
+import dev.clean.play.game.Bluff
 import dev.clean.play.game.Hue
 import dev.clean.play.game.Kind
 import dev.clean.play.game.LiarsDice
@@ -133,6 +134,14 @@ internal fun howToPlay(gameId: String): List<String> = when (gameId) {
         "Number prompts: pick from 1 to 10. Whoever is closest to the room's average scores a point.",
         "When everyone has answered, all answers are shown. Talk about it, then everyone taps Next.",
         "Most points after the last prompt wins.",
+        "Played in the browser: guests scan the code; the host plays on this phone.",
+    )
+    Bluff.id -> listOf(
+        "Seven rounds. Each shows a true fact with a blank.",
+        "Type a fake answer that sounds true. Nobody sees the fakes until all are in.",
+        "Then every phone shows the fakes and the real answer, mixed up. Pick the one you think is true (not your own).",
+        "+2 for picking the truth. +1 for each player your fake fools.",
+        "After each round, see who wrote what, then everyone taps Next. Most points wins.",
         "Played in the browser: guests scan the code; the host plays on this phone.",
     )
     else -> emptyList()
@@ -240,6 +249,9 @@ internal fun GameBadge(gameId: String, size: Dp = 44.dp) {
             }
             Impostor.id -> Surface(Modifier.size(size * 0.86f), shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary) {
                 Box(contentAlignment = Alignment.Center) { Glyph("?", size * 0.5f, MaterialTheme.colorScheme.onPrimary, bold = true) }
+            }
+            Bluff.id -> Surface(Modifier.size(size * 0.86f), shape = RoundedCornerShape(size * 0.2f), color = MaterialTheme.colorScheme.primary) {
+                Box(contentAlignment = Alignment.Center) { Glyph("?!", size * 0.42f, MaterialTheme.colorScheme.onPrimary, bold = true) }
             }
         }
     }

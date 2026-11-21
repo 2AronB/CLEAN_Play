@@ -17,6 +17,7 @@ import dev.clean.play.game.CrazyEights
 import dev.clean.play.game.Impostor
 import dev.clean.play.game.LiarsDice
 import dev.clean.play.game.Vote
+import dev.clean.play.game.Bluff
 import dev.clean.play.net.CombinedHostTransport
 import dev.clean.play.net.FoundHost
 import dev.clean.play.net.LocalHotspot
@@ -394,6 +395,6 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         const val TICK_MS = 250L
         const val ADDRESS_CHECK_TICKS = 12
         /** The games the browser page can draw so far (W1 prototype: Liar's Dice only). */
-        val WEB_GAMES = setOf(LiarsDice.id, CrazyEights.id, Impostor.id, Vote.id)
+        val WEB_GAMES = setOf(LiarsDice.id, CrazyEights.id, Impostor.id, Vote.id, Bluff.id)
     }
 }
