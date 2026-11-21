@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.clean.play.Ui
 import dev.clean.play.game.Bid
+import dev.clean.play.game.BidGame
 import dev.clean.play.game.Card as PlayingCard
 import dev.clean.play.game.CrazyEights
 import dev.clean.play.game.Defuse
@@ -133,6 +134,14 @@ internal fun howToPlay(gameId: String): List<String> = when (gameId) {
         "Number prompts: pick from 1 to 10. Whoever is closest to the room's average scores a point.",
         "When everyone has answered, all answers are shown. Talk about it, then everyone taps Next.",
         "Most points after the last prompt wins.",
+        "Played in the browser: guests scan the code; the host plays on this phone.",
+    )
+    BidGame.id -> listOf(
+        "Everyone holds cards 1 to 13. Each round one prize card from 1 to 13 is turned up.",
+        "Pick one of your cards to bid, in secret. You can change it until everyone has bid.",
+        "Then all bids are shown. The highest bid that nobody else matched wins the prize and scores its value.",
+        "No bid left unmatched? The prize carries over and is added to the next one.",
+        "Every card you bid is used up. After 13 rounds the highest score wins; a prize still carried over is lost.",
         "Played in the browser: guests scan the code; the host plays on this phone.",
     )
     else -> emptyList()
@@ -240,6 +249,14 @@ internal fun GameBadge(gameId: String, size: Dp = 44.dp) {
             }
             Impostor.id -> Surface(Modifier.size(size * 0.86f), shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary) {
                 Box(contentAlignment = Alignment.Center) { Glyph("?", size * 0.5f, MaterialTheme.colorScheme.onPrimary, bold = true) }
+            }
+            BidGame.id -> Surface(
+                Modifier.size(size * 0.62f, size * 0.86f),
+                shape = RoundedCornerShape(size * 0.1f),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
+            ) {
+                Box(contentAlignment = Alignment.Center) { Glyph("13", size * 0.34f, MaterialTheme.colorScheme.onPrimaryContainer, bold = true) }
             }
         }
     }
