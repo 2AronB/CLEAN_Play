@@ -256,6 +256,16 @@ class became `.dice-bid` (the page puts the game id on `<body>`, so Bid's
 whole page turned huge). Content to skim: 200 Charades words
 (`game/CharadesWords.kt`), 84 Bluff facts (`game/BluffFacts.kt`; bluff.md
 lists the few worth a second look).
+Checks at merge: `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug`
+passed, 169 unit tests, 0 failures, lint 0 errors (same 2 version warnings).
+A CharadesTest loop that never ended was fixed (the Charades thread had not
+got as far as running the build). Seen on the emulator, host in the app plus
+three browser guests: Charades (only the actor's phone and data hold the word;
+Got it, pick the guesser, both score; time's up passes the turn), Bluff (the
+real answer and a copied fake turned away privately; picks; reveal and
+scoring), Bid (bids hidden until all in; matched 12s crossed out, the 9 wins).
+Not seen: any of the three played to the end, dark/light of every screen,
+Liar's Dice after the `.dice-bid` rename (one class name, used in one place).
 
 Owner, next time: install 0.8.0-family (wire protocol 6, so every app phone
 needs it), skim the Impostor words, Vote prompts, Charades words and Bluff

@@ -397,7 +397,7 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         const val TICK_MS = 250L
         const val ADDRESS_CHECK_TICKS = 12
-        /** The games the browser page can draw so far (W1 prototype: Liar's Dice only). */
+        /** The games the browser page can draw: all but Defuse. */
         val WEB_GAMES = setOf(LiarsDice.id, CrazyEights.id, Impostor.id, Vote.id, Telephone.id, Bluff.id, BidGame.id, Charades.id)
     }
 }
