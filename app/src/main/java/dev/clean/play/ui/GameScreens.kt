@@ -75,6 +75,7 @@ import dev.clean.play.game.DiceView
 import dev.clean.play.game.EightsView
 import dev.clean.play.game.Impostor
 import dev.clean.play.game.Vote
+import dev.clean.play.game.Charades
 import dev.clean.play.game.Hue
 import dev.clean.play.game.Kind
 import dev.clean.play.game.LiarsDice
@@ -133,6 +134,14 @@ internal fun howToPlay(gameId: String): List<String> = when (gameId) {
         "Number prompts: pick from 1 to 10. Whoever is closest to the room's average scores a point.",
         "When everyone has answered, all answers are shown. Talk about it, then everyone taps Next.",
         "Most points after the last prompt wins.",
+        "Played in the browser: guests scan the code; the host plays on this phone.",
+    )
+    Charades.id -> listOf(
+        "Take turns to act: two turns each with 3 to 5 players, one each with 6 or more.",
+        "On your turn, tap Start my turn. Your phone shows a word and a 60-second clock. Act it out: no talking, no pointing at things.",
+        "Everyone else shouts guesses. Their phones never show the word.",
+        "Guessed? Tap Got it, then who guessed it: you both score 1. Too hard? Skip it, no points.",
+        "When time runs out, the next player starts their turn. Most points at the end wins.",
         "Played in the browser: guests scan the code; the host plays on this phone.",
     )
     else -> emptyList()
@@ -240,6 +249,24 @@ internal fun GameBadge(gameId: String, size: Dp = 44.dp) {
             }
             Impostor.id -> Surface(Modifier.size(size * 0.86f), shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary) {
                 Box(contentAlignment = Alignment.Center) { Glyph("?", size * 0.5f, MaterialTheme.colorScheme.onPrimary, bold = true) }
+            }
+            Charades.id -> {
+                // A speech bubble with a slash through it: acting, no talking.
+                val fill = MaterialTheme.colorScheme.primary
+                val slash = MaterialTheme.colorScheme.onPrimary
+                Canvas(Modifier.size(size * 0.86f)) {
+                    val w = this.size.width
+                    val bubbleBottom = w * 0.72f
+                    drawRoundRect(fill, Offset(0f, w * 0.06f), androidx.compose.ui.geometry.Size(w, bubbleBottom - w * 0.06f), CornerRadius(w * 0.22f))
+                    val tail = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(w * 0.22f, bubbleBottom - 1f)
+                        lineTo(w * 0.18f, w * 0.98f)
+                        lineTo(w * 0.46f, bubbleBottom - 1f)
+                        close()
+                    }
+                    drawPath(tail, fill)
+                    drawLine(slash, Offset(w * 0.24f, w * 0.60f), Offset(w * 0.76f, w * 0.18f), strokeWidth = w * 0.1f, cap = StrokeCap.Round)
+                }
             }
         }
     }
