@@ -38,7 +38,15 @@
     --page: #FAF8FF; --raised: #EEEDF7; --high: #E2E1EC; --ink: #1A1B21; --soft: #45464F; --line: #767680;
     --primary: #3B5BA9; --on-primary: #FFFFFF; --container: #DBE1FF; --on-container: #00174B;
   }
+  body.bluff {
+    --page: #FFF8F0; --raised: #F4EBDD; --high: #E8DDCB; --ink: #1F1B13; --soft: #4E4639; --line: #807667;
+    --primary: #7A5900; --on-primary: #FFFFFF; --container: #FFDF9E; --on-container: #261A00;
+  }
   @media (prefers-color-scheme: dark) {
+    body.bluff {
+      --page: #17130B; --raised: #231F16; --high: #2F2A20; --ink: #EBE1D4; --soft: #D1C5B4; --line: #9A8F80;
+      --primary: #F5BF48; --on-primary: #402D00; --container: #5C4300; --on-container: #FFDF9E;
+    }
     body.telephone {
       --page: #121318; --raised: #1E1F25; --high: #292A30; --ink: #E3E2E9; --soft: #C5C6D0; --line: #8F909A;
       --primary: #B3C5FF; --on-primary: #002B75; --container: #224290; --on-container: #DBE1FF;
@@ -184,6 +192,17 @@
   .bar-row .who small { display: block; color: var(--soft); font-size: 14px; }
   .bar-row .meter { height: 10px; border-radius: 5px; background: var(--primary); }
   .bar-row.win .who strong { color: var(--primary); }
+  .bluff-blank { display: inline-block; min-width: 3.5em; border-bottom: 3px solid currentColor; }
+  .bluff-fill { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+  .bluff-mine { background: var(--raised); border-radius: 16px; padding: 10px 14px; }
+  .bluff-option:disabled { opacity: 0.6; }
+  .bluff-option small, .bluff-row small { display: block; font-weight: 400; color: var(--soft); font-size: 14px; }
+  .bluff-option.on small { color: inherit; }
+  .bluff-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+  .bluff-row + .bluff-row { border-top: 1px solid var(--high); }
+  .bluff-row .grow { flex: 1; min-width: 0; display: block; padding: 0; }
+  .bluff-row.true { background: var(--container); color: var(--on-container); border-radius: 20px; }
+  .bluff-row.true small { color: inherit; }
   dialog { border: 0; border-radius: 24px; padding: 20px; background: var(--raised); color: var(--ink); max-width: 480px; }
   dialog::backdrop { background: rgba(0,0,0,0.4); }
   dialog ul { padding-left: 20px; margin: 8px 0 16px; }
@@ -199,8 +218,8 @@
 const SEP = "\u001F";
 const PROTOCOL_VERSION = 6;
 const MAX_NAME = 20;
-const GAME_TITLES = { eights: "Crazy Eights", dice: "Liar's Dice", defuse: "CLEAN Defuse", impostor: "Impostor", vote: "Vote", telephone: "Telephone" };
-const PLAYABLE = new Set(["dice", "eights", "impostor", "vote", "telephone"]); // games this page can draw
+const GAME_TITLES = { eights: "Crazy Eights", dice: "Liar's Dice", defuse: "CLEAN Defuse", impostor: "Impostor", vote: "Vote", telephone: "Telephone", bluff: "Bluff" };
+const PLAYABLE = new Set(["dice", "eights", "impostor", "vote", "telephone", "bluff"]); // games this page can draw
 const REJECTED = {
   FULL: "This game is full.",
   VERSION: "This game is on a different version of CLEAN Play.",
@@ -235,6 +254,13 @@ const RULES = {
     "Number prompts: pick from 1 to 10. Whoever is closest to the room's average scores a point.",
     "When everyone has answered, all answers are shown. Talk about it, then everyone taps Next.",
     "Most points after the last prompt wins.",
+  ],
+  bluff: [
+    "Seven rounds. Each shows a true fact with a blank.",
+    "Type a fake answer that sounds true. Nobody sees the fakes until all are in.",
+    "Then every phone shows the fakes and the real answer, mixed up. Pick the one you think is true (not your own).",
+    "+2 for picking the truth. +1 for each player your fake fools.",
+    "After each round, see who wrote what, then everyone taps Next. Most points wins.",
   ],
   eights: [
     "Play a card that matches the top card's suit or number.",
@@ -514,6 +540,7 @@ function bidPieces(count, face, big) {
 
 function gameScreen() {
   if (s.game === "eights") return eightsScreen();
+  if (s.game === "bluff") return bluffScreen();
   if (s.game === "impostor") return impostorScreen();
   if (s.game === "vote") return voteScreen();
   if (s.game === "telephone") return telephoneScreen();
@@ -1056,6 +1083,121 @@ function telephoneScreen() {
 
   return [
     h("main", null, gameBar("telephone"), lostBanner(),
+      away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
+      body),
+    footer.length ? h("footer", null, footer) : null,
+  ].filter(Boolean);
+}
+
+// ---- Bluff (game/Bluff.kt BluffView) ----
+const BLUFF_MAX = 40;
+function decodeBluff(text) {
+  const f = text.split(";");
+  if (f.length !== 18 || !"WPRD".includes(f[0])) return null;
+  const list = t => (t ? t.split(",") : []);
+  const pairs = t => list(t).map(p => { const [a, b] = p.split("="); return { id: a, value: +b }; });
+  return { phase: f[0], round: +f[1], rounds: +f[2], fact: f[3], order: list(f[4]), written: list(f[5]), myFake: f[6],
+    notice: f[7], options: list(f[8]), myOption: +f[9], picked: list(f[10]), myPick: +f[11], truth: +f[12],
+    authors: list(f[13]), picks: pairs(f[14]).map(x => ({ id: x.id, option: x.value })), gained: pairs(f[15]),
+    scores: pairs(f[16]).map(x => ({ id: x.id, points: x.value })), next: list(f[17]) };
+}
+
+/** As Bluff.clean on the host, after turning accents and curly quotes into plain letters the wire accepts. */
+function bluffClean(text) {
+  return text.normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[‘’]/g, "'").replace(/[“”]/g, "\"")
+    .replace(/[–—]/g, "-").replace(/[^ -~]|[;,=|]/g, "").replace(/ +/g, " ").trim().slice(0, BLUFF_MAX).trim();
+}
+
+/** The fact with its blank drawn as a line, or filled in with [answer]. */
+function bluffFact(fact, answer) {
+  const [before, after] = fact.split("___");
+  return h("div", { class: "prompt" }, before,
+    answer == null ? h("span", { class: "bluff-blank" }, " ") : h("span", { class: "bluff-fill" }, answer), after || "");
+}
+
+function bluffScreen() {
+  setGameLook("bluff");
+  const v = decodeBluff(s.view || "");
+  if (!v) return [h("main", null, h("p", null, "Something went wrong reading the game."))];
+  const away = s.players.filter(p => !p.connected);
+  const paused = away.length > 0 || s.lost;
+  const body = [], footer = [];
+  // The typed fake survives the page being redrawn while others send theirs.
+  if (v.phase !== "W") s.bluffRound = null;
+  else if (s.bluffRound !== v.round) { s.bluffRound = v.round; s.bluffDraft = v.myFake; s.bluffError = null; }
+
+  if (v.phase === "D") {
+    const top = Math.max(...v.scores.map(x => x.points));
+    const winners = v.scores.filter(x => x.points === top).map(x => x.id);
+    body.push(h("p", { class: "headline" + (winners.includes(s.myId) ? " mine" : "") },
+      winners.length > 1 ? `A tie: ${winners.map(nameOf).join(" and ")}!` : winners[0] === s.myId ? "You win!" : `${nameOf(winners[0])} wins!`));
+    body.push(h("p", { class: "soft center" }, "Best at spotting the truth and selling a fake."));
+    body.push(scoreboard(v, true));
+    body.push(afterGameLine());
+  } else if (v.phase === "W") {
+    body.push(h("p", { class: "soft center" }, `Round ${v.round + 1} of ${v.rounds}`));
+    body.push(bluffFact(v.fact, null));
+    const input = h("input", { id: "bluff-fake", maxlength: BLUFF_MAX, autocomplete: "off", autocapitalize: "none", spellcheck: "false",
+      placeholder: "A fake that sounds true", value: s.bluffDraft || "", disabled: paused,
+      oninput: e => { s.bluffDraft = e.target.value; },
+      onkeydown: e => { if (e.key === "Enter") submit(); } });
+    const submit = () => {
+      const fake = bluffClean(s.bluffDraft || "");
+      if (!fake) { s.bluffError = "Type a fake answer first."; return render(); }
+      s.bluffError = null; s.bluffDraft = fake;
+      send("M", `F:${fake}`);
+    };
+    body.push(h("div", { class: "tile" }, h("label", { for: "bluff-fake" }, v.myFake ? "Change your fake if you like" : "Your fake answer"), input));
+    const error = s.bluffError
+      || (v.notice === "T" ? "That's the real answer! Keep it to yourself and try another." : "")
+      || (v.notice === "D" ? "Someone already wrote that one. Try another." : "");
+    if (error) body.push(h("p", { class: "error" }, error));
+    if (v.myFake) body.push(h("div", { class: "bluff-mine" }, h("span", { class: "soft" }, "Your fake: "), h("strong", null, v.myFake)));
+    body.push(h("p", { class: "soft center" }, "Nobody sees the fakes until everyone has written one."));
+    footer.push(h("p", { class: "soft center" }, `${v.written.length} of ${v.order.length} fakes in`));
+    footer.push(h("button", { disabled: paused, onclick: submit }, v.myFake ? "Change my fake" : "Send my fake"));
+    if (document.activeElement && document.activeElement.id === "bluff-fake") {
+      queueMicrotask(() => { input.focus(); const n = input.value.length; input.setSelectionRange(n, n); });
+    }
+  } else if (v.phase === "P") {
+    body.push(h("p", { class: "soft center" }, `Round ${v.round + 1} of ${v.rounds}`));
+    body.push(bluffFact(v.fact, null));
+    body.push(h("p", { class: "headline" }, "Which one is true?"));
+    body.push(h("div", { class: "choices" }, v.options.map((text, i) => {
+      const mine = i === v.myOption, on = i === v.myPick;
+      return h("button", { class: "choice bluff-option" + (on ? " on" : ""), disabled: paused || mine, onclick: () => send("M", `P:${i}`) },
+        (on ? "✓ " : "") + text, mine && h("small", null, "your fake"));
+    })));
+    footer.push(h("p", { class: "soft center" }, `${v.picked.length} of ${v.order.length} picked` + (v.myPick >= 0 ? " · you can still change yours" : "")));
+  } else {
+    body.push(h("p", { class: "soft center" }, `Round ${v.round + 1} of ${v.rounds}`));
+    body.push(bluffFact(v.fact, v.options[v.truth]));
+    const fooled = i => v.picks.filter(p => p.option === i).map(p => nameOf(p.id));
+    const rows = v.options.map((text, i) => ({ text, i, author: v.authors[i], by: fooled(i) }))
+      .sort((a, b) => (b.i === v.truth) - (a.i === v.truth) || b.by.length - a.by.length);
+    body.push(h("div", { class: "tally" }, rows.map(r => {
+      const truth = r.i === v.truth;
+      return h("div", { class: "bluff-row" + (truth ? " true" : "") },
+        h("div", { class: "grow" }, h("strong", null, r.text),
+          h("small", null, truth ? "The truth" + (r.by.length ? ` · found by ${r.by.join(", ")}` : " · nobody found it")
+            : `Fake by ${nameOf(r.author)}` + (r.by.length ? ` · fooled ${r.by.join(", ")}` : " · fooled nobody"))),
+        h("strong", null, String(r.by.length)));
+    })));
+    const mine = (v.gained.find(x => x.id === s.myId) || { value: 0 }).value;
+    const others = v.gained.filter(x => x.value > 0 && x.id !== s.myId);
+    body.push(h("p", { class: "center" + (mine ? " mine headline" : " soft") },
+      mine ? `+${mine} for you!` : others.length ? `Points: ${others.map(x => `${nameOf(x.id)} +${x.value}`).join(", ")}` : "No points this round."));
+    if (mine && others.length) body.push(h("p", { class: "soft center" }, others.map(x => `${nameOf(x.id)} +${x.value}`).join(", ")));
+    body.push(h("h2", null, "Scores"));
+    body.push(scoreboard(v, false));
+    const waiting = v.next.includes(s.myId);
+    footer.push(h("p", { class: "soft center" }, `${v.next.length} of ${v.order.length} ready for the next round`));
+    footer.push(h("button", { disabled: paused || waiting, onclick: () => send("M", "N") },
+      waiting ? "Waiting for the others…" : v.round + 1 >= v.rounds ? "See the winner" : "Next round"));
+  }
+
+  return [
+    h("main", null, gameBar("bluff"), lostBanner(),
       away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
       body),
     footer.length ? h("footer", null, footer) : null,
