@@ -131,4 +131,4 @@ Update docs/CONTINUE.md after each completed slice or session: date, behavior,
 exact checks and results, data/dependency impact, outstanding manual acceptance
 and next step. Keep it short; archive history rather than appending
 conflicting "latest" notes. Update affected requirements and decisions.
-Source library: C:\Users\Kayli\Desktop\CLEAN Development\development .
+Source library: the `development` folder beside this project (`..\development`).
