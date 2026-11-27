@@ -271,15 +271,17 @@ Owner, next time: install 0.8.0-family (wire protocol 6, so every app phone
 needs it), skim the Impostor words, Vote prompts, Charades words and Bluff
 facts, and try the browser games with guests (docs/TEST-W1.md rows A12–A18).
 
-## Next action (W1)
-Owner: install the new build, pause the VPN and retry docs/TEST-W1.md
-(row A10 tries the screen locked). If it still fails, connect the phone to adb
-with CLEAN Play hosting on screen and tell the agent; it can test from the
-computer, which settles the Android 16 local-network question.
+**Owner result (reported 2026-11-27):** an earlier W1 build, when the browser
+had Liar's Dice only, was played by two Android phones and two newer iPhones
+in their browsers. It worked great. Earlier, 2026-11-20: a Galaxy S24 in Chrome
+(after allowing Nearby devices) and an iPhone 6s on iOS 15.8 also worked.
 
-## Next action (before W1)
-Owner runs docs/TEST-S6.md (it now covers the reworked screens) and says what
-they think of the look; fix what they find. After that the proposed order is
-in docs/PLAN.md "Next steps": two-phone checks, Defuse for real people (S7),
-the rest of the finished look (S3), safe to hand to strangers (S8), a
-borrowed-phones night. None of it is authorized yet.
+## Next action
+Owner, next (2026-11-27): work on two games next. Each needs a proposal in
+docs/PLAN.md and the owner's go-ahead before any code:
+1. **CLEAN Defuse in the browser**, so the bomb defuser no longer needs the app
+   on every phone (today it is the one app-only game).
+2. **A traitor game**: a new game with a hidden traitor (not Impostor reworked;
+   rules to be agreed with the owner).
+Still outstanding: try 0.8.0-family with guests (docs/TEST-W1.md A12–A18) and
+skim the word and fact lists.

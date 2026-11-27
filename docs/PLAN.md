@@ -290,4 +290,12 @@ the family night is the real test.
 | A VPN on the host phone (W1) | Android blocks other phones from reaching an app that a VPN covers; browser players cannot join. Seen on the owner's phone with Tailscale. | The lobby warns; the host pauses the VPN or excludes CLEAN Play. Nothing the app itself can change. |
 | Old Nearby library | Pinned to 19.3.0 because newer ones need newer build tools (D-024). | Revisit at the next toolchain upgrade across the CLEAN apps. |
 
+## Owner's next direction (2026-11-27, not yet proposed or approved)
+Browser play held up on real phones (two Androids, two newer iPhones, Liar's
+Dice; see docs/TEST-W1.md). The owner plans to work next on:
+- **CLEAN Defuse in the browser** (earlier left out as the largest, most
+  timing-sensitive page). Would make every game playable with one copy of the app.
+- **A traitor game**: hidden-traitor play, rules to be agreed.
+The agent writes a proposal for each here before building.
+
 Heist and the rest of the backlog are not planned.

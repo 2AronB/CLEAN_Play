@@ -2,7 +2,7 @@
 
 Needs **one Android phone** (13 or newer) with the test build (0.6.1-web) and
 **one iPhone** (any phone with a browser works; an iPhone is the point). About
-20 minutes. Nothing here has been run on real phones. Rows marked *(seen)* the
+20 minutes. Rows marked *(seen)* the
 agent saw on the emulator, with this computer's browser standing in for the
 iPhone; the rest it could not try.
 
@@ -20,6 +20,11 @@ players about 15 seconds after CLEAN Play left the screen. This one keeps
 hosting in the background and shows a "Hosting a CLEAN Play game"
 notification (D-042; seen on the emulator). For rows A1–A9 still keep CLEAN
 Play on screen, so a failure points at the network; A10 tries the background.
+
+**Owner result (reported 2026-11-27):** an earlier W1 build, when the browser
+had Liar's Dice only, was played by two Android phones and two newer iPhones
+in their browsers. It worked great. Earlier, 2026-11-20: a Galaxy S24 in Chrome
+(after allowing Nearby devices) and an iPhone 6s on iOS 15.8 also worked.
 
 ## A. Same Wi-Fi (both phones on your home Wi-Fi)
 | # | Do this | Expect |
