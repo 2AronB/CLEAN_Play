@@ -1,6 +1,9 @@
 package dev.clean.play.net
 
+import dev.clean.play.game.Bots
 import dev.clean.play.game.CrazyEights
+import dev.clean.play.game.Defuse
+import dev.clean.play.game.DefuseView
 import dev.clean.play.game.DiceView
 import dev.clean.play.game.LiarsDice
 import org.junit.Assert.assertFalse
@@ -38,8 +41,8 @@ class WebTransportTest {
 
     private fun <T> onMain(block: () -> T): T = main.submit(Callable { block() }).get()
 
-    private fun startHost(port: Int = 0, code: String? = null): Int {
-        web = WebHostTransport(page, post = { main.execute(it) }, games = setOf(LiarsDice.id, Impostor.id), preferredPort = port)
+    private fun startHost(port: Int = 0, code: String? = null, games: Set<String> = setOf(LiarsDice.id, Impostor.id)): Int {
+        web = WebHostTransport(page, post = { main.execute(it) }, games = games, preferredPort = port)
         onMain {
             host = HostSession(CombinedHostTransport(listOf(web)), "Ana", Random(7), code = code)
             host.start()
@@ -228,6 +231,53 @@ class WebTransportTest {
     }
 
     @Test
+    fun aWholeDefuseMissionIsPlayedInBrowsersOverRealSockets() {
+        // D-045: the host's own page plus two guests, every move and view over the WebSocket.
+        val port = startHost(games = setOf(Defuse.id))
+        val code = onMain { host.joinCode }
+        val seats = listOf(HostSession.HOST_ID to TestBrowser(port).also { it.send(Message.Hello(PROTOCOL_VERSION, onMain { host.hostKey }, "Ana", "0000")) }) +
+            List(2) { i ->
+                val b = TestBrowser(port)
+                b.send(Message.Hello(PROTOCOL_VERSION, "defuse-key-$i", "Guest $i", code))
+                (b.nextOf<Message.Welcome>().playerId) to b
+            }
+        seats.drop(1).forEach { it.second.send(Message.SetReady(true)) }
+        eventually { onMain { host.players.size == 3 && host.players.drop(1).all { it.ready } } }
+        onMain { host.selectGame(Defuse.id) }
+        assertTrue(onMain { host.startProblem }.toString(), onMain { host.startGame() })
+
+        // Each browser keeps the last view it was sent, as the page does.
+        val latest = java.util.concurrent.ConcurrentHashMap<String, String>()
+        val counts = java.util.concurrent.ConcurrentHashMap<String, Int>()
+        val readers = Executors.newFixedThreadPool(seats.size)
+        seats.forEach { (id, browser) ->
+            readers.execute {
+                while (true) {
+                    val m = runCatching { browser.next() }.getOrNull() ?: break
+                    if (m is Message.Game) { latest[id] = m.view; counts.merge(id, 1, Int::plus) }
+                }
+            }
+        }
+        try {
+            eventually { latest.size == 3 }
+            seats.forEach { (id, _) ->
+                val view = DefuseView.decode(latest.getValue(id))!!
+                assertTrue("a phone is never sent rules for its own panel", view.lines.none { it.owner == id })
+            }
+            repeat(200) {
+                val (id, move) = Bots.DefuseTable(latest.toMap()).next() ?: return@repeat
+                val before = counts.toMap()
+                seats.first { it.first == id }.second.send(Message.Move(move))
+                eventually { seats.all { (seat, _) -> (counts[seat] ?: 0) > (before[seat] ?: 0) } }
+            }
+            assertEquals(DefuseView.Phase.WON, DefuseView.decode(latest.getValue(seats[1].first))!!.phase)
+        } finally {
+            seats.forEach { it.second.close() }
+            readers.shutdownNow()
+        }
+    }
+
+    @Test
     fun aPageOnlyGameCannotBeDealtToAPhoneThatJoinedWithTheApp() {
         // Any transport other than the web page says no to page-only games.
         val app = object : HostTransport {
@@ -237,6 +287,7 @@ class WebTransportTest {
             override fun stop() {}
         }
         assertFalse(app.supports("nearby-1", Impostor.id))
+        assertFalse(app.supports("nearby-1", Defuse.id))
         assertTrue(app.supports("nearby-1", LiarsDice.id))
     }
 

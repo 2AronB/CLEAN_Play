@@ -66,5 +66,24 @@ Forget your home Wi-Fi for this part, or try it somewhere without Wi-Fi.
 |---|---|---|
 | C1 | Second Android phone joins through **Join a game** as usual; the iPhone through the code. | All three in one lobby; Liar's Dice plays with all three. |
 
+## D. CLEAN Defuse in the browser (D1, D-045; build 0.9.0-defuse or later)
+Defuse is now played on the page like the other games: the host plays it inside
+the app, everyone else scans the code. Needs the host phone plus **at least two**
+other phones in their browsers (three players give lamps and the serial code).
+**Every phone that still has the app needs this build** (wire protocol 7).
+Before starting, set each iPhone's Auto-Lock to 5 minutes or more
+(Settings > Display & Brightness > Auto-Lock).
+| # | Do this | Expect |
+|---|---|---|
+| D1 | Host picks **CLEAN Defuse**, guests join by the code and tap I'm ready, host starts. | *(seen)* Every phone shows the clock, mistakes, its lamp and serial part, its own panel and the rules it holds for someone else's panel. The host's phone shows the same page. |
+| D2 | Watch the clocks on all phones side by side for a minute. | *(seen, one computer only)* They agree to within about a second. |
+| D3 | Read rules aloud and play: cut wires, flip switches and **Lock the switches in**, press symbols. | *(seen)* Symbols in the rules show as shapes (★, ♪…), not blanks. A wrong move adds a ✕ on every phone and says who made it. |
+| D4 | Tap **Colour labels** on one phone. | *(seen)* Colour names appear next to that phone's wires or lights only. |
+| D5 | Solve every panel. | The final step appears: each phone knows one link of the key order and has **Turn my key**. *(seen with a sample view only)* |
+| D6 | Turn the keys in the right order. | "Device defused!" on every phone; the host gets **Play again**. *(win seen in the automated test and a sample view; not played by hand)* |
+| D7 | Lock one iPhone in the middle of a mission, wait 20 s, unlock. | Everyone sees "Paused… The clock has stopped." The iPhone comes back to the same panel and the clock carries on. *(seen by closing a browser tab's connection)* |
+| D8 | With 5 or more players: wait about a third of the way through. | One phone's lamp starts FLASHING with a warning to tell the table. *(seen with a sample view only)* |
+| D9 | Say how it felt: too fast, too slow, rules clear? | — |
+
 Tell the agent: which rows worked, anything Safari or the iPhone asked or
 warned about, and how the browser page looked and felt next to the app.

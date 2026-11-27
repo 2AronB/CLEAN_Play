@@ -1,12 +1,17 @@
 package dev.clean.play.net
 
+import dev.clean.play.game.Games
+
 /**
  * An in-memory stand-in for the radios: one host and any number of player phones,
  * with messages delivered instantly. The practice table (R-011) uses it to seat several
  * players on one phone, and the tests use it to play with 8 "phones". Everything
  * still travels as the same encoded messages real phones exchange. Single thread only.
+ *
+ * With [pages] on, its players stand in for browser players, who may also be dealt the
+ * page-only games (D-043, D-045). Tests use that to play those games through real sessions.
  */
-class LocalNetwork(private val record: Boolean = false) {
+class LocalNetwork(private val record: Boolean = false, private val pages: Boolean = false) {
     private var hostListener: HostListener? = null
     private var hostName: String? = null
     private val clients = mutableListOf<Client>()
@@ -16,6 +21,8 @@ class LocalNetwork(private val record: Boolean = false) {
     val sentToPeer = mutableMapOf<String, MutableList<ByteArray>>()
 
     val host: HostTransport = object : HostTransport {
+        override fun supports(peerId: String, gameId: String): Boolean = pages || Games.byId(gameId)?.webOnly != true
+
         override fun start(hostName: String, listener: HostListener) {
             this@LocalNetwork.hostName = hostName
             hostListener = listener

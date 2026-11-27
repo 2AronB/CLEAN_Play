@@ -16,6 +16,7 @@ import dev.clean.play.game.BidGame
 import dev.clean.play.game.Bluff
 import dev.clean.play.game.Charades
 import dev.clean.play.game.CrazyEights
+import dev.clean.play.game.Defuse
 import dev.clean.play.game.Games
 import dev.clean.play.game.Impostor
 import dev.clean.play.game.LiarsDice
@@ -143,13 +144,7 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit { putString("name", name.trim()) }
     }
 
-    /** Per-phone display setting (D-019); never sent to other phones. */
-    var colourblind by mutableStateOf(prefs.getBoolean("colourblind", false)); private set
-
-    fun updateColourblind(on: Boolean) {
-        colourblind = on
-        prefs.edit { putBoolean("colourblind", on) }
-    }
+    // Colour labels (D-019) are a switch on the Defuse page since D-045, saved in that page's own storage.
 
     // The host phone keeps time for games with a clock. Real elapsed time is measured, so
     // a late callback does not slow the clock down.
@@ -397,7 +392,7 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         const val TICK_MS = 250L
         const val ADDRESS_CHECK_TICKS = 12
-        /** The games the browser page can draw: all but Defuse. */
-        val WEB_GAMES = setOf(LiarsDice.id, CrazyEights.id, Impostor.id, Vote.id, Telephone.id, Bluff.id, BidGame.id, Charades.id)
+        /** The games the browser page can draw: all of them since D-045. */
+        val WEB_GAMES = setOf(LiarsDice.id, CrazyEights.id, Impostor.id, Vote.id, Telephone.id, Bluff.id, BidGame.id, Charades.id, Defuse.id)
     }
 }

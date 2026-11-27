@@ -66,8 +66,6 @@ import androidx.compose.ui.unit.dp
 import dev.clean.play.PlayViewModel
 import dev.clean.play.Ui
 import dev.clean.play.game.CrazyEights
-import dev.clean.play.game.Defuse
-import dev.clean.play.game.DefuseView
 import dev.clean.play.game.DiceView
 import dev.clean.play.game.EightsView
 import dev.clean.play.game.GameType
@@ -442,7 +440,6 @@ private fun Lobby(ui: Ui.Lobby, vm: PlayViewModel, onLeave: () -> Unit) {
                 options.getOrNull(ui.option)?.let { Text("Difficulty: $it", style = MaterialTheme.typography.titleMedium) }
             }
         }
-        if (ui.gameId == Defuse.id) ColourblindSwitch(vm)
         if (game != null && ui.isHost) {
             TextButton(onClick = { rules = game.id }) { Text("How to play ${game.title}") }
         }
@@ -464,10 +461,9 @@ private fun Playing(ui: Ui.Playing, vm: PlayViewModel, onLeave: () -> Unit) {
     val canAct = waiting.isEmpty()
     val eights = if (ui.gameId == CrazyEights.id) EightsView.decode(ui.view) else null
     val dice = if (ui.gameId == LiarsDice.id) DiceView.decode(ui.view) else null
-    val defuse = if (ui.gameId == Defuse.id) DefuseView.decode(ui.view) else null
     // Page-only games (D-043) are drawn by the page; the app only frames them.
     val page = Games.byId(ui.gameId)?.webOnly == true
-    val over = if (page) ui.over else eights?.over ?: dice?.let { it.winner != null } ?: defuse?.over
+    val over = if (page) ui.over else eights?.over ?: dice?.let { it.winner != null }
     var rules by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
 
@@ -486,12 +482,6 @@ private fun Playing(ui: Ui.Playing, vm: PlayViewModel, onLeave: () -> Unit) {
                     Text("⋮", style = MaterialTheme.typography.titleLarge)
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    if (defuse != null) {
-                        DropdownMenuItem(
-                            text = { Text(if (vm.colourblind) "Colour labels: on ✓" else "Colour labels: off") },
-                            onClick = { vm.updateColourblind(!vm.colourblind); menu = false },
-                        )
-                    }
                     if (ui.isHost) {
                         DropdownMenuItem(
                             text = { Text(if (over == true) "Back to lobby" else "End game for everyone") },
@@ -519,7 +509,6 @@ private fun Playing(ui: Ui.Playing, vm: PlayViewModel, onLeave: () -> Unit) {
             }
             eights?.let { EightsStatus(it, ui, canAct, vm::move) }
             dice?.let { DiceStatus(it, ui) }
-            defuse?.let { DefuseStatus(it, ui, canAct, vm.colourblind) }
         }
 
         if (page) {
@@ -538,14 +527,12 @@ private fun Playing(ui: Ui.Playing, vm: PlayViewModel, onLeave: () -> Unit) {
         ) {
             eights?.let { EightsBody(it, ui, canAct, vm::move) }
             dice?.let { DiceBody(it, ui) }
-            defuse?.let { DefuseBody(it, ui, canAct, vm.colourblind, vm::move) }
             if (over == null) ErrorText("This phone could not read the game. Make sure every phone has the same version of CLEAN Play.")
         }
 
         Column(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             eights?.let { EightsActions(it, ui, canAct, vm::move) }
             dice?.let { DiceActions(it, ui, canAct, vm::move) }
-            defuse?.let { DefuseActions(it, ui, canAct, vm::move) }
             // When a game ends, what to do next takes the place of the game's own buttons.
             if (over == true) {
                 if (ui.isHost) {
@@ -591,18 +578,6 @@ private fun SeatSwitcher(practice: PlayViewModel.Practice, vm: PlayViewModel, on
                 }
             }
         }
-    }
-}
-
-/** A per-phone display choice (D-019). It never changes the puzzle and is not sent anywhere. */
-@Composable
-private fun ColourblindSwitch(vm: PlayViewModel) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text("Colour labels on this phone", style = MaterialTheme.typography.titleMedium)
-            Soft("Writes each colour's name next to it. Same puzzle either way.")
-        }
-        Switch(checked = vm.colourblind, onCheckedChange = vm::updateColourblind)
     }
 }
 

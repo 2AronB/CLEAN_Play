@@ -317,8 +317,16 @@ class DefuseTest {
         repeat(500) {
             ids(n).forEach { id ->
                 val text = state.view(id)
-                assertTrue("printable text only: $text", text.all { it in ' '..'~' } && text.length < 2000)
-                assertEquals(text, DefuseView.decode(text)!!.encode())
+                // Game data must be plain ASCII or the wire drops it (Protocol.kt); ★ goes as "{#2605}".
+                assertTrue("printable text only: $text", text.all { it in ' '..'~' } && text.length < 4000)
+                val view = DefuseView.decode(text)!!
+                assertEquals(text, view.encode())
+                // The page shows the host's own wording, with names put in for seat ids (D-045).
+                view.lines.forEach { held ->
+                    assertTrue(held.text, held.text.none { it == ';' || it == '|' })
+                    assertEquals(held.line.text { seat -> if (seat == id) "your" else "$seat's" },
+                        Regex("\\{(p\\d+)\\}").replace(DefuseView.unplain(held.text)) { m -> if (m.groupValues[1] == id) "your" else "${m.groupValues[1]}'s" })
+                }
             }
             val (id, move) = table(state, ids(n)).next() ?: return@everyGame
             state.move(id, move)

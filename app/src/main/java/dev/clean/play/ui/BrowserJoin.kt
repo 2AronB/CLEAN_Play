@@ -48,7 +48,7 @@ internal fun BrowserJoinCard(browser: Ui.Browser, vm: PlayViewModel) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Players without the app", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Soft("iPhones too: they play in the browser. Every game except CLEAN Defuse.")
+                    Soft("iPhones too: they play every game in the browser.")
                 }
                 TextButton(onClick = { open = !open }) { Text(if (open) "Hide" else "Show code") }
             }

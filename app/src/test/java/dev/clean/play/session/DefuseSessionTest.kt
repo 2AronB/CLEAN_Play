@@ -16,7 +16,7 @@ import kotlin.random.Random
 
 /** Whole Defuse missions between a host and simulated phones, over the same messages real phones use. */
 class DefuseSessionTest {
-    private val net = LocalNetwork(record = true)
+    private val net = LocalNetwork(record = true, pages = true) // Defuse is page-only: these players stand in for browsers
     private val host = HostSession(net.host, "Hana", Random(21)).also { it.start() }
     private val clients = mutableListOf<ClientSession>()
     private val radios = mutableListOf<LocalNetwork.Client>()

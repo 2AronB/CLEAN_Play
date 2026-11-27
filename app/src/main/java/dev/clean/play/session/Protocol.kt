@@ -1,7 +1,7 @@
 package dev.clean.play.session
 
 /** Bump when the wire format changes; phones on different versions refuse to play together. */
-const val PROTOCOL_VERSION = 6
+const val PROTOCOL_VERSION = 7
 /** Most seats a lobby takes; each game has its own range within it (F1: up to 12). */
 const val MAX_PLAYERS = 12
 const val MAX_NAME_LENGTH = 20

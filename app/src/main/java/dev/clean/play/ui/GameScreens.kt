@@ -1,6 +1,5 @@
 package dev.clean.play.ui
 
-import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -25,7 +24,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,7 +31,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -43,7 +40,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -71,7 +67,6 @@ import dev.clean.play.game.BidGame
 import dev.clean.play.game.Card as PlayingCard
 import dev.clean.play.game.CrazyEights
 import dev.clean.play.game.Defuse
-import dev.clean.play.game.DefuseView
 import dev.clean.play.game.DiceView
 import dev.clean.play.game.EightsView
 import dev.clean.play.game.Impostor
@@ -80,10 +75,8 @@ import dev.clean.play.game.Telephone
 import dev.clean.play.game.Vote
 import dev.clean.play.game.Bluff
 import dev.clean.play.game.Hue
-import dev.clean.play.game.Kind
 import dev.clean.play.game.LiarsDice
 import dev.clean.play.game.Suit
-import kotlinx.coroutines.delay
 
 // Game screens (D-040). Each game is three pieces that the shared frame in App.kt arranges:
 //   Status  - stays at the top: who is playing and the thing everyone is looking at;
@@ -122,6 +115,7 @@ internal fun howToPlay(gameId: String): List<String> = when (gameId) {
         "Rules may ask about someone's lamp or the serial number, which is split across phones.",
         "${Defuse.MAX_MISTAKES} mistakes are forgiven. One more, or 0:00, and it's over.",
         "When every panel is solved, each player turns a key. Work out the order together.",
+        "Played in the browser: guests scan the code; the host plays on this phone.",
     )
     Impostor.id -> listOf(
         "Everyone's phone shows the same secret word, except the impostor's: they only see the category.",
@@ -642,6 +636,7 @@ internal fun DiceActions(view: DiceView, ui: Ui.Playing, canAct: Boolean, move: 
 }
 
 // ---- CLEAN Defuse ----
+// Played on the page since D-045; only the library badge is drawn here.
 
 private fun Hue.color() = when (this) {
     Hue.RED -> Color(0xFFD9362F)
@@ -650,106 +645,6 @@ private fun Hue.color() = when (this) {
     Hue.GREEN -> Color(0xFF3A9140)
     Hue.WHITE -> Color(0xFFFFFFFF)
     Hue.PURPLE -> Color(0xFF8E36B0)
-}
-
-private fun clock(ms: Long): String {
-    val seconds = (ms + 999) / 1000
-    return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
-}
-
-/** A colour as a light. With colour labels on, its name is written beside it (D-019). */
-@Composable
-private fun HueDot(hue: Hue, labels: Boolean, size: Dp = 22.dp) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.size(size).background(hue.color(), CircleShape).border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape))
-        if (labels) Text(hue.label, fontWeight = FontWeight.Bold)
-    }
-}
-
-/** A small labelled fact other players will ask for. */
-@Composable
-private fun Fact(alert: Boolean = false, content: @Composable () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = if (alert) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = if (alert) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface,
-    ) {
-        Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { content() }
-    }
-}
-
-/** Stays on screen: the clock, mistakes, and the two things other players keep asking for. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun DefuseStatus(view: DefuseView, ui: Ui.Playing, canAct: Boolean, labels: Boolean) {
-    val running = canAct && !view.over
-    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    LaunchedEffect(running, ui.viewAt) {
-        while (running) {
-            now = SystemClock.elapsedRealtime()
-            delay(200)
-        }
-    }
-    // The host keeps the real clock; between its messages this phone counts down by itself.
-    val left = if (running) (view.leftMs - (now - ui.viewAt)).coerceIn(0, view.leftMs) else view.leftMs
-    val limit = Defuse.seconds(view.seats.size, view.option) * 1000L
-    val urgent = !view.over && left < 30_000
-    val spare = Defuse.MAX_MISTAKES - view.mistakes
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(
-                clock(left),
-                style = MaterialTheme.typography.displayMedium,
-                fontWeight = FontWeight.Bold,
-                color = if (urgent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-            )
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                Text(
-                    "Mistakes " + "✕".repeat(view.mistakes.coerceAtMost(3)) + "○".repeat(spare.coerceAtLeast(0)),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (view.mistakes > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    if (spare == 0 && !view.over) "The next one ends it" else "${view.seats.count { it.solved }} of ${view.seats.size} panels solved",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        LinearProgressIndicator(
-            progress = { (left.toFloat() / limit).coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth().height(6.dp),
-            color = if (urgent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
-        )
-        if (view.lamp != null || view.serial.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                view.lamp?.let {
-                    Fact(alert = view.flashing) {
-                        Text("Your lamp")
-                        HueDot(it, labels)
-                        if (view.flashing) Text("FLASHING", fontWeight = FontWeight.Bold)
-                    }
-                }
-                if (view.serial.isEmpty()) Fact { Text("No serial part", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                view.serial.forEach {
-                    Fact {
-                        Text("Serial part ${it.number}/${it.total}")
-                        Text(it.text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                    }
-                }
-            }
-        }
-        val who = view.last.drop(2)
-        val mine = who == ui.myId
-        when (view.last.take(2)) {
-            "M:" -> Text("${ui.nameOf(who)} made a mistake.", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
-            "S:" -> Quiet(if (mine) "You solved your panel." else "${ui.nameOf(who)} solved their panel.", center = false)
-            "K:" -> Quiet(if (mine) "You turned your key." else "${ui.nameOf(who)} turned their key.", center = false)
-        }
-    }
 }
 
 /** A wire drawn as a cable; a cut wire has a gap in the middle. */
@@ -764,201 +659,5 @@ private fun Wire(hue: Hue, cut: Boolean, modifier: Modifier, thickness: Dp = 30.
             drawLine(edge, Offset(from + pad, y), Offset(to - pad, y), strokeWidth = size.height * 0.56f, cap = StrokeCap.Round)
             drawLine(hue.color(), Offset(from + pad, y), Offset(to - pad, y), strokeWidth = size.height * 0.44f, cap = StrokeCap.Round)
         }
-    }
-}
-
-/** One switch on the panel: its light, its number, and a lever that is up or down. */
-@Composable
-private fun Lever(number: Int, hue: Hue, up: Boolean, labels: Boolean, enabled: Boolean, onFlip: () -> Unit, modifier: Modifier) {
-    val slide by animateDpAsState(if (up) 0.dp else 44.dp, tween(120), label = "lever")
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        HueDot(hue, labels = false, size = 26.dp)
-        if (labels) Text(hue.label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1)
-        Surface(
-            onClick = onFlip,
-            enabled = enabled,
-            modifier = Modifier.size(48.dp, 92.dp).semantics { contentDescription = "Switch $number, ${if (up) "up" else "down"}" },
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline),
-        ) {
-            Box(Modifier.fillMaxSize().padding(5.dp), contentAlignment = Alignment.TopCenter) {
-                Box(
-                    Modifier.offset { IntOffset(0, slide.roundToPx()) }.size(38.dp).background(if (up) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Glyph(if (up) "▲" else "▼", 16.dp, MaterialTheme.colorScheme.surface)
-                }
-            }
-        }
-        Text(if (up) "UP" else "DOWN", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-        Text("$number", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-/** The player's panel and the rules they hold for other people's. */
-@Composable
-internal fun DefuseBody(view: DefuseView, ui: Ui.Playing, canAct: Boolean, labels: Boolean, move: (String) -> Unit) {
-    val whose = { id: String -> if (id == ui.myId) "your" else "${ui.nameOf(id)}'s" }
-    val playing = view.phase == DefuseView.Phase.PLAY
-    val mySeat = view.seats.firstOrNull { it.id == ui.myId }
-    val solvedCount = view.seats.count { it.solved }
-
-    if (view.over) {
-        val won = view.phase == DefuseView.Phase.WON
-        Surface(
-            Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            color = if (won) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
-            contentColor = if (won) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer,
-        ) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    when (view.phase) {
-                        DefuseView.Phase.WON -> "Device defused!"
-                        DefuseView.Phase.LOST_TIME -> "Time ran out"
-                        else -> "One mistake too many"
-                    },
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    when (view.phase) {
-                        DefuseView.Phase.WON -> "${clock(view.leftMs)} to spare, ${view.mistakes} of ${Defuse.MAX_MISTAKES} mistakes used."
-                        DefuseView.Phase.LOST_TIME -> "$solvedCount of ${view.seats.size} panels were solved."
-                        else -> "$solvedCount of ${view.seats.size} panels were solved, with ${clock(view.leftMs)} left."
-                    },
-                )
-            }
-        }
-    }
-
-    if (view.flashing && !view.over) {
-        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer) {
-            Text("⚠ Your lamp is FLASHING. Tell the table.", Modifier.padding(12.dp), fontWeight = FontWeight.Bold)
-        }
-    }
-
-    view.joint?.let { joint ->
-        Tray(title = "Final step: turn the keys in order") {
-            val clueKey = Defuse.KEYS[joint.clueKey]
-            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
-                Column(Modifier.padding(12.dp)) {
-                    Text("You know", style = MaterialTheme.typography.labelLarge)
-                    Text(
-                        joint.clueAfter?.let { "$clueKey goes straight after ${Defuse.KEYS[it]}." } ?: "$clueKey goes first.",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
-            Text("Your key is ${Defuse.KEYS[joint.myKey]} · ${joint.turned} of ${joint.total} turned", fontWeight = FontWeight.Bold)
-            Quiet("A key out of turn is a mistake and resets them all.", center = false)
-        }
-    }
-
-    view.panel?.let { panel ->
-        val solved = mySeat?.solved == true
-        val live = canAct && playing && !solved
-        Tray(title = "Your panel: ${panel.kind.label}" + if (solved) " — solved ✓" else "") {
-            when (panel.kind) {
-                Kind.WIRES -> panel.row.forEachIndexed { i, hue ->
-                    val cut = i in panel.cut
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("${i + 1}", Modifier.width(22.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        if (labels) Text(hue.label, Modifier.widthIn(min = 56.dp), fontWeight = FontWeight.Bold)
-                        Wire(hue, cut, Modifier.weight(1f).semantics { contentDescription = "Wire ${i + 1}" + if (cut) ", cut" else "" })
-                        FilledTonalButton(onClick = { move("C$i") }, enabled = live && !cut) { Text(if (cut) "Cut ✓" else "✂ Cut") }
-                    }
-                }
-                Kind.SWITCHES -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    panel.row.forEachIndexed { i, hue ->
-                        Lever(i + 1, hue, panel.set[i], labels, live, { move("T$i") }, Modifier.weight(1f))
-                    }
-                }
-                Kind.SYMBOLS -> panel.grid.chunked(3).forEach { rowSyms ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        rowSyms.forEach { sym ->
-                            val order = panel.pressed.indexOf(sym)
-                            val done = order >= 0
-                            Surface(
-                                onClick = { move("P${sym.code}") },
-                                enabled = live && !done,
-                                modifier = Modifier.weight(1f).height(84.dp).semantics { contentDescription = sym.label + if (done) ", pressed" else "" },
-                                shape = RoundedCornerShape(16.dp),
-                                color = if (done) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                                contentColor = if (done) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                                border = BorderStroke(2.dp, if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Glyph(sym.glyph, 38.dp, if (done) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
-                                    if (done) Text("${order + 1} ✓", Modifier.align(Alignment.TopEnd).padding(6.dp), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    if (view.lines.isNotEmpty() && !view.over) {
-        view.lines.groupBy { it.owner }.forEach { (owner, held) ->
-            val seat = view.seats.firstOrNull { it.id == owner }
-            val kind = seat?.kind
-            if (seat?.solved == true) {
-                Quiet("${ui.nameOf(owner)}'s ${kind?.label} panel is solved ✓", center = false)
-            } else {
-                var explain by remember(owner) { mutableStateOf(false) }
-                Tray(title = "Rules for ${whose(owner)} ${kind?.label ?: ""} panel") {
-                    val total = held.first().total
-                    if (held.size < total) Text("You hold ${held.size} of its $total rules.", fontWeight = FontWeight.Bold)
-                    held.sortedBy { it.number }.forEach {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Box(Modifier.size(28.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
-                                Glyph("${it.number}", 15.dp, MaterialTheme.colorScheme.onPrimary, bold = true)
-                            }
-                            Text(it.line.text(whose), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                        }
-                    }
-                    // The fine print is one tap away rather than under every card.
-                    Text(
-                        if (explain) "How to read these ▴" else "How to read these ▾",
-                        Modifier.clip(RoundedCornerShape(8.dp)).clickable { explain = !explain }.padding(vertical = 6.dp),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    AnimatedVisibility(explain) {
-                        Text(
-                            when (kind) {
-                                Kind.WIRES -> "Rule 1 is the first cut, rule 2 the second, and so on. Wires are numbered from the top; \"first\" and \"last\" count cut wires too."
-                                Kind.SWITCHES -> "Follow the rules in number order; a later rule beats an earlier one. Switches are numbered from the left. Then they lock in."
-                                Kind.SYMBOLS -> "Together the rules allow exactly one order. Pressing a wrong symbol is a mistake."
-                                null -> ""
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    Seats(ui, view.seats.map { it.id to "${it.kind.label}${if (it.solved) " ✓" else ""}" }, null)
-}
-
-@Composable
-internal fun DefuseActions(view: DefuseView, ui: Ui.Playing, canAct: Boolean, move: (String) -> Unit) {
-    val joint = view.joint
-    val solved = view.seats.firstOrNull { it.id == ui.myId }?.solved == true
-    if (view.over) return
-    if (joint != null) {
-        MainButton(
-            if (joint.done) "Your key (${Defuse.KEYS[joint.myKey]}) is turned ✓" else "Turn my key: ${Defuse.KEYS[joint.myKey]}",
-            { move("K") }, canAct && !joint.done, Modifier.fillMaxWidth().heightIn(min = 60.dp),
-        )
-    } else if (view.panel?.kind == Kind.SWITCHES && !solved && view.phase == DefuseView.Phase.PLAY) {
-        MainButton("Lock the switches in", { move("L") }, canAct, Modifier.fillMaxWidth())
     }
 }

@@ -21,8 +21,9 @@ decisions and asymmetric perspectives. (*Owner*)
 - **One copy of the app is enough** (*Owner*, D-041, D-043, changed 2026-11-20):
   only the host needs CLEAN Play. Everyone else scans the host's QR code and
   plays in their phone's browser, iPhones included. New games are built for the
-  browser only. Crazy Eights, Liar's Dice and Defuse can still be joined from the
-  app; Defuse is app-only. Whether app joining stays is decided after the family night.
+  browser only. Defuse moved to the browser too (D-045, 2026-11-27): the host
+  plays it inside the app, everyone else scans the code. Crazy Eights and Liar's
+  Dice can still be joined from the app; whether that stays is still open.
 - **2–8 players:** each game states its own supported counts.
 - **Modular:** games share player management, lobby, networking, timers, scoring and UI.
 - **Expandable:** new games are added without rebuilding the app.

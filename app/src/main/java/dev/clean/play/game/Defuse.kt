@@ -23,6 +23,8 @@ object Defuse : GameType {
     override val blurb = "Everyone has a panel of the device and someone else's instructions. Talk fast."
     override val options = listOf("Easy", "Normal", "Hard")
     override val defaultOption = 1
+    /** Played on the page only (D-045): the host through the page inside the app, everyone else in a browser. */
+    override val webOnly = true
 
     const val MAX_MISTAKES = 2
     val KEYS = listOf("KESTREL", "MARLIN", "OTTER", "HERON", "LYNX", "BISON", "VIPER", "MOTH")
@@ -621,7 +623,9 @@ class DefuseState internal constructor(
                 DefuseView.Piece(i + 1, serialHolders.size, serial.substring(i * 2, i * 2 + 2))
             },
             lines = panels.flatMap { (owner, p) ->
-                p.lines.indices.filter { p.holders[it] == playerId }.map { DefuseView.Held(owner, it + 1, p.lines.size, p.lines[it]) }
+                p.lines.indices.filter { p.holders[it] == playerId }.map {
+                    DefuseView.Held(owner, it + 1, p.lines.size, p.lines[it], DefuseView.plain(p.lines[it].text { seat -> "{$seat}" }))
+                }
             },
             joint = if (joint && panel != null) {
                 val at = keyClue.getValue(playerId)
@@ -661,7 +665,12 @@ data class DefuseView(
     data class Seat(val id: String, val kind: Kind, val solved: Boolean)
     data class Panel(val kind: Kind, val row: List<Hue>, val grid: List<Sym>, val cut: List<Int>, val set: List<Boolean>, val pressed: List<Sym>)
     data class Piece(val number: Int, val total: Int, val text: String)
-    data class Held(val owner: String, val number: Int, val total: Int, val line: Line)
+    /**
+     * A rule this phone holds. [text] is [line] in words, written here so the wording exists
+     * once (D-045); "{p2}" marks where the page puts "your" or "Ben's", and "{#2605}" is a
+     * character the wire does not carry as it is (★), see [plain].
+     */
+    data class Held(val owner: String, val number: Int, val total: Int, val line: Line, val text: String)
     /** [clueKey] is turned first, or straight after [clueAfter]. Keys are positions in [Defuse.KEYS]. */
     data class Joint(val myKey: Int, val turned: Int, val total: Int, val done: Boolean, val clueKey: Int, val clueAfter: Int?)
 
@@ -686,14 +695,24 @@ data class DefuseView(
         lines.joinToString(",") { "${it.owner}:${it.number}:${it.total}:${it.line.encode()}" },
         joint?.let { "${it.myKey}:${it.turned}:${it.total}:${if (it.done) 1 else 0}:${it.clueKey}:${it.clueAfter ?: ""}" }.orEmpty(),
         last,
+        lines.joinToString("|") { it.text },
     ).joinToString(";")
 
     companion object {
+        /** Game data travels as plain ASCII (Protocol.kt), so symbols like ★ go as "{#2605}". */
+        fun plain(text: String): String = buildString {
+            text.forEach { c -> if (c in ' '..'~') append(c) else append("{#").append(c.code.toString(16).padStart(4, '0')).append('}') }
+        }
+
+        /** The other way round, for tests and anything that shows the sentence. */
+        fun unplain(text: String): String = Regex("\\{#([0-9a-f]{4})\\}").replace(text) { it.groupValues[1].toInt(16).toChar().toString() }
+
         private fun <T> list(text: String, sep: Char, item: (String) -> T): List<T> = if (text.isEmpty()) emptyList() else text.split(sep).map(item)
 
         fun decode(text: String): DefuseView? = try {
             val f = text.split(';')
-            require(f.size == 11)
+            require(f.size == 12)
+            val texts = list(f[11], '|') { it }
             DefuseView(
                 phase = Phase.entries.first { it.code == f[0].single() },
                 leftMs = f[1].toLong(),
@@ -715,7 +734,9 @@ data class DefuseView(
                 lamp = f[6].firstOrNull()?.let { Hue.of(it) },
                 flashing = f[6].endsWith("1") && f[6].length == 2,
                 serial = list(f[7], ',') { s -> s.split('/').let { p -> require(p.size == 3); Piece(p[0].toInt(), p[1].toInt(), p[2]) } },
-                lines = list(f[8], ',') { s -> s.split(':').let { p -> require(p.size == 4); Held(p[0], p[1].toInt(), p[2].toInt(), Line.decode(p[3])) } },
+                lines = list(f[8], ',') { s -> s.split(':').let { p -> require(p.size == 4); p to Line.decode(p[3]) } }
+                    .also { require(it.size == texts.size) }
+                    .mapIndexed { i, (p, line) -> Held(p[0], p[1].toInt(), p[2].toInt(), line, texts[i]) },
                 joint = if (f[9].isEmpty()) null else f[9].split(':').let { p ->
                     require(p.size == 6)
                     Joint(p[0].toInt(), p[1].toInt(), p[2].toInt(), p[3] == "1", p[4].toInt(), p[5].toIntOrNull())

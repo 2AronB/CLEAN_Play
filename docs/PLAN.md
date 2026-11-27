@@ -37,6 +37,7 @@ slice needs the owner's go-ahead.
 | S4–S5 | CLEAN Defuse rules and screens (D-034–D-037) | Tests (every mission solvable, 2–8 players); emulator via practice table; phones not yet (docs/TEST-S5.md) |
 | S6 | Practice table, test builds only (D-038); first pass at how the three games look and play (D-039) | Tests; emulator; one phone not yet (docs/TEST-S6.md) |
 | W1 | Players without the app join from a web browser: the host serves its own page on the local network, QR code in the lobby, optional local-only hotspot (D-041). Liar's Dice only in the browser. | Tests (web server over real sockets, QR codes read back and decoded by OpenCV); emulator host + this computer's browser through a forwarded port; iPhone not yet (docs/TEST-W1.md) |
+| D1 | CLEAN Defuse in the browser, page-only (D-045): page section, rule sentences sent by the host, protocol 7. App screen removed. | Tests (a whole mission won by three browser seats over real sockets; sentences match the rules' wording); emulator host + two browser tabs; phones not yet (docs/TEST-W1.md D) |
 | S3 | Finished look. Built (D-040): colours per game, start screen with a game library, lobby, the three game screens. **Not built, not authorized:** "Coming later" row, in-app theme choices, removing the S1 test message | Tests; emulator via practice table (light theme, 4 players; dark for Defuse and the lobby); phones not yet |
 
 Library and permissions (unchanged since S1): `play-services-nearby:19.3.0`
@@ -299,7 +300,15 @@ Dice; see docs/TEST-W1.md). The owner plans to work next on:
 - **A traitor game**: hidden-traitor play, rules to be agreed.
 The agent writes a proposal for each here before building.
 
-## Proposal: CLEAN Defuse in the browser (D1 — proposed 2026-11-27, not approved)
+## Proposal: CLEAN Defuse in the browser (D1 — approved and built 2026-11-27, D-045)
+
+**As built (differs from the proposal):** the owner chose page-only ("All games
+should have one host and the rest scan the QR code to join"), so Defuse's app
+screen was removed and app players can no longer be dealt into it; the
+practice table cannot play it either (it has no browsers). Symbols in rule
+sentences travel as "{#2605}" codes, because game data on the wire is plain
+ASCII. Colour labels are a link on the panel, not in the bar, so the host's
+page has it too.
 
 **Goal.** A Defuse mission with only the host's copy of the app: every other
 player defuses from the browser page, iPhones included. Success: the owner's

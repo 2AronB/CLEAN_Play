@@ -11,7 +11,7 @@ Everything is merged into `main` (fast-forward, 2026-11-16). Standing rule
 from the owner: when a branch holds only the agent's own edits and all tests
 pass, merge it into `main` without asking (never push).
 
-## What the app does now (version 0.8.0-family, wire protocol 6)
+## What the app does now (version 0.9.0-defuse, wire protocol 7)
 - **Browser players (W1, D-041):** the host lobby has a "Players without the
   app" card with a QR code. Phones without the app (iPhones too) scan it and
   play in the browser: join, ready, Liar's Dice. Same messages as the app, over
@@ -35,12 +35,12 @@ pass, merge it into `main` without asking (never push).
   players on this phone. A row of names at the top switches whose screen is
   shown; you act as that player. "Disconnect" drops the shown player so pause,
   rejoin and "Carry on without" can be tried. No radio, no permissions.
-- Six games: Crazy Eights (2–5), Liar's Dice (2–8), CLEAN Defuse (2–8, with
-  Difficulty and a per-phone colour-labels switch), and browser-only Impostor
+- Nine games: Crazy Eights (2–5), Liar's Dice (2–8), and browser-only CLEAN
+  Defuse (2–8, with Difficulty; colour labels per browser, D-045), Impostor
   (3–12), Vote (3–12), Telephone (4–12), Charades (3–12), Bluff (3–10) and
   Bid (2–10): the host plays those on the same page inside the app. Lobbies take up to 12. See PRODUCT.
 - A game screen: a one-line bar (name, **? Rules**, **⋮** with End game /
-  Leave / Colour labels); pinned under it the thing everyone looks at (draw
+  Leave); pinned under it the thing everyone looks at (draw
   pile and card to beat; the bid; Defuse's clock, mistakes, lamp, serial
   part); then the player's own pieces; buttons at the bottom. Rules are not
   written on the screen any more: they are behind **? Rules**.
@@ -276,12 +276,37 @@ had Liar's Dice only, was played by two Android phones and two newer iPhones
 in their browsers. It worked great. Earlier, 2026-11-20: a Galaxy S24 in Chrome
 (after allowing Nearby devices) and an iPhone 6s on iOS 15.8 also worked.
 
+## D1 — CLEAN Defuse in the browser (built 2026-11-27, D-045, build 0.9.0-defuse)
+Owner: "Go ahead" and "All games should have one host and the rest scan the
+QR code to join." Defuse is now page-only: the host plays it on the page inside
+the app, everyone else in the browser. The page draws the clock (counted down
+between messages, stopped while paused), mistakes, lamp (and flashing),
+serial parts, each panel, the rules a phone holds, the key step and the result.
+Rule sentences are written by the host (`Line.text`) and sent with each view;
+symbols go as `{#2605}` because game data on the wire is plain ASCII. Colour
+labels: a link on the panel, saved in that browser. The app's Defuse screen and
+its colour-labels setting were removed; the practice table can no longer play
+Defuse (it has no browsers). Wire protocol 7: **every app phone needs this build**.
+Checks run: `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
+:app:lintDebug` passed, 169 tests, 0 failures, lint 0 errors (the same 2
+version warnings). New/changed tests: every view's sentences match the rules'
+wording and are plain ASCII; a whole mission won by three browser seats (host
+key plus two guests) through the real web server; the Defuse session tests run
+with the in-memory network standing in for browsers.
+Seen on the emulator (Pixel 8, dark) as host, with two tabs of this computer's
+browser as guests (one at 320 px, light): lobby to mission; every panel kind;
+rules with symbol shapes (first try showed blanks, fixed); colour labels; a
+wrong cut, wrong presses and a wrong lock-in each counted on every phone; three
+mistakes ended it on host and guests; Play again dealt a new mission; a guest
+dropping paused everyone and stopped the clock, and it went on when they came
+back; a reloaded tab rejoined its seat mid-mission. Key step, flashing lamp and
+win seen only by feeding a page sample views. Not seen: a real win by hand,
+running out of time, 5+ players, real phones, an iPhone.
+Owner next: docs/TEST-W1.md section D.
+
 ## Next action
-Owner, next (2026-11-27): work on two games next. Each needs a proposal in
-docs/PLAN.md and the owner's go-ahead before any code:
-1. **CLEAN Defuse in the browser**, so the bomb defuser no longer needs the app
-   on every phone (today it is the one app-only game). Proposal written
-   2026-11-27: docs/PLAN.md "D1"; waiting for the owner's three answers.
+Owner, next (2026-11-27): docs/TEST-W1.md section D (Defuse with browsers),
+then tune Defuse from what happens (S7 in docs/PLAN.md). Then:
 2. **A traitor game**: a new game with a hidden traitor (not Impostor reworked;
    rules to be agreed with the owner).
 Still outstanding: try 0.8.0-family with guests (docs/TEST-W1.md A12–A18) and

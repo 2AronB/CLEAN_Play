@@ -11,7 +11,8 @@ one-phone practice table for test builds (D-038); game screens had a first
 playability and look pass (D-039), then all screens were reworked to the
 owner's design preferences in `..\DESIGN-PREFERENCES.md` (D-040); read that
 file before changing how anything looks. W1 (D-041) is built: players without
-the app join from a web browser on the local network (Liar's Dice only).
+the app join from a web browser on the local network; every game, Defuse
+included since D-045, can be played that way.
 The owner's checklists (docs/TEST-S6.md on one phone; docs/TEST-S1.md,
 docs/TEST-S2.md, docs/TEST-S5.md on two; docs/TEST-W1.md with an iPhone) are
 outstanding. Proposed next steps
@@ -28,8 +29,8 @@ are not authorized.
   CLEAN Defuse mission (every phone has its own panel plus another player's
   rules, D-016), then see results and replay.
 - Scope/non-goals: docs/PRODUCT.md (baseline approved 2026-11-15). Built games:
-  Crazy Eights, Liar's Dice, Defuse, and page-only Impostor, Vote, Telephone,
-  Charades, Bluff and Bid (D-043, D-044). Do not build Heist or
+  Crazy Eights, Liar's Dice, and page-only Defuse (D-045), Impostor, Vote,
+  Telephone, Charades, Bluff and Bid (D-043, D-044). Do not build Heist or
   any other game without the owner asking.
 - Privacy/connectivity/accounts: no ads, tracking, analytics, accounts,
   subscriptions, paywalls or artificial gameplay limits. No server, cloud service
