@@ -30,8 +30,8 @@ are not authorized.
   rules, D-016), then see results and replay.
 - Scope/non-goals: docs/PRODUCT.md (baseline approved 2026-11-15). Built games:
   Crazy Eights, Liar's Dice, and page-only Defuse (D-045), Impostor, Vote,
-  Telephone, Charades, Bluff and Bid (D-043, D-044). Do not build Heist or
-  any other game without the owner asking.
+  Telephone, Charades, Bluff and Bid (D-043, D-044), and Heist's first
+  version H1 (D-046). Do not build any other game without the owner asking.
 - Privacy/connectivity/accounts: no ads, tracking, analytics, accounts,
   subscriptions, paywalls or artificial gameplay limits. No server, cloud service
   or internet requirement; devices talk to each other directly and locally.

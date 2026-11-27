@@ -85,5 +85,18 @@ Before starting, set each iPhone's Auto-Lock to 5 minutes or more
 | D8 | With 5 or more players: wait about a third of the way through. | One phone's lamp starts FLASHING with a warning to tell the table. *(seen with a sample view only)* |
 | D9 | Say how it felt: too fast, too slow, rules clear? | — |
 
+## E. Heist in the browser (H1, D-046; build 0.10.0-heist or later)
+Needs the host phone plus **at least two** other phones (3–10 players). Set
+iPhones' Auto-Lock to 5 minutes or more first.
+| # | Do this | Expect |
+|---|---|---|
+| E1 | Host picks **Heist** (Normal), guests join and tap I'm ready, host starts. | Every phone shows "The job" and a covered role card. Tapping it shows the job; on one phone (most games) "the undercover cop" with its evidence target. |
+| E2 | Everyone taps **Ready: start the clock**. | Stage 1 "Get in": a clock, a heat bar, your task with a light and number and six settings, and the rule you hold for someone else. |
+| E3 | Talk it through and set every task; on purpose, set one wrong. | The wrong one adds heat on every phone, naming whose task it was and who read the rule. |
+| E4 | In the debrief, one person taps **Call a vote**. | Heat +1. Everyone votes; "I trust my team" is first. More than half on one person arrests them; their phone says they're out. Nobody is told if they were the cop. |
+| E5 | Play on to the getaway and do the final vote. | Results: who the cop was (or none), their evidence, every arrest, every mistake with the right answer. The host gets **Play again**. |
+| E6 | Lock one phone mid-stage, wait 20 s, unlock. | Everyone sees "Paused" and the clock stops; it carries on when the phone is back. |
+| E7 | Say how it felt: too much heat, too little time, rules clear, was the cop fun to play? | — |
+
 Tell the agent: which rows worked, anything Safari or the iPhone asked or
 warned about, and how the browser page looked and felt next to the app.

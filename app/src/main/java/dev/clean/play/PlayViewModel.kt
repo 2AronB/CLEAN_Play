@@ -18,6 +18,7 @@ import dev.clean.play.game.Charades
 import dev.clean.play.game.CrazyEights
 import dev.clean.play.game.Defuse
 import dev.clean.play.game.Games
+import dev.clean.play.game.Heist
 import dev.clean.play.game.Impostor
 import dev.clean.play.game.LiarsDice
 import dev.clean.play.game.Telephone
@@ -393,6 +394,6 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
         const val TICK_MS = 250L
         const val ADDRESS_CHECK_TICKS = 12
         /** The games the browser page can draw: all of them since D-045. */
-        val WEB_GAMES = setOf(LiarsDice.id, CrazyEights.id, Impostor.id, Vote.id, Telephone.id, Bluff.id, BidGame.id, Charades.id, Defuse.id)
+        val WEB_GAMES = setOf(LiarsDice.id, CrazyEights.id, Impostor.id, Vote.id, Telephone.id, Bluff.id, BidGame.id, Charades.id, Defuse.id, Heist.id)
     }
 }

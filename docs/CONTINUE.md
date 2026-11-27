@@ -5,13 +5,13 @@ W1 are built: networking, lobby, Crazy Eights, Liar's Dice, CLEAN Defuse, a
 one-phone **practice table** (D-038), and **browser players** (D-041). Start screen, lobby and the three game
 screens were reworked to the owner's design preferences
 (`..\DESIGN-PREFERENCES.md`, D-040). **The rest of S3 and anything later are
-not authorized.** Decisions: D-001…D-044.
+not authorized.** Decisions: D-001…D-046.
 
 Everything is merged into `main` (fast-forward, 2026-11-16). Standing rule
 from the owner: when a branch holds only the agent's own edits and all tests
 pass, merge it into `main` without asking (never push).
 
-## What the app does now (version 0.9.0-defuse, wire protocol 7)
+## What the app does now (version 0.10.0-heist, wire protocol 7)
 - **Browser players (W1, D-041):** the host lobby has a "Players without the
   app" card with a QR code. Phones without the app (iPhones too) scan it and
   play in the browser: join, ready, Liar's Dice. Same messages as the app, over
@@ -38,7 +38,7 @@ pass, merge it into `main` without asking (never push).
 - Nine games: Crazy Eights (2–5), Liar's Dice (2–8), and browser-only CLEAN
   Defuse (2–8, with Difficulty; colour labels per browser, D-045), Impostor
   (3–12), Vote (3–12), Telephone (4–12), Charades (3–12), Bluff (3–10) and
-  Bid (2–10): the host plays those on the same page inside the app. Lobbies take up to 12. See PRODUCT.
+  Bid (2–10), and **Heist** (3–10, H1, D-046): the host plays those on the same page inside the app. Lobbies take up to 12. See PRODUCT.
 - A game screen: a one-line bar (name, **? Rules**, **⋮** with End game /
   Leave); pinned under it the thing everyone looks at (draw
   pile and card to beat; the bid; Defuse's clock, mistakes, lamp, serial
@@ -304,15 +304,26 @@ win seen only by feeding a page sample views. Not seen: a real win by hand,
 running out of time, 5+ players, real phones, an iPhone.
 Owner next: docs/TEST-W1.md section D.
 
+## H1 — CLEAN Heist, first version (built 2026-11-27, D-046, build 0.10.0-heist)
+Page-only, 3–10 players, Easy/Normal/Hard. Rules: docs/PLAN.md "Proposal:
+CLEAN Heist" plus its "As built" notes. Files: `game/Heist.kt`,
+`game/HeistJobs.kt` (ten jobs, written for this game), the Heist section of
+`assets/web/index.html`, a palette (olive) in `ui/Theme.kt` and the page,
+rules text and a "$" badge in `ui/GameScreens.kt`, `Heist` in `Games.all`
+and `WEB_GAMES`. No wire, session, dependency or permission change.
+Checks run: `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
+:app:lintDebug` passed, 184 tests, 0 failures (15 new in `HeistTest`: phones
+never told who the cop is, honest play solvable for 3–10 players at every
+difficulty, heat, votes, both arrest outcomes, every final-vote row, bad
+moves). The page was checked in the browser pane at phone size by feeding it
+views from a real game (briefing, cop card, task, rule, debrief, vote,
+arrested, final vote, results); two wording bugs found and fixed. **Not
+checked:** on the emulator (it was in use) and with real people and phones.
+
 ## Next action
 Owner, next (2026-11-27): docs/TEST-W1.md section D (Defuse with browsers),
-then tune Defuse from what happens (S7 in docs/PLAN.md). Then:
-2. **A traitor game**: the owner chose CLEAN Heist (bank crew with a possible
-   undercover officer). Proposal drafted 2026-11-27 in docs/PLAN.md
-   "Proposal: CLEAN Heist, first version (H1)", revised the same day with the
-   owner's answers (officer in ~2 of 3 games, 3–10 players, officer needs
-   2–3 failed tasks as evidence, a debrief with Continue / Call a vote after
-   every stage, final vote always). Waiting on the owner's go-ahead to build.
-   D-007 still stands until then.
+then tune Defuse from what happens (S7 in docs/PLAN.md). Then section E: a
+first real game of Heist (H1, built 2026-11-27, see below), and say whether
+heat, time and the cop felt right.
 Still outstanding: try 0.8.0-family with guests (docs/TEST-W1.md A12–A18) and
 skim the word and fact lists.

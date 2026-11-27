@@ -9,7 +9,7 @@
   CLEAN Play in a web browser (D-041). Served by the host's phone on the local network;
   it loads nothing from anywhere else. It speaks the same messages as the app
   (session/Protocol.kt) over a WebSocket, and only ever receives this player's own view.
-  Every game: Crazy Eights, Liar's Dice, CLEAN Defuse, Impostor, Vote, Telephone, Bluff, Bid and Charades. The host's own app shows this same page for
+  Every game: Crazy Eights, Liar's Dice, CLEAN Defuse, Impostor, Vote, Telephone, Bluff, Bid, Charades and Heist. The host's own app shows this same page for
   games that have no app screen (D-043), with "#host=<key>" in the address.
 -->
 <style>
@@ -50,7 +50,17 @@
     --page: #FFF8F9; --raised: #F6E8EC; --high: #EBD8DE; --ink: #22191C; --soft: #574148; --line: #8A7178;
     --primary: #A2316B; --on-primary: #FFFFFF; --container: #FFD8E7; --on-container: #3E0021;
   }
+  body.heist {
+    --page: #F9FAEF; --raised: #EEEFE3; --high: #E2E3D8; --ink: #1A1C16; --soft: #44483D; --line: #75796C;
+    --primary: #4C662B; --on-primary: #FFFFFF; --container: #CDEDA3; --on-container: #102000;
+    --alert: #FFDAD6; --on-alert: #410002;
+  }
   @media (prefers-color-scheme: dark) {
+    body.heist {
+      --page: #12140E; --raised: #1E201A; --high: #282B24; --ink: #E2E3D8; --soft: #C5C8BA; --line: #8F9285;
+      --primary: #B1D18A; --on-primary: #1F3701; --container: #354E16; --on-container: #CDEDA3;
+      --alert: #93000A; --on-alert: #FFDAD6;
+    }
     body.charades {
       --page: #191113; --raised: #261C1F; --high: #33272A; --ink: #EFDFE2; --soft: #DBBFC6; --line: #A38A90;
       --primary: #FFB0CC; --on-primary: #620A3B; --container: #831D53; --on-container: #FFD8E7;
@@ -309,6 +319,36 @@
     display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; }
   .df-key { background: var(--container); color: var(--on-container); border-radius: 14px; padding: 12px; }
   .df-key strong { display: block; font-size: 22px; }
+  /* Heist (D-046). Light colours are the same in light and dark, like Defuse's wires. */
+  .heist-top { position: sticky; top: 0; z-index: 1; background: var(--page); display: flex; flex-direction: column; gap: 6px; padding: 4px 0 8px; }
+  .heist-toprow { display: flex; align-items: center; gap: 12px; }
+  .heist-stage { flex: 1; display: flex; flex-direction: column; }
+  .heist-stage small, .heist-heat small, .heist-task small, .heist-rule small { color: var(--soft); font-size: 14px; }
+  .heist-stage strong { font-size: 22px; }
+  .heist-clock { font-size: 44px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+  .heist-clock.low { color: var(--error); }
+  .heist-heat { display: flex; align-items: center; gap: 10px; }
+  .heist-pips { display: flex; gap: 4px; flex: 1; }
+  .heist-pips span { flex: 1; height: 10px; border-radius: 5px; background: var(--raised); border: 1px solid var(--line); }
+  .heist-pips span.on { background: var(--primary); border-color: var(--primary); }
+  .heist-heat.close .heist-pips span.on { background: var(--error); border-color: var(--error); }
+  .heist-heat.close small { color: var(--error); font-weight: 700; }
+  .heist-task h2, .heist-rule h2 { margin: 0; }
+  .heist-reading { display: flex; align-items: center; gap: 10px; font-size: 18px; }
+  .heist-reading strong { margin-left: auto; font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .heist-light { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); flex: none; }
+  .heist-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .heist-options .choice { text-align: center; padding: 12px 8px; }
+  .heist-lines { display: flex; flex-direction: column; background: var(--page); border-radius: 14px; }
+  .heist-lines div { display: flex; gap: 10px; padding: 10px 12px; align-items: baseline; }
+  .heist-lines div + div { border-top: 1px solid var(--high); }
+  .heist-lines span { flex: 1; }
+  .heist-lines strong { font-size: 20px; }
+  .heist-events { display: flex; flex-direction: column; background: var(--raised); border-radius: 20px; }
+  .heist-events div { display: flex; gap: 10px; padding: 10px 14px; align-items: baseline; }
+  .heist-events div + div { border-top: 1px solid var(--high); }
+  .heist-plus { flex: none; min-width: 2em; font-weight: 800; color: var(--error); }
+  .secret.heist-cop { background: var(--alert); color: var(--on-alert); }
 </style>
 </head>
 <body>
@@ -320,8 +360,8 @@
 const SEP = "\u001F";
 const PROTOCOL_VERSION = 7;
 const MAX_NAME = 20;
-const GAME_TITLES = { eights: "Crazy Eights", dice: "Liar's Dice", defuse: "CLEAN Defuse", impostor: "Impostor", vote: "Vote", telephone: "Telephone", bluff: "Bluff", bid: "Bid", charades: "Charades" };
-const PLAYABLE = new Set(["dice", "eights", "impostor", "vote", "telephone", "bluff", "bid", "charades", "defuse"]); // games this page can draw
+const GAME_TITLES = { eights: "Crazy Eights", dice: "Liar's Dice", defuse: "CLEAN Defuse", impostor: "Impostor", vote: "Vote", telephone: "Telephone", bluff: "Bluff", bid: "Bid", charades: "Charades", heist: "Heist" };
+const PLAYABLE = new Set(["dice", "eights", "impostor", "vote", "telephone", "bluff", "bid", "charades", "defuse", "heist"]); // games this page can draw
 const REJECTED = {
   FULL: "This game is full.",
   VERSION: "This game is on a different version of CLEAN Play.",
@@ -388,6 +428,14 @@ const RULES = {
     "Everyone else shouts guesses. Their phones never show the word.",
     "Guessed? Tap Got it, then who guessed it: you both score 1. Too hard? Skip it, no points.",
     "When time runs out, the next player starts their turn. Most points at the end wins.",
+  ],
+  heist: [
+    "You are a bank crew. Three stages: Get in, The vault, Get away. Everyone has a job and one task per stage.",
+    "Your phone shows your task, a light and a number. The rule for the right setting is on someone else's phone: tell them what you see, listen, then set it.",
+    "A wrong setting, a task not done in time or a system fault adds heat. Too much heat and the police arrive.",
+    "In about two games out of three, one of you is an undercover cop collecting evidence by making the heist sloppy (2 or 3 failed tasks).",
+    "After each stage, anyone can call an arrest vote. It costs 1 heat. You are never told if you arrested the right person.",
+    "After the getaway, name the cop, or say there was none. Get it wrong and everyone goes down.",
   ],
   eights: [
     "Play a card that matches the top card's suit or number.",
@@ -669,6 +717,7 @@ function gameScreen() {
   if (s.game === "eights") return eightsScreen();
   if (s.game === "defuse") return defuseScreen();
   if (s.game === "charades") return charadesScreen();
+  if (s.game === "heist") return heistScreen();
   if (s.game === "bid") return bidScreen();
   if (s.game === "bluff") return bluffScreen();
   if (s.game === "impostor") return impostorScreen();
@@ -1730,6 +1779,258 @@ function defuseScreen() {
     h("main", null, gameBar("defuse"), lostBanner(),
       away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(x => x.name).join(", ")} to come back. The clock has stopped.`),
       top, body),
+    footer.length ? h("footer", null, footer) : null,
+  ].filter(Boolean);
+}
+
+// ---- Heist (game/Heist.kt HeistState.view) ----
+const HE_STAGES = ["Get in", "The vault", "Get away"];
+const HE_LIGHTS = { r: ["red", "#D9362F"], b: ["blue", "#1E78D2"], g: ["green", "#3A9140"], y: ["yellow", "#FBC02D"] };
+function decodeHeist(text) {
+  const f = text.split(";");
+  if (f.length !== 22 || !"BPDVFE".includes(f[0])) return null;
+  const list = t => (t ? t.split(",") : []);
+  const pairs = (t, sep) => (t ? t.split(sep) : []).map(p => p.split("="));
+  const task = f[10] ? f[10].split("|") : null;
+  const rule = f[11] ? f[11].split("|") : null;
+  const vote = f[17] ? f[17].split("/") : null;
+  const result = f[18] ? f[18].split("/") : null;
+  return {
+    phase: f[0], stage: +f[1], heat: +f[2], limit: +f[3], seconds: +f[4],
+    jobs: Object.fromEntries(pairs(f[5], ",")), order: pairs(f[5], ",").map(p => p[0]),
+    arrested: list(f[6]), cop: f[7] === "O", target: f[8], evidence: f[9],
+    task: task && { name: task[0], light: task[1], number: task[2], state: task[3], options: task[4] ? task[4].split("~") : [], set: +task[5] },
+    rule: rule && { owner: rule[0], task: rule[1], tool: rule[2], lines: rule.slice(3).map(l => { const [cond, set] = l.split("~"); return { cond, set }; }) },
+    states: Object.fromEntries(pairs(f[12], ",")),
+    events: list(f[13]).map(e => e.split(".")),
+    ready: list(f[14]), voted: list(f[15]), myVote: f[16],
+    vote: vote && { caller: vote[0], outcome: vote[1], votes: pairs(vote[2], "~") },
+    result: result && { winner: result[0], how: result[1], pick: result[2], officer: result[3], target: +result[4], evidence: +result[5] },
+    log: list(f[19]).map(e => e.split(".")),
+    finals: pairs(f[20], "~"),
+    arrests: list(f[21]).map(e => e.split(".")),
+  };
+}
+function heCond(c) {
+  if (!c) return "Otherwise";
+  if (c[0] === "C") return `If the light is ${HE_LIGHTS[c[1]][0]}`;
+  if (c[0] === "A") return `If the number is above ${c.slice(1)}`;
+  if (c[0] === "B") return `If the number is below ${c.slice(1)}`;
+  return c === "E" ? "If the number is even" : "If the number is odd";
+}
+function heEvent(v, e) {
+  const who = id => `${nameOf(id)} (${v.jobs[id] || "crew"})`;
+  if (e[0] === "W") return [true, `${who(e[1])}: wrong setting. Rule read by ${nameOf(e[2])}.`];
+  if (e[0] === "T") return [true, `${who(e[1])}: ran out of time. Rule read by ${nameOf(e[2])}.`];
+  if (e[0] === "V") return [false, `${nameOf(e[1])} called a vote. The crew stood around arguing.`];
+  if (e[0] === "F") return [true, "System fault. Only your phone shows this; the others see “cause unknown”."];
+  if (e[0] === "C") return [true, `${who(e[1])} was missed: their task failed without them.`];
+  return [true, "Something went wrong. Cause unknown."];
+}
+function heTop(v) {
+  const pips = [];
+  for (let i = 0; i < v.limit; i++) pips.push(h("span", { class: i < v.heat ? "on" : "" }));
+  const close = v.heat >= v.limit - 1;
+  return h("div", { class: "heist-top" },
+    h("div", { class: "heist-toprow" },
+      h("div", { class: "heist-stage" }, h("small", null, `Stage ${v.stage} of 3`), h("strong", null, HE_STAGES[v.stage - 1])),
+      v.phase === "P" && h("div", { class: "heist-clock" + (v.seconds <= 15 ? " low" : "") },
+        `${Math.floor(v.seconds / 60)}:${String(v.seconds % 60).padStart(2, "0")}`)),
+    h("div", { class: "heist-heat" + (close ? " close" : "") }, h("small", null, `Heat ${v.heat} of ${v.limit}`),
+      h("div", { class: "heist-pips", role: "img", "aria-label": `Heat ${v.heat} of ${v.limit}` }, pips)));
+}
+function heRole(v) {
+  const shown = s.showWord;
+  const toggle = () => { s.showWord = !s.showWord; render(); };
+  const job = v.jobs[s.myId];
+  if (!shown) return h("button", { class: "secret hidden", onclick: toggle },
+    h("span", { class: "big" }, "• • •"), h("span", null, "Tap to see your role. Keep your screen to yourself."));
+  if (v.cop) return h("button", { class: "secret heist-cop", onclick: toggle },
+    h("span", null, `${job}, and secretly`), h("span", { class: "big" }, "the undercover cop"),
+    h("span", null, `Collect evidence by making the heist sloppy: ${v.target} failed tasks that you set or read the rule for. So far: ${v.evidence}.`),
+    h("span", null, "Or let the heat hit the limit. Don't get named at the end."),
+    h("span", { class: "soft" }, "Tap to hide."));
+  return h("button", { class: "secret", onclick: toggle },
+    h("span", null, "You are the"), h("span", { class: "big" }, job), h("span", null, "Crew. Pull off the job, and watch for a cop."),
+    h("span", { class: "soft" }, "Tap to hide."));
+}
+function heEvents(v, empty) {
+  if (!v.events.length) return h("p", { class: "soft" }, empty);
+  return h("div", { class: "heist-events" }, v.events.map(e => {
+    const [, text] = heEvent(v, e);
+    return h("div", null, h("span", { class: "heist-plus" }, "+1"), h("span", null, text));
+  }));
+}
+function heCrew(v) {
+  const mark = { w: "…", y: "✓", n: "✗", t: "✗", c: "covered" };
+  return h("div", { class: "seats" }, v.order.map(id => h("span", {
+    class: "seat" + (v.arrested.includes(id) ? " away" : "") + (v.states[id] === "y" ? " turn" : "") },
+    `${nameOf(id)} · ${v.arrested.includes(id) ? "arrested" : mark[v.states[id]] || ""}`)));
+}
+function heLosingLine(id) {
+  const n = nameOf(id);
+  const lines = [
+    `${n} was clean. ${n} took a deal after the getaway and named the whole crew.`,
+    `${n} was clean, and furious. One call to the police and the whole crew went down.`,
+    `Wrongly accused, ${n} traded the crew's names for a lighter sentence.`,
+  ];
+  return lines[Array.from(id).reduce((a, c) => a + c.charCodeAt(0), 0) % lines.length];
+}
+
+function heistScreen() {
+  setGameLook("heist");
+  const v = decodeHeist(s.view || "");
+  if (!v) return [h("main", null, h("p", null, "Something went wrong reading the game."))];
+  const away = s.players.filter(p => !p.connected);
+  const paused = away.length > 0 || s.lost;
+  const out = v.arrested.includes(s.myId);
+  const active = v.order.filter(id => !v.arrested.includes(id));
+  const body = [], footer = [];
+
+  if (v.phase === "B") {
+    body.push(h("p", { class: "headline" }, "The job"));
+    body.push(heRole(v));
+    body.push(h("div", { class: "tile" },
+      h("strong", null, "How it goes"),
+      h("span", null, "Three stages. In each, your phone shows a task with a light and a number. The rule for it is on someone else's phone: tell them what you see, then set what they say."),
+      h("span", null, `Mistakes and faults add heat. ${v.limit} heat and the police arrive.`),
+      h("span", null, "There may be an undercover cop among you. Or not.")));
+    const imReady = v.ready.includes(s.myId);
+    footer.push(h("p", { class: "soft center" }, `${v.ready.length} of ${active.length} ready`));
+    footer.push(h("button", { class: imReady ? "tonal" : "", disabled: paused, onclick: () => send("M", imReady ? "R:0" : "R:1") },
+      imReady ? "✓ Ready (tap to undo)" : "Ready: start the clock"));
+  } else if (v.phase === "P") {
+    if (out) {
+      body.push(h("div", { class: "callout" }, h("strong", null, "You've been arrested."), "The crew covers your task. Watch, and keep your thoughts to yourself."));
+    } else if (v.task) {
+      const t = v.task;
+      const light = HE_LIGHTS[t.light];
+      const done = t.state !== "w";
+      body.push(h("div", { class: "tile heist-task" },
+        h("small", null, `Your task · ${v.jobs[s.myId]}`), h("h2", null, t.name),
+        h("div", { class: "heist-reading" },
+          h("span", { class: "heist-light", style: `background:${light ? light[1] : "#999"}` }),
+          h("span", null, light ? light[0] : ""), h("strong", null, t.number)),
+        done ? h("p", { class: t.state === "y" ? "tick" : "error" }, t.state === "y" ? "✓ Set. Nice work." : t.state === "n" ? `✗ Wrong. Heat +1.` : "✗ Out of time. Heat +1.")
+          : h("p", { class: "soft" }, "Tell whoever holds your rule what you see. Then set it."),
+        h("div", { class: "heist-options" }, t.options.map((o, i) => h("button", {
+          class: "choice" + (t.set === i ? " on" : ""), disabled: paused || done, onclick: () => send("M", `S:${i}`) }, o)))));
+    }
+    if (v.rule) {
+      const r = v.rule;
+      const st = v.states[r.owner];
+      body.push(h("div", { class: "tile heist-rule" },
+        h("small", null, `The rule you hold · for ${nameOf(r.owner)} (${v.jobs[r.owner]})`),
+        h("h2", null, `${r.task} · ${r.tool}`),
+        h("p", { class: "soft" }, st === "w" ? "Ask them for their light and number. The first line that fits is the answer." : st === "y" ? "✓ They set it." : "✗ That one went wrong."),
+        h("div", { class: "heist-lines" }, r.lines.map(l => h("div", null, h("span", null, heCond(l.cond)), h("strong", null, l.set))))));
+    }
+    body.push(h("h2", null, "The crew"));
+    body.push(heCrew(v));
+    if (v.events.length) { body.push(h("h2", null, "Heat this stage")); body.push(heEvents(v, "")); }
+  } else if (v.phase === "D" || v.phase === "V") {
+    body.push(h("p", { class: "headline" }, `Stage ${v.stage} done`));
+    body.push(h("h2", null, "What added heat"));
+    body.push(heEvents(v, "Nothing. Clean work."));
+    if (v.vote && v.phase === "D") {
+      const tally = {};
+      v.vote.votes.forEach(([, t]) => { tally[t] = (tally[t] || 0) + 1; });
+      body.push(h("div", { class: "callout" },
+        h("strong", null, v.vote.outcome === "-" ? "Nobody was arrested." : v.vote.outcome === s.myId ? "You were arrested." : `${nameOf(v.vote.outcome)} was arrested.`),
+        h("span", null, Object.entries(tally).sort((a, b) => b[1] - a[1])
+          .map(([t, n]) => `${t === "-" ? "Trust the team" : nameOf(t)}: ${n}`).join(" · "))));
+    }
+    if (v.phase === "V") {
+      body.push(h("p", { class: "headline" }, `${nameOf(v.vote.caller)} called a vote`));
+      if (out) body.push(h("p", { class: "soft center" }, "You're out: you don't vote."));
+      else {
+        body.push(h("p", { class: "soft center" }, "More than half on one person arrests them. You can change your vote until everyone has voted."));
+        body.push(h("div", { class: "choices" },
+          h("button", { class: "choice" + (v.myVote === "-" ? " on" : ""), disabled: paused, onclick: () => send("M", "A:-") }, (v.myVote === "-" ? "✓ " : "") + "I trust my team"),
+          active.filter(id => id !== s.myId).map(id => h("button", { class: "choice" + (v.myVote === id ? " on" : ""), disabled: paused,
+            onclick: () => send("M", `A:${id}`) }, (v.myVote === id ? "✓ " : "") + `Arrest ${nameOf(id)}`))));
+      }
+      footer.push(h("p", { class: "soft center" }, `${v.voted.length} of ${active.length} voted`));
+    } else if (out) {
+      body.push(h("div", { class: "callout" }, h("strong", null, "You've been arrested."), "You're out of the heist. The crew covers your tasks."));
+      footer.push(h("p", { class: "soft center" }, `${v.ready.length} of ${active.length} ready to go on`));
+    } else {
+      const imReady = v.ready.includes(s.myId);
+      const canVote = !v.vote && active.length >= 3;
+      footer.push(h("p", { class: "soft center" }, `${v.ready.length} of ${active.length} ready to go on`));
+      footer.push(h("div", { class: "row" },
+        h("button", { class: "outline grow", disabled: paused || !canVote, onclick: () => send("M", "V") }, "Call a vote (+1 heat)"),
+        h("button", { class: "grow" + (imReady ? " tonal" : ""), disabled: paused, onclick: () => send("M", imReady ? "R:0" : "R:1") },
+          imReady ? "✓ Continue" : "Continue")));
+    }
+    if (!out) body.push(heRole(v));
+  } else if (v.phase === "F") {
+    body.push(h("p", { class: "headline mine" }, "You got away!"));
+    body.push(h("h2", null, "What added heat in the last stage"));
+    body.push(heEvents(v, "Nothing. Clean work."));
+    body.push(h("p", { class: "headline" }, "Was there a cop?"));
+    if (out) body.push(h("p", { class: "soft center" }, "You're out: you don't vote."));
+    else {
+      body.push(h("p", { class: "soft center" }, "Most votes decide; a tie means “no cop”. Name the cop and the crew wins. Name someone innocent and everyone goes down."));
+      body.push(h("div", { class: "choices" },
+        h("button", { class: "choice" + (v.myVote === "-" ? " on" : ""), disabled: paused, onclick: () => send("M", "F:-") }, (v.myVote === "-" ? "✓ " : "") + "There was no cop"),
+        v.order.filter(id => id !== s.myId).map(id => h("button", { class: "choice" + (v.myVote === id ? " on" : ""), disabled: paused,
+          onclick: () => send("M", `F:${id}`) }, (v.myVote === id ? "✓ " : "") + nameOf(id) + (v.arrested.includes(id) ? " · arrested" : "")))));
+      body.push(heRole(v));
+    }
+    footer.push(h("p", { class: "soft center" }, `${v.voted.length} of ${active.length} voted`));
+  } else {
+    const r = v.result;
+    const meCop = r.officer === s.myId;
+    let head;
+    if (r.winner === "C") head = meCop ? "They caught you." : "The crew wins!";
+    else if (r.winner === "O") head = meCop ? "You win!" : `${nameOf(r.officer)} wins: the cop.`;
+    else head = "Everyone loses.";
+    const mine = (r.winner === "C" && !meCop) || (r.winner === "O" && meCop);
+    body.push(h("p", { class: "headline" + (mine ? " mine" : "") }, head));
+    const lines = [];
+    if (r.how === "H") lines.push(`Heat hit ${v.limit}. The police arrived.`);
+    else if (r.pick === "-") lines.push("The crew said there was no cop.");
+    else if (r.pick === r.officer) lines.push(`The crew named ${nameOf(r.pick)}. Right.`);
+    else lines.push(heLosingLine(r.pick));
+    lines.push(!r.officer ? "There was no cop." : `${meCop ? "You were" : nameOf(r.officer) + " was"} the cop, with ${r.evidence} of ${r.target} pieces of evidence.`);
+    if (r.officer && r.how === "F" && r.winner === "N")
+      lines.push("Not enough evidence, so the cop couldn't win either.");
+    body.push(h("div", { class: "callout" }, lines.map(l => h("span", null, l))));
+    if (v.arrests.length) {
+      body.push(h("h2", null, "Arrests"));
+      body.push(h("div", { class: "tally" }, v.arrests.map(([st, id]) => h("div", null,
+        h("span", { class: "grow" }, `Stage ${st}: ${nameOf(id)}`), h("strong", null, id === r.officer ? "the cop" : "innocent")))));
+    }
+    if (v.finals.length) {
+      const tally = {};
+      v.finals.forEach(([, t]) => { tally[t] = (tally[t] || 0) + 1; });
+      body.push(h("h2", null, "Final vote"));
+      body.push(h("div", { class: "tally" }, Object.entries(tally).sort((a, b) => b[1] - a[1]).map(([t, n]) => h("div", null,
+        h("span", { class: "grow" + (t === r.officer ? " imp" : "") }, t === "-" ? "No cop" : nameOf(t)),
+        h("span", { class: "soft" }, v.finals.filter(x => x[1] === t).map(x => nameOf(x[0])).join(", ")),
+        h("strong", null, String(n))))));
+    }
+    body.push(h("h2", null, "Every mistake"));
+    body.push(v.log.length ? h("div", { class: "heist-events" }, v.log.map(([st, owner, reader, kind, right, set]) => h("div", null,
+      h("span", { class: "heist-plus" }, st), h("span", null,
+        `${nameOf(owner)}${owner === r.officer ? " (cop)" : ""}, rule read by ${nameOf(reader)}${reader === r.officer ? " (cop)" : ""}: ` +
+        (kind === "T" ? `ran out of time (answer ${right}).` : `set ${set}, answer was ${right}.`)))))
+      : h("p", { class: "soft" }, "None. A clean job."));
+    const other = { F: "System faults", C: "Missed skills of arrested players", V: "Votes called" };
+    const counts = Object.keys(other).map(k => [other[k], v.events.filter(e => e[0] === k).length]).filter(x => x[1] > 0);
+    if (counts.length) {
+      body.push(h("h2", null, "Other heat"));
+      body.push(h("div", { class: "tally" }, counts.map(([label, n]) => h("div", null, h("span", { class: "grow" }, label), h("strong", null, `+${n}`)))));
+    }
+    body.push(afterGameLine());
+  }
+
+  return [
+    h("main", null, gameBar("heist"), lostBanner(),
+      away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
+      v.phase !== "E" && v.phase !== "B" ? heTop(v) : null,
+      body),
     footer.length ? h("footer", null, footer) : null,
   ].filter(Boolean);
 }

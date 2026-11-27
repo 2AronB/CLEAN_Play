@@ -405,7 +405,7 @@ show what to tune.
 
 The rest of the backlog is not planned.
 
-## Proposal: CLEAN Heist, first version (H1 — 2026-11-27, revised with the owner, not approved)
+## Proposal: CLEAN Heist, first version (H1 — approved and built 2026-11-27, D-046)
 
 **Owner's ask (2026-11-27):** develop "the bank robber game with the idea of a
 possible police informant", which is PRODUCT's flagship concept "CLEAN Heist".
@@ -545,7 +545,19 @@ choice at the end (see decisions).
 - Defuse in the browser is being worked on in another thread, so it does not
   wait on Heist.
 
-### Decisions still needed from the owner
-1. Go ahead and build H1 as now written?
-2. A wrongly named innocent at the end: everyone loses (as written), or try
-   later giving that player a choice?
+### As built (2026-11-27, build 0.10.0-heist)
+Built as written above, with these details settled while building:
+- A short **briefing** screen first: role card ("tap to see your role"), how
+  it goes, and Ready. The clock starts when everyone is ready.
+- After the officer is arrested the remaining rules have **one condition**
+  (instead of fewer choices): six settings still show, so the panel looks the
+  same.
+- An arrested innocent's covered task fails half the time **in every
+  remaining stage**, not only the next one.
+- Calling a vote is not allowed with fewer than three left in the crew (every
+  task needs someone else to read its rule).
+- Results also list "Other heat": system faults, missed skills of arrested
+  players, votes called.
+- In a sample game the heat limit (Normal, 5 players: 5) was reached after one
+  wrong setting, one vote, one wrong arrest and two faults. Whether 5 is too
+  tight is for the first real game to say.

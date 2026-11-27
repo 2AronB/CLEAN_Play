@@ -148,6 +148,19 @@ class Mood(val light: ColorScheme, val dark: ColorScheme) {
             ),
         )
 
+        val Heist = Mood(
+            light = tones(
+                false, primary = 0xFF4C662B, onPrimary = 0xFFFFFFFF, container = 0xFFCDEDA3, onContainer = 0xFF102000,
+                accent = 0xFFB3261E, onAccent = 0xFFFFFFFF, accentContainer = 0xFFFFDAD6, onAccentContainer = 0xFF410002,
+                page = 0xFFF9FAEF, raised = 0xFFEEEFE3, high = 0xFFE2E3D8, ink = 0xFF1A1C16, soft = 0xFF44483D, line = 0xFF75796C,
+            ),
+            dark = tones(
+                true, primary = 0xFFB1D18A, onPrimary = 0xFF1F3701, container = 0xFF354E16, onContainer = 0xFFCDEDA3,
+                accent = 0xFFFFB4AB, onAccent = 0xFF690005, accentContainer = 0xFF93000A, onAccentContainer = 0xFFFFDAD6,
+                page = 0xFF12140E, raised = 0xFF1E201A, high = 0xFF282B24, ink = 0xFFE2E3D8, soft = 0xFFC5C8BA, line = 0xFF8F9285,
+            ),
+        )
+
         fun of(gameId: String?): Mood = when (gameId) {
             CrazyEights.id -> Eights
             LiarsDice.id -> Dice
@@ -158,6 +171,7 @@ class Mood(val light: ColorScheme, val dark: ColorScheme) {
             dev.clean.play.game.BidGame.id -> Bid
             dev.clean.play.game.Bluff.id -> Bluff
             dev.clean.play.game.Telephone.id -> Telephone
+            dev.clean.play.game.Heist.id -> Heist
             else -> Shell
         }
     }

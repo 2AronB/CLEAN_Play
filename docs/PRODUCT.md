@@ -196,7 +196,7 @@ lobby to a winner and back, with each phone showing only its own dice.
 - After a game the host chooses Play again or Back to lobby.
 
 ## Non-goals for the first release
-- Heist and every game other than Crazy Eights, Liar's Dice and Defuse.
+- Any game beyond those built (AGENTS lists them) without the owner asking.
 - Matchmaking, cloud sync, online play, accounts, leaderboards.
 - A large Defuse content library or elaborate visuals.
 - Infrastructure for games that have not been tested.
@@ -224,7 +224,7 @@ lobby to a winner and back, with each phone showing only its own dice.
 Strongest long-term direction: cooperative games with asymmetric information
 and possible hidden adversaries. (*Owner*)
 
-### Flagship concept: CLEAN Heist (do not build yet)
+### Flagship concept: CLEAN Heist (first version H1 built, D-046)
 - Players take operational crew roles; more roles appear as player count grows.
 - One random player may secretly be an undercover officer — or there may be none.
   The officer has a real crew job plus a hidden police objective, and can
@@ -240,8 +240,11 @@ and possible hidden adversaries. (*Owner*)
   trivial to tell apart.
 - The cooperative mission must be fun even when there is no officer.
 
-Implication for today's architecture: keep an action log and per-role views
-possible, but build nothing for Heist now.
+H1 (D-046, rules in docs/PLAN.md "Proposal: CLEAN Heist") is the smallest
+playable version: three stages of talk-it-through tasks, heat, an officer in
+about two games out of three who needs 2 or 3 failed tasks as evidence, arrest
+votes after each stage and a final vote. Procedural equipment and security,
+more complications and two officers wait for real playtests.
 
 ## Settled answers (history in docs/DECISIONS.md)
 | Topic | Answer | Decision |

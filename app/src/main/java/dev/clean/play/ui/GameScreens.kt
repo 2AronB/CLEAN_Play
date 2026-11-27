@@ -71,6 +71,7 @@ import dev.clean.play.game.DiceView
 import dev.clean.play.game.EightsView
 import dev.clean.play.game.Impostor
 import dev.clean.play.game.Charades
+import dev.clean.play.game.Heist
 import dev.clean.play.game.Telephone
 import dev.clean.play.game.Vote
 import dev.clean.play.game.Bluff
@@ -162,6 +163,15 @@ internal fun howToPlay(gameId: String): List<String> = when (gameId) {
         "Everyone else shouts guesses. Their phones never show the word.",
         "Guessed? Tap Got it, then who guessed it: you both score 1. Too hard? Skip it, no points.",
         "When time runs out, the next player starts their turn. Most points at the end wins.",
+        "Played in the browser: guests scan the code; the host plays on this phone.",
+    )
+    Heist.id -> listOf(
+        "You are a bank crew. Three stages: Get in, The vault, Get away. Everyone has a job and one task per stage.",
+        "Your phone shows your task, a light and a number. The rule for the right setting is on someone else's phone: tell them what you see, listen, then set it.",
+        "A wrong setting, a task not done in time or a system fault adds heat. Too much heat and the police arrive.",
+        "In about two games out of three, one of you is an undercover cop collecting evidence by making the heist sloppy (2 or 3 failed tasks).",
+        "After each stage, anyone can call an arrest vote. It costs 1 heat. You are never told if you arrested the right person.",
+        "After the getaway, name the cop, or say there was none. Get it wrong and everyone goes down.",
         "Played in the browser: guests scan the code; the host plays on this phone.",
     )
     else -> emptyList()
@@ -269,6 +279,9 @@ internal fun GameBadge(gameId: String, size: Dp = 44.dp) {
             }
             Vote.id -> Surface(Modifier.size(size * 0.86f), shape = RoundedCornerShape(size * 0.2f), color = MaterialTheme.colorScheme.primary) {
                 Box(contentAlignment = Alignment.Center) { Glyph("✓", size * 0.5f, MaterialTheme.colorScheme.onPrimary, bold = true) }
+            }
+            Heist.id -> Surface(Modifier.size(size * 0.86f), shape = RoundedCornerShape(size * 0.2f), color = MaterialTheme.colorScheme.primary) {
+                Box(contentAlignment = Alignment.Center) { Glyph("$", size * 0.5f, MaterialTheme.colorScheme.onPrimary, bold = true) }
             }
             Impostor.id -> Surface(Modifier.size(size * 0.86f), shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary) {
                 Box(contentAlignment = Alignment.Center) { Glyph("?", size * 0.5f, MaterialTheme.colorScheme.onPrimary, bold = true) }
