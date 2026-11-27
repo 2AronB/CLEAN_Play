@@ -435,8 +435,10 @@ Hard.
 3. **Heat.** A wrong answer, or a task not done when the stage clock runs out
    (Normal: 90 s), adds 1 heat. In some stages the game also adds a **system
    fault** (a camera reboots, a guard changes route): +1 heat that is
-   nobody's fault. Calling a vote also adds 1 heat (step 5). Heat 5 (Easy 6,
-   Hard 4) means the police arrive and the heist fails.
+   nobody's fault. Calling a vote also adds 1 heat (step 5). At the heat
+   limit the police arrive and the heist fails. Normal: 4 plus half the
+   players, rounded up (3–4 players: 6, 6: 7, 8: 8, 10: 9); Easy one more,
+   Hard one fewer.
 4. **The officer's job** (owner: "Collect evidence by making the heist
    sloppy"). Their role card says how many **failed tasks** the police need
    as evidence: **2 or 3**, picked at random each game; everyone knows it is
@@ -558,6 +560,17 @@ Built as written above, with these details settled while building:
   task needs someone else to read its rule).
 - Results also list "Other heat": system faults, missed skills of arrested
   players, votes called.
-- In a sample game the heat limit (Normal, 5 players: 5) was reached after one
-  wrong setting, one vote, one wrong arrest and two faults. Whether 5 is too
-  tight is for the first real game to say.
+- **Heat limit raised after simulation** (owner, 2026-11-27: "Raise the heat
+  and resimulate"). Bots that play somewhat like people (mistakes grow with
+  rule length, skill and crowd; each player remembers what they saw
+  themselves; the cop sabotages at most once a stage, lies low when suspected
+  and goes for the kill near the limit) played 400 games per size, Normal:
+
+  | Heat limit | Cop wins when there is one | Crew wins with no cop |
+  |---|---|---|
+  | flat 5 (+1 at 7+), as first built | 53–82% (mostly by heat) | 46–93% (heat losses up to 52% at 10 players) |
+  | **4 + half the players (chosen)** | **31–52%** | **79–95%** |
+  | 5 + half the players | 18–33% | 84–97% |
+
+  Bots are not people: the first real games decide whether to move it again.
+

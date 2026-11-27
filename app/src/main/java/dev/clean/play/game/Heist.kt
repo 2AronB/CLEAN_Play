@@ -36,7 +36,12 @@ object Heist : GameType {
 
     fun stageMs(option: Int): Long = listOf(120_000L, 90_000L, 75_000L)[option.coerceIn(0, 2)]
 
-    fun heatLimit(option: Int, players: Int): Int = listOf(6, 5, 4)[option.coerceIn(0, 2)] + if (players >= 7) 1 else 0
+    /**
+     * Normal: 4 plus half the players, rounded up (3 players: 6, 6 players: 7, 10 players: 9);
+     * Easy one more, Hard one fewer. Chosen by simulation (D-046): more players means more
+     * tasks that can slip, and the cop's evidence must not use up the whole budget.
+     */
+    fun heatLimit(option: Int, players: Int): Int = listOf(5, 4, 3)[option.coerceIn(0, 2)] + (players + 1) / 2
 
     override fun start(playerIds: List<String>, random: Random): GameState = HeistState(playerIds, random, defaultOption)
 
@@ -46,7 +51,13 @@ object Heist : GameType {
 
 enum class HeistPhase(val code: Char) { BRIEF('B'), PLAY('P'), DEBRIEF('D'), VOTE('V'), FINAL('F'), END('E') }
 
-class HeistState(playerIds: List<String>, private val random: Random, private val option: Int) : GameState {
+/** [limitOverride] lets balance tests try other heat limits; the game itself never sets it. */
+class HeistState(
+    playerIds: List<String>,
+    private val random: Random,
+    private val option: Int,
+    limitOverride: Int? = null,
+) : GameState {
     private class Task(
         val owner: String,
         /** Who holds the rule; empty for a covered task. */
@@ -72,7 +83,7 @@ class HeistState(playerIds: List<String>, private val random: Random, private va
     private val officer: String? = if (random.nextInt(3) != 0) players.random(random) else null
     private val target = 2 + random.nextInt(2)
     private var evidence = 0
-    private val limit = Heist.heatLimit(option, players.size)
+    private val limit = limitOverride ?: Heist.heatLimit(option, players.size)
     private val stageMs = Heist.stageMs(option)
 
     private var phase = HeistPhase.BRIEF

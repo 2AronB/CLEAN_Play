@@ -85,7 +85,7 @@ Before starting, set each iPhone's Auto-Lock to 5 minutes or more
 | D8 | With 5 or more players: wait about a third of the way through. | One phone's lamp starts FLASHING with a warning to tell the table. *(seen with a sample view only)* |
 | D9 | Say how it felt: too fast, too slow, rules clear? | — |
 
-## E. Heist in the browser (H1, D-046; build 0.10.0-heist or later)
+## E. Heist in the browser (H1, D-046; build 0.10.1-heist or later)
 Needs the host phone plus **at least two** other phones (3–10 players). Set
 iPhones' Auto-Lock to 5 minutes or more first.
 | # | Do this | Expect |

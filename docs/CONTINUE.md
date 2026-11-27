@@ -11,7 +11,7 @@ Everything is merged into `main` (fast-forward, 2026-11-16). Standing rule
 from the owner: when a branch holds only the agent's own edits and all tests
 pass, merge it into `main` without asking (never push).
 
-## What the app does now (version 0.10.0-heist, wire protocol 7)
+## What the app does now (version 0.10.1-heist, wire protocol 7)
 - **Browser players (W1, D-041):** the host lobby has a "Players without the
   app" card with a QR code. Phones without the app (iPhones too) scan it and
   play in the browser: join, ready, Liar's Dice. Same messages as the app, over
@@ -319,6 +319,10 @@ moves). The page was checked in the browser pane at phone size by feeding it
 views from a real game (briefing, cop card, task, rule, debrief, vote,
 arrested, final vote, results); two wording bugs found and fixed. **Not
 checked:** on the emulator (it was in use) and with real people and phones.
+0.10.1-heist (same day): heat limit raised to 4 plus half the players
+(Normal) after bot simulations showed the cop winning 53–82% under a flat 5;
+numbers in PLAN "As built". Checks re-run: 184 tests, build, lint (2
+warnings, unchanged) passed.
 
 ## Next action
 Owner, next (2026-11-27): docs/TEST-W1.md section D (Defuse with browsers),

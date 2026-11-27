@@ -75,9 +75,12 @@ class HeistTest {
         assertTrue(runCatching { game(11, 1) }.isFailure)
         assertEquals(listOf("Easy", "Normal", "Hard"), Heist.options)
         assertEquals(game(6, 4).view("p2"), game(6, 4).view("p2"))
-        assertEquals(5, game(4, 1).heatLimit)
-        assertEquals(6, game(7, 1).heatLimit)
-        assertEquals(4, game(4, 1, option = 2).heatLimit)
+        assertEquals(6, game(3, 1).heatLimit)
+        assertEquals(6, game(4, 1).heatLimit)
+        assertEquals(8, game(7, 1).heatLimit)
+        assertEquals(9, game(10, 1).heatLimit)
+        assertEquals(5, game(4, 1, option = 2).heatLimit)
+        assertEquals(7, game(4, 1, option = 0).heatLimit)
         assertTrue(Heist in Games.all && Heist.webOnly)
     }
 
@@ -159,8 +162,8 @@ class HeistTest {
         assertEquals(1, g.evidenceCount)
         assertTrue(g.seen("p0").events.any { it.startsWith("W.$cop.") })
         g.all(5, "R:1")
-        // Nobody touches anything this stage: every task runs out of time.
-        while (g.phaseNow == HeistPhase.PLAY) g.tick(1_000)
+        // From now on nobody touches anything: every task runs out of time.
+        while (!g.over) if (g.phaseNow == HeistPhase.DEBRIEF) g.all(5, "R:1") else g.tick(1_000)
         assertEquals(HeistPhase.END, g.phaseNow)
         assertEquals("O", g.winnerCode)
         assertTrue(g.seen("p1").result[0] == "O" && g.seen("p1").result[1] == "H")
