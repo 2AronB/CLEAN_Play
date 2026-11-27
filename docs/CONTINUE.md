@@ -307,7 +307,11 @@ Owner next: docs/TEST-W1.md section D.
 ## Next action
 Owner, next (2026-11-27): docs/TEST-W1.md section D (Defuse with browsers),
 then tune Defuse from what happens (S7 in docs/PLAN.md). Then:
-2. **A traitor game**: a new game with a hidden traitor (not Impostor reworked;
-   rules to be agreed with the owner).
+2. **A traitor game**: the owner chose CLEAN Heist (bank crew with a possible
+   undercover officer). Proposal drafted 2026-11-27 in docs/PLAN.md
+   "Proposal: CLEAN Heist, first version (H1)", revised the same day with the
+   owner's answers (officer in ~2 of 3 games, 3–10 players, what an arrest
+   does). Waiting on the owner's go-ahead to build and one question about
+   Results. D-007 still stands until then. Heist is in another thread.
 Still outstanding: try 0.8.0-family with guests (docs/TEST-W1.md A12–A18) and
 skim the word and fact lists.

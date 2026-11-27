@@ -297,7 +297,8 @@ Dice; see docs/TEST-W1.md). The owner plans to work next on:
 - **CLEAN Defuse in the browser** (earlier left out as the largest, most
   timing-sensitive page). Would make every game playable with one copy of the
   app. Proposed below as D1.
-- **A traitor game**: hidden-traitor play, rules to be agreed.
+- **A traitor game**: hidden-traitor play. The owner asked for it to be
+  CLEAN Heist; proposed below as H1.
 The agent writes a proposal for each here before building.
 
 ## Proposal: CLEAN Defuse in the browser (D1 — approved and built 2026-11-27, D-045)
@@ -402,4 +403,121 @@ show what to tune.
    the page?
 3. Keep Defuse's app screen (recommended for now) or make Defuse page-only?
 
-Heist and the rest of the backlog are not planned.
+The rest of the backlog is not planned.
+
+## Proposal: CLEAN Heist, first version (H1 — 2026-11-27, revised with the owner, not approved)
+
+**Owner's ask (2026-11-27):** develop "the bank robber game with the idea of a
+possible police informant", which is PRODUCT's flagship concept "CLEAN Heist".
+D-007 ("do not build Heist yet") would be replaced by the approval of this.
+
+**Aim of H1:** the smallest Heist that is fun with or without an officer,
+playable with one copy of the app (page-only, D-043). The flagship ideas
+that need much more (procedural equipment and security, many kinds of
+complications) wait until a group has played H1.
+
+### How a game goes (recommended rules)
+3–10 players (owner), about 10–15 minutes. Host's one lobby setting: Easy / Normal /
+Hard.
+1. **Roles.** Everyone gets a crew job (Driver, Lookout, Hacker, Safecracker,
+   Muscle, Inside Man, Electrician, Forger, Tunneller, Planner; the first N
+   for N players). In about **two games out of three**, one random player is
+   also secretly the **undercover officer**; otherwise there is none. Owner:
+   common enough that the crew knows it is possible, rare enough that they
+   are unsure whether to accuse anyone at all. Every phone
+   shows the same "hold to see your role" card, so neighbours cannot tell.
+2. **Three stages:** Get in, The vault, Get away. In each stage every player
+   has one small task on their panel (for example the Safecracker turns a dial
+   to one of six numbers, the Lookout picks a hallway). The rule for the
+   right answer is on **another player's phone**, as in Defuse, and often
+   depends on something only the task's owner can see ("If their dial shows
+   a red mark, choose the highest even number"). So the crew must talk.
+3. **Heat.** A wrong answer, or a task not done when the stage clock runs out
+   (Normal: 90 s), adds 1 heat. In some stages the game also adds a **system
+   fault** (a camera reboots, a guard changes route): +1 heat that is
+   nobody's fault. Heat 5 (Easy 6, Hard 4) means the police arrive and the
+   heist fails.
+4. **The officer** has a normal job and plays it in public. To sabotage they
+   can read a rule out wrong, or set their own task wrong — both look like an
+   honest slip under time pressure. Or they can just play straight and stay
+   hidden.
+5. **Debrief after stages 1 and 2.** Every phone lists what added heat, e.g.
+   "Vault dial — Sam's task, rule read by Alex". A system fault shows as
+   "cause unknown" on every phone except **one random player's**, which says
+   it was a fault. That player may tell the truth or, if they are the
+   officer, not. Then anyone may call an **arrest vote**: everyone picks a
+   player or "No one" at the same moment; more than half on one player
+   arrests them (2 of 3 at three players). **One arrest per game.** The
+   arrested player is out, and the game does **not** say whether they were
+   the officer. The next stage starts the same way in both cases, with the
+   arrested player's tasks marked "covered by the crew":
+   - **Officer arrested** (owner): the crew carries on and the rest is
+     almost trivial. Covered tasks always come out right, no more system
+     faults, and the remaining tasks have fewer choices. No final vote: a
+     getaway wins.
+   - **Innocent arrested** (owner): the next stage needed their skill. The
+     covered tasks keep failing, each adding heat shown as "cause unknown",
+     until the police arrive during that stage. To the crew it looks like a
+     stage going badly — bad luck, or an officer still loose — so they never
+     know for sure until Results.
+6. **If nobody was arrested and the crew gets away**, a final vote: everyone
+   picks a player or "There was no officer". The most votes decide; a tie
+   counts as "no officer". The crew wins only if the pick is right. The
+   officer wins if heat reaches the limit (including after an innocent's
+   arrest) or the final pick is wrong.
+7. **Results** show everything: who the officer was (or that there was
+   none), every task, who read which rule, the right answer next to what was
+   set, and which heat was a system fault.
+   This is where the table argues and laughs. Then Play again.
+
+Why these choices: the heist is a timed talk-it-through puzzle, so it is fun
+with no officer; heat from honest slips and system faults gives the officer
+cover; showing who read and who set each failed task gives evidence without
+proof; the "no officer" chance and the doomed wrong arrest keep the crew from
+voting out whoever looks shaky; and because a right and a wrong arrest look
+alike at first, the table keeps arguing until the end.
+
+### What each phone gets (R-004)
+- Your own job, task and the rules you hold for someone else.
+- Only your own role. The officer's identity is never sent to any other phone
+  before Results; neither is whether there is an officer, nor whether an
+  arrested player was the officer.
+- The fault message only on the one phone chosen to see it.
+- Heat, the stage clock, debrief lines and vote counts are the same for all.
+
+### Building it
+- `game/Heist.kt` (rules, seeded) plus a word and rule list, a Heist section
+  in `app/src/main/assets/web/index.html`, a palette, and one line in
+  `Games.all`. Uses the existing clock and one-setting support (D-036) and the
+  12-player lobby (D-043). No lobby, network or wire change; protocol stays 6.
+  No new permission, library or service.
+- A player who drops pauses the game as usual. If the host removes a player,
+  the game ends with no winner (their job's rules cannot be moved fairly).
+- Tests: every seeded game is solvable with honest play; no phone's view
+  names the officer before Results; the same seed gives the same game; votes,
+  heat limit, both arrest outcomes (a right arrest then wins with honest play,
+  a wrong one always loses in the next stage, and the two look the same on
+  every phone when that stage starts) and the final vote.
+- Check on the emulator through the practice table and the browser pane.
+  Whether it is fun is only known from a real table of people.
+- Rules text, job names and task wording are original; no other game's
+  roles, text or art are copied.
+
+### Not in H1 (later, if H1 plays well)
+More task kinds and procedural security; the officer's own secret police
+objective beyond "make it fail or get away unnamed"; jobs that only exist at
+higher player counts doing different things; a play-by-play log screen.
+
+### Owner's answers so far (2026-11-27)
+- Officer less common than four in five: now about two in three.
+- Arresting the officer: carry on, nearly trivial. Arresting an innocent: the
+  next stage needs their skill and fails, without the crew knowing for sure.
+- 3–10 players.
+- Defuse in the browser is being worked on in another thread, so it does not
+  wait on Heist.
+
+### Decisions still needed from the owner
+1. Go ahead and build H1 as now written?
+2. Results reveal everything at the end, including whether an arrested
+   player was the officer (recommended: the end is where the table finds
+   out and argues) — or keep the arrest a secret even then?
