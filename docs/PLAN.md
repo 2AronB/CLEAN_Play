@@ -294,8 +294,103 @@ the family night is the real test.
 Browser play held up on real phones (two Androids, two newer iPhones, Liar's
 Dice; see docs/TEST-W1.md). The owner plans to work next on:
 - **CLEAN Defuse in the browser** (earlier left out as the largest, most
-  timing-sensitive page). Would make every game playable with one copy of the app.
+  timing-sensitive page). Would make every game playable with one copy of the
+  app. Proposed below as D1.
 - **A traitor game**: hidden-traitor play, rules to be agreed.
 The agent writes a proposal for each here before building.
+
+## Proposal: CLEAN Defuse in the browser (D1 — proposed 2026-11-27, not approved)
+
+**Goal.** A Defuse mission with only the host's copy of the app: every other
+player defuses from the browser page, iPhones included. Success: the owner's
+group plays a whole mission (panels, mistakes, the flashing lamp at 5+, the
+key step, result, Play again) with at least two browser players, on the
+host's hotspot and on home Wi-Fi.
+
+**What stays the same.** The rules in `game/Defuse.kt`: same missions, same
+moves (`C2`, `T1`, `L`, `Pc`, `K`), same per-player view. Each browser phone
+is still sent only its own panel, its own lamp, its serial pieces and the rule
+lines it holds, never anyone else's (architecture rule; D-008). The host
+phone keeps the one clock (D-036). Lobby, joining, pause and rejoin need no
+change.
+
+**What changes.**
+1. **The page gets a Defuse section** in `app/src/main/assets/web/index.html`,
+   built like the app screen (D-040): pinned at the top the clock, mistakes
+   (two allowed), this phone's lamp (flashing when it does) and serial pieces;
+   then this phone's panel — wires to tap and cut, switches to flip plus
+   **Lock in**, or the symbol grid; then the trays of rules this phone holds
+   for other panels, with "solved ✓" as panels finish; then the key step and
+   the result card. Steel-blue palette from `ui/Theme.kt`, light and dark,
+   and the same plain symbol glyphs (D-039). Rules behind **? Rules**.
+2. **Rule sentences come from the host, not from page code.** Today each phone
+   turns the coded rule lines into sentences in Kotlin (`Line.text`).
+   Recommended: the host adds the finished sentence next to each coded line in
+   the view, with a marker where a player's name goes (the page writes "your"
+   or the name). The wording then lives in one place and the existing tests
+   still solve missions from the codes (the reason sentences were not sent
+   alone, D-035). Costs: a slightly longer view and **wire protocol 7**, so
+   every app phone needs the new build. Alternative: write the wording again
+   in the page's JavaScript (no protocol change, but two copies of the wording
+   to keep in step, and the page's copy has no automated test).
+3. **The page counts the clock down itself** from the time left in each view
+   and when that view arrived, as the app does (D-036). Every view the host
+   sends resets it, so a page cannot drift by more than the gap between
+   messages; a pause or a dropped player stops it everywhere.
+4. **Colour labels** (D-019, D-037): a switch on the page's game bar, next to
+   **? Rules**, adds the colour name under every wire and light. Saved in that browser
+   only, like the name; never sent to the host.
+5. **Defuse added to the games the page can draw** (`WEB_GAMES`), so the host
+   may start it with browser players in. Defuse stays in the app too (not
+   page-only), so app players and browser players can share a mission, and
+   the host keeps playing it on the app screen.
+
+**Recommendation on the app screen.** Keep it for now. Making Defuse page-only
+(like the F1/F2 games, D-043) would mean one screen to maintain instead of two,
+but it would throw away a finished, tested screen before anyone has played
+either. Decide after the owner's playtest.
+
+**Not in this proposal.** Tuning the clock, difficulty or rules (that is S7,
+after people have played); vibration (no `VIBRATE` permission, and plain
+`http://` pages cannot vibrate on iPhone anyway); sound; any new dependency,
+permission or network use.
+
+**Known limits.**
+- An iPhone's screen may lock mid-mission (a plain `http://` page cannot keep
+  it awake). That drops the player: the mission pauses and they rejoin the same
+  panel (D-022). The page will say "Set Auto-Lock to 5 minutes or more" before
+  the mission starts.
+- Browser traffic on shared Wi-Fi is not encrypted (see W1). A determined
+  player on the same Wi-Fi could read another phone's rules. The host's
+  hotspot avoids strangers but not players at the table.
+- Small or old phones (iPhone 6s): Hard has 9 symbols and 6 wires; the panel
+  must still fit without sideways scrolling at 320 px wide.
+
+**Work, in order.** (a) Sentences in the view, protocol 7, tests; (b) page
+section: panel, top strip, rule trays, key step, result; (c) clock and pause on
+the page; (d) colour labels; (e) Defuse in `WEB_GAMES`.
+
+**How it will be checked.**
+- Automated: existing Defuse tests stay green; new tests that the view's
+  sentences match `Line.text`, and that a whole mission can be won through
+  the web server over real sockets with one or two browser seats (as
+  `WebTransportTest` does for Liar's Dice).
+- Emulator: host in the app plus two or three browser guests in this computer's
+  browser: each panel kind, a mistake, a solved panel, the flashing lamp
+  (5+ players via the practice table plus guests), the key step, win and lose,
+  pause and rejoin by reloading a tab, light and dark, 320 px width.
+- Owner: a new section in docs/TEST-W1.md — one real mission with browser
+  players on real phones. Until then, "works on phones" stays unverified.
+
+**Size.** Similar to Crazy Eights in the browser (F1a) plus the small view
+change: one slice. Nothing here needs the owner's playtest first, but
+playing the app version once (docs/TEST-S6.md) before or alongside would
+show what to tune.
+
+**Owner's decisions needed.**
+1. Go ahead with D1 as written?
+2. Rule sentences from the host (recommended, protocol 7) or written again in
+   the page?
+3. Keep Defuse's app screen (recommended for now) or make Defuse page-only?
 
 Heist and the rest of the backlog are not planned.

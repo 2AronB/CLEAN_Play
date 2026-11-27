@@ -280,7 +280,8 @@ in their browsers. It worked great. Earlier, 2026-11-20: a Galaxy S24 in Chrome
 Owner, next (2026-11-27): work on two games next. Each needs a proposal in
 docs/PLAN.md and the owner's go-ahead before any code:
 1. **CLEAN Defuse in the browser**, so the bomb defuser no longer needs the app
-   on every phone (today it is the one app-only game).
+   on every phone (today it is the one app-only game). Proposal written
+   2026-11-27: docs/PLAN.md "D1"; waiting for the owner's three answers.
 2. **A traitor game**: a new game with a hidden traitor (not Impostor reworked;
    rules to be agreed with the owner).
 Still outstanding: try 0.8.0-family with guests (docs/TEST-W1.md A12–A18) and
