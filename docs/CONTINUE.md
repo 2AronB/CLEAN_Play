@@ -282,7 +282,9 @@ docs/PLAN.md and the owner's go-ahead before any code:
 1. **CLEAN Defuse in the browser**, so the bomb defuser no longer needs the app
    on every phone (today it is the one app-only game). Proposal written
    2026-11-27: docs/PLAN.md "D1"; waiting for the owner's three answers.
-2. **A traitor game**: a new game with a hidden traitor (not Impostor reworked;
-   rules to be agreed with the owner).
+2. **A traitor game**: the owner chose CLEAN Heist (bank crew with a possible
+   undercover officer). Proposal drafted 2026-11-27 in docs/PLAN.md
+   "Proposal: CLEAN Heist, first version (H1)"; waiting on the owner's three
+   answers there. D-007 still stands until then.
 Still outstanding: try 0.8.0-family with guests (docs/TEST-W1.md A12–A18) and
 skim the word and fact lists.
