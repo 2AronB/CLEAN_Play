@@ -1,7 +1,8 @@
 # CLEAN Play — plan
 
-Status on 2026-11-20: slices S0–S2, S4–S6 and W1 (browser players, D-041)
-are built and merged into `main`. **Nothing further is authorized.** "Next steps" below is a proposal; each
+Status on 2026-11-21: slices S0–S2, S4–S6, W1 (browser players, D-041),
+F1 (browser first: Impostor, Vote, Telephone, D-043) and F2 (Charades, Bluff,
+Bid, D-044) are built and merged into `main`. Only the host needs the app. **Nothing further is authorized.** "Next steps" below is a proposal; each
 slice needs the owner's go-ahead.
 
 ## How the app is put together
@@ -96,8 +97,8 @@ might install it.
 
 Added 2026-11-20: **W1 — players join from a web browser** was approved and
 built (D-041); see below. Its owner check is docs/TEST-W1.md (one Android
-phone, one iPhone). It has worked (2026-11-20); the next proposal is F1,
-"family night, browser first", below — not authorized yet.
+phone, one iPhone). It has worked (2026-11-20). F1, "family night, browser first", below, was
+approved and built (D-043), then F2 (D-044).
 
 Decisions the owner will be asked for along the way: whether the practice
 table should ever be visible to players; VIBRATE or no vibration; whether

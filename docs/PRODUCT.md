@@ -18,6 +18,11 @@ decisions and asymmetric perspectives. (*Owner*)
 - **Free:** no advertisements, subscriptions or artificial gameplay restrictions.
 - **Offline-first:** local multiplayer over Bluetooth or Wi-Fi, no internet, no server.
 - **No accounts:** join a host's game by nearby discovery or QR code.
+- **One copy of the app is enough** (*Owner*, D-041, D-043, changed 2026-11-20):
+  only the host needs CLEAN Play. Everyone else scans the host's QR code and
+  plays in their phone's browser, iPhones included. New games are built for the
+  browser only. Crazy Eights, Liar's Dice and Defuse can still be joined from the
+  app; Defuse is app-only. Whether app joining stays is decided after the family night.
 - **2–8 players:** each game states its own supported counts.
 - **Modular:** games share player management, lobby, networking, timers, scoring and UI.
 - **Expandable:** new games are added without rebuilding the app.
@@ -240,7 +245,7 @@ possible, but build nothing for Heist now.
 ## Settled answers (history in docs/DECISIONS.md)
 | Topic | Answer | Decision |
 |---|---|---|
-| Platforms | Android only for now | D-010 |
+| Platforms | Host: Android app. Other players: any phone's browser on the same Wi-Fi or the host's own network (every game but Defuse) | D-010, D-041, D-043 |
 | Minimum Android | 13, so the app never asks for location | D-020 |
 | Distribution | Google Play | D-013 |
 | Local connection | Google Nearby Connections, host in the middle | D-012 |
