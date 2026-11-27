@@ -80,7 +80,7 @@ When parallel work is authorized, give each agent a bounded task, explicit file
 ownership, shared input contract and observable closure. Keep shared state/build
 changes and integration owned by one coordinator; report checks actually run.
 Do not change global or personal settings. A local Git repository exists
-(branch main, no remote); add a remote or push only when the owner asks.
+(branch main); its remote `origin` is the public GitHub repo 2AronB/CLEAN_Play (first push 2026-11-27). Push only when the owner asks, and keep personal details (names, home addresses, account names) out of tracked files.
 Merging (owner, 2026-11-16): when a branch holds only the agent's own edits
 and all tests pass, merge it into main without asking.
 
@@ -118,7 +118,7 @@ and all tests pass, merge it into main without asking.
   (start screen of a test build), but cannot prove two phones connect.
   Real-phone results come only from the owner (docs/TEST-S1.md, docs/TEST-S2.md,
   docs/TEST-S5.md).
-- No local Git remote exists; commit locally, never push without being asked.
+- Commit locally; push to `origin` (public) only when the owner asks.
 - Rule/generator tests, real UI navigation, multi-device connection checks and
   human playtesting are separate; report each separately.
 - Device tests run on emulators or devices the owner designates, never by
