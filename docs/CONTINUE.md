@@ -352,8 +352,10 @@ warnings, unchanged. Page checked in the browser pane at phone size with
 three players (two tabs plus the host page through `tools/ServeForBrowser`):
 seat clash and fix, pass left, 2♣ lead with other cards dimmed, finished
 trick shown, round scores, pass right in round 2, hold in round 3, game
-end at 25, Play again kept the seats. **Not checked:** the app's own lobby
-tile and Play to setting on the emulator, and real people and phones. No new
+end at 25, Play again kept the seats. Emulator: 0.12.0-hearts installed and
+the Hearts tile (Q♥ badge, wine palette, 3–8 players) shows on the start
+screen. **Not checked:** the lobby's Play to buttons in the app, and real
+people and phones. No new
 stored data, permission or dependency.
 
 ## Next action
