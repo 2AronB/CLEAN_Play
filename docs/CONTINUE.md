@@ -165,8 +165,7 @@ rejoin fix (Cleo back in the lobby, not the dead game). **Not seen:** the
 emulator, real phones, and the last Crew wording (code only).
 **Tips for tonight:** Hearts at 7 — pick Play to 50 (100 is long). Ask
 everyone to set auto-lock to 5 minutes; a locked phone pauses the game.
-Next: vibration and sound cues (owner, 2026-11-28: "after"); a host-app
-vibration needs the VIBRATE permission, so propose it in PLAN.md first.
+Vibration and sound cues: done since (D-054, above).
 
 ## Game-night notes (for 2026-11-28, seven people)
 - Everyone must be on the same Wi-Fi as the host, or join the host phone's
