@@ -44,8 +44,9 @@ joining from the browser…" line, "Keep your screen to yourself" on secret
 cards, "you can change your vote until…", "points count when everyone taps
 Next", the lobby's "The host starts the game…" (now "Waiting for the host to
 start" once you're ready), the VPN, Chrome and stay-open notes. Heist's and
-Crew's opening paragraphs are now short bullet lists (`.points`). Rules
-behind **? Rules** are unchanged. Checks run: unit tests, assembleDebug,
+Crew's opening paragraphs are now short bullet lists (`.points`). The rules
+behind **? Rules** were trimmed too, the same text in the page (`RULES`) and
+the app (`howToPlay`). Checks run: unit tests, assembleDebug,
 lintDebug all pass; FuzzTest corpus through page-check.mjs (448 phones,
 31,879 views): no problems. Not yet looked at on a phone or emulator.
 
