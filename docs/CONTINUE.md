@@ -1,6 +1,6 @@
 # Continue here
 
-**State on 2026-11-28:** version **0.16.2-hearts-motion**, wire protocol 7. Baseline
+**State on 2026-11-28:** version **0.16.3-defuse-motion**, wire protocol 7. Baseline
 approved (D-022). **Browser only since D-047:** one phone hosts in the app
 (**Host a game** is the only button); everyone else scans the lobby's QR code
 and plays in the browser, and the host plays the same page inside the app.
@@ -32,8 +32,21 @@ and all tests pass, merge it into `main` without asking (never push).
   devices (asked at Host; for the host's own network), local network
   (Android 17), Wi-Fi/network state, foreground service, vibrate (D-054). No location.
 
+## M1 pictures and motion: Defuse (2026-11-28, build 0.16.3-defuse-motion, D-056)
+Fourth game of M1 (next: Crew, Telephone). A flashing lamp now really blinks
+(on/off, 0.9 s, kept in step across redraws; with reduce motion on it gets a
+double ring instead, and the word FLASHING stays). A wire just cut springs
+apart. Any mistake flashes every phone red for 0.7 s and bumps the Mistakes
+line. A solved panel shows a green lamp in its heading (pulsing when it
+happens), and seat chips bump when their panel is solved. Checks: 259 tests
+(1 skipped), 0 failures; lint 0 errors, 2 warnings; page check over fresh
+fuzz views no problems; browser pane with fake views: blink, the one cut
+wire's snap, the red flash (removed after), bumps and the solved lamp fired
+on the right views and a redraw showed none. Not checked: reduce motion on,
+a real phone.
+
 ## M1 pictures and motion: Hearts (2026-11-28, build 0.16.2-hearts-motion, D-056)
-Third game of M1 (next: Defuse, Crew, Telephone). Passing: the seat chips
+Third game of M1. Passing: the seat chips
 become a small table seen from this phone (you at the bottom, then round to
 your left), with ✓ for who has passed and a curved arrow to whoever you pass
 to; the cards passed to you drop into your hand when play starts. Playing

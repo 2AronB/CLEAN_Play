@@ -329,6 +329,13 @@
   .df-fact.alert { background: var(--alert); color: var(--on-alert); font-weight: 700; }
   .df-fact strong { font-size: 18px; letter-spacing: 0.05em; }
   .df-dot { display: inline-block; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line); flex: none; }
+  /* A flashing lamp really flashes (D-056); with reduce motion on it wears a double ring instead. */
+  @keyframes blink { 0%, 49% { opacity: 1; box-shadow: 0 0 10px 3px currentColor; } 50%, 100% { opacity: 0.15; box-shadow: none; } }
+  .df-dot.flashing { animation: blink 900ms steps(1, end) infinite; }
+  @media (prefers-reduced-motion: reduce) { .df-dot.flashing { animation: none; outline: 3px double var(--ink); outline-offset: 2px; } }
+  .df-dot.solved { width: 18px; height: 18px; vertical-align: -2px; margin-right: 6px; box-shadow: 0 0 8px 2px rgba(58, 145, 64, 0.6); }
+  @keyframes red-flash { from { opacity: 0.5; } to { opacity: 0; } }
+  .df-flash { position: fixed; inset: 0; background: #D9362F; pointer-events: none; z-index: 10; animation: red-flash 700ms ease-out both; }
   .df-alert { background: var(--alert); color: var(--on-alert); border-radius: 16px; padding: 12px 14px; font-weight: 700; }
   .df-event { font-size: 15px; color: var(--soft); }
   .df-event.bad { color: var(--error); font-weight: 700; }
@@ -2333,10 +2340,29 @@ function dfWords(text) {
     .replace(/\{([^}#][^}]*)\}/g, (_, id) => id === s.myId ? "your" : `${nameOf(id)}'s`);
 }
 
-function dfDot(hue) {
-  const d = h("span", { class: "df-dot", role: "img", "aria-label": DF_HUES[hue][0] });
-  d.style.background = DF_HUES[hue][1];
+function dfDot(hue, flashing) {
+  const d = h("span", { class: "df-dot" + (flashing ? " flashing" : ""), role: "img", "aria-label": DF_HUES[hue][0] + (flashing ? ", flashing" : "") });
+  d.style.background = d.style.color = DF_HUES[hue][1];
+  // Keep the blink in step across redraws: a new view never restarts it.
+  if (flashing) d.style.animationDelay = `-${Math.round(performance.now() % 900)}ms`;
   return d;
+}
+/** A cut wire's two halves spring apart from where the cut was. */
+function dfSnap(svg) {
+  try {
+    const lines = svg.querySelectorAll("line");
+    if (lines.length !== 4 || !lines[0].animate) return;
+    lines.forEach((l, i) => {
+      const dx = i % 2 === 0 ? 33 : -33;
+      l.animate([{ transform: `translateX(${dx}px)` }, { transform: `translateX(${-dx / 6}px)`, offset: 0.6 }, { transform: "none" }], { duration: 320, easing: "ease-out" });
+    });
+  } catch (e) { /* fine */ }
+}
+/** Every phone flashes red for a moment when anyone makes a mistake. */
+function dfFlash() {
+  const el = h("div", { class: "df-flash", "aria-hidden": "true" });
+  document.body.append(el);
+  setTimeout(() => el.remove(), 750);
 }
 
 function dfWire(hue, cut) {
@@ -2391,6 +2417,11 @@ function defuseScreen() {
   const move = m => send("M", m);
   const left = dfLeft(v);
   const urgent = !v.over && left < 30000;
+  // What changed since the view before, shown once (D-056).
+  const x = fresh("defuse|" + s.view) && s.before ? decodeDefuse(s.before) : null;
+  const newMistake = x && v.mistakes > x.mistakes;
+  if (newMistake) dfFlash();
+  const newlySolved = id => x && v.seats.some(q => q.id === id && q.solved) && x.seats.some(q => q.id === id && !q.solved);
 
   // Pinned at the top: what everyone keeps asking about.
   const who = v.last.slice(2), mine = who === s.myId;
@@ -2405,11 +2436,11 @@ function defuseScreen() {
     h("div", { class: "df-clockrow" },
       h("span", { id: "df-clock", class: "df-clock" + (urgent ? " urgent" : ""), role: "timer" }, dfClock(left)),
       h("div", { class: "df-mistakes" },
-        h("strong", { class: v.mistakes > 0 ? "bad" : "" }, "Mistakes " + "✕".repeat(Math.min(3, v.mistakes)) + "○".repeat(Math.max(0, spare))),
+        h("strong", { class: (v.mistakes > 0 ? "bad" : "") + (newMistake ? " bump" : "") }, "Mistakes " + "✕".repeat(Math.min(3, v.mistakes)) + "○".repeat(Math.max(0, spare))),
         h("span", { class: "soft" }, spare === 0 && !v.over ? "The next one ends it" : `${solvedCount} of ${v.seats.length} panels solved`))),
     bar,
     (v.lamp != null || v.serial.length > 0) && h("div", { class: "df-facts" },
-      v.lamp != null && h("span", { class: "df-fact" + (v.flashing ? " alert" : "") }, "Your lamp", dfDot(v.lamp),
+      v.lamp != null && h("span", { class: "df-fact" + (v.flashing ? " alert" : "") }, "Your lamp", dfDot(v.lamp, v.flashing),
         labels && h("b", null, DF_HUES[v.lamp][0]), v.flashing && "FLASHING"),
       v.serial.length === 0 && v.lamp != null && h("span", { class: "df-fact soft" }, "No serial part"),
       v.serial.map(p => h("span", { class: "df-fact" }, `Serial part ${p.number}/${p.total}`, h("strong", null, p.piece)))),
@@ -2444,8 +2475,10 @@ function defuseScreen() {
     if (p.kind === "W") {
       inside = p.row.map((hue, i) => {
         const cut = p.cut.includes(i);
+        const wire = dfWire(hue, cut);
+        if (cut && x && x.panel && x.panel.kind === "W" && !x.panel.cut.includes(i)) later(wire, 0, () => dfSnap(wire));
         return h("div", { class: "df-wire", role: "group", "aria-label": `Wire ${i + 1}, ${DF_HUES[hue][0]}${cut ? ", cut" : ""}` },
-          h("span", { class: "n" }, String(i + 1)), labels && h("span", { class: "label" }, DF_HUES[hue][0]), dfWire(hue, cut),
+          h("span", { class: "n" }, String(i + 1)), labels && h("span", { class: "label" }, DF_HUES[hue][0]), wire,
           h("button", { class: "tonal", disabled: !live || cut, onclick: () => move("C" + i) }, cut ? "Cut ✓" : "✂ Cut"));
       });
     } else if (p.kind === "S") {
@@ -2463,7 +2496,9 @@ function defuseScreen() {
           onclick: () => move("P" + String.fromCharCode(97 + sym)) }, DF_SYMS[sym], done && h("small", null, `${order + 1} ✓`));
       }));
     }
-    body.push(h("div", { class: "df-tray" }, h("h2", null, `Your panel: ${DF_KINDS[p.kind]}${solved ? " — solved ✓" : ""}`), inside,
+    const lamp = solved && h("span", { class: "df-dot solved" + (newlySolved(s.myId) ? " pulse" : ""), role: "img", "aria-label": "green light" });
+    if (lamp) lamp.style.background = "#3A9140";
+    body.push(h("div", { class: "df-tray" }, h("h2", null, lamp, `Your panel: ${DF_KINDS[p.kind]}${solved ? " — solved ✓" : ""}`), inside,
       p.kind !== "Y" && h("button", { class: "text", style: "align-self:flex-start;padding-left:0",
         onclick: () => { s.dfLabels = !s.dfLabels; store("clean-play-labels", s.dfLabels ? "1" : "0"); render(); } },
         s.dfLabels ? "Colour labels: on ✓" : "Colour labels: off")));
@@ -2488,7 +2523,7 @@ function defuseScreen() {
   }
 
   body.push(h("div", { class: "seats" }, v.seats.map(x => h("span", {
-    class: "seat" + (x.id === s.myId ? " turn" : "") + (s.players.some(pl => pl.id === x.id && !pl.connected) ? " away" : "") },
+    class: "seat" + (x.id === s.myId ? " turn" : "") + (s.players.some(pl => pl.id === x.id && !pl.connected) ? " away" : "") + (newlySolved(x.id) ? " bump" : "") },
     `${nameOf(x.id)} · ${DF_KINDS[x.kind]}${x.solved ? " ✓" : ""}`))));
 
   const footer = [];
