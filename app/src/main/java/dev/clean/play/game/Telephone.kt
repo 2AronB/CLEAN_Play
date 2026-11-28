@@ -22,7 +22,6 @@ object Telephone : GameType {
     override val title = "Telephone"
     override val players = 4..12
     override val blurb = "Write, draw, describe, draw... then watch every phrase go wrong."
-    override val webOnly = true
 
     /** Longest chain, so a big table is not a two-hour game. */
     const val MAX_STEPS = 8

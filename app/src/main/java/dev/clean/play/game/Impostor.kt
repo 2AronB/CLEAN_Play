@@ -18,7 +18,6 @@ object Impostor : GameType {
     override val title = "Impostor"
     override val players = 3..12
     override val blurb = "Everyone knows the secret word but one. Talk, then vote out the impostor."
-    override val webOnly = true
 
     /** How many words the caught impostor chooses from. */
     const val CHOICES = 8

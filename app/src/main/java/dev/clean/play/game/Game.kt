@@ -23,13 +23,6 @@ interface GameType {
     val options: List<String> get() = emptyList()
     val defaultOption: Int get() = 0
 
-    /**
-     * True for a game drawn only by the browser page (D-043): browser players and the host
-     * (through the page inside the app) can play it; app players who joined with
-     * "Join a game" cannot.
-     */
-    val webOnly: Boolean get() = false
-
     /** As [start], with the host's pick from [options]. Games without a setting ignore it. */
     fun start(playerIds: List<String>, random: Random, option: Int): GameState = start(playerIds, random)
 }

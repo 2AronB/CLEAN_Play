@@ -7,15 +7,15 @@ for lasting choices. Read only files needed for the task.
 Current phase: implementation. Baseline approved 2026-11-15 (D-022); slices
 S0–S2 and S4–S6 are authorized (D-023, D-031, D-034, D-038) and built:
 networking, Crazy Eights, Liar's Dice (D-033), CLEAN Defuse (D-035) and a
-one-phone practice table for test builds (D-038); game screens had a first
+one-phone practice table (D-038, removed by D-047); game screens had a first
 playability and look pass (D-039), then all screens were reworked to the
 owner's design preferences in `..\DESIGN-PREFERENCES.md` (D-040); read that
-file before changing how anything looks. W1 (D-041) is built: players without
-the app join from a web browser on the local network; every game, Defuse
-included since D-045, can be played that way.
-The owner's checklists (docs/TEST-S6.md on one phone; docs/TEST-S1.md,
-docs/TEST-S2.md, docs/TEST-S5.md on two; docs/TEST-W1.md with an iPhone) are
-outstanding. Proposed next steps
+file before changing how anything looks. W1 (D-041) is built: players join
+from a web browser on the local network. Since D-047 that is the only way in:
+one phone hosts in the app, everyone else (and the host, on the page inside
+the app) plays every game in the browser; app-to-app joining and Nearby are gone.
+The owner's checklist docs/TEST-W1.md is outstanding (TEST-S1/S2/S5/S6 tested
+app joining and the practice table, which no longer exist). Proposed next steps
 are in docs/PLAN.md. What is left of S3 (finished look) and anything later
 are not authorized.
 
@@ -40,7 +40,8 @@ are not authorized.
   and justifiable. Publishing itself is not authorized.
 - Platform/design/accessibility: Android app only (D-010); players without
   the app use the page the host phone serves (D-041), nothing else
-  cross-platform. Local transport: Nearby Connections (D-012).
+  cross-platform. Local transport: the host phone's own web server on the
+  room's Wi-Fi or its own local-only hotspot (D-041, D-047; Nearby dropped).
   The game library and lobby must look finished even with
   one playable game; unbuilt games are clearly labeled or hidden.
 - Data that must be preserved: the player's name and last-used settings only
@@ -71,8 +72,8 @@ and affected data/workflows/tests; keep approval distinct from implementation.
 
 No dependencies, SDKs, permissions, services or network functionality without
 explicit approval. Approved so far (D-023): standard Android build tooling,
-Google Play services Nearby, the Bluetooth / nearby-devices / local-network
-permissions, the two Wi-Fi state permissions Nearby requires (D-025), and
+the nearby-Wi-Fi-devices and local-network permissions, the two Wi-Fi state
+permissions (D-025) and ACCESS_NETWORK_STATE (D-026, D-047), and
 INTERNET, used only to serve the app's own page on the local network (D-041),
 and the two foreground-service permissions that keep a hosting phone reachable (D-042).
 Never contact anything outside the room; never add location. Propose anything new in docs/PLAN.md with reasons first.
@@ -110,15 +111,14 @@ and all tests pass, merge it into main without asking.
 - Build, automated tests, lint, from the project root:
   `$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'` then
   `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`
-- Only `net/NearbyTransport.kt` may touch the Nearby library; everything else
-  talks to the interfaces in `net/Transport.kt`. Browser players come in
-  through `net/WebTransport.kt` (page: `app/src/main/assets/web/index.html`). Lobby logic and whole games are
-  tested through the in-memory `net/LocalNetwork.kt`, which the practice table
-  also uses.
-- An emulator can show every lobby and game screen through the practice table
-  (start screen of a test build), but cannot prove two phones connect.
-  Real-phone results come only from the owner (docs/TEST-S1.md, docs/TEST-S2.md,
-  docs/TEST-S5.md).
+- Session and game code talk only to the interfaces in `net/Transport.kt`.
+  Every player comes in through `net/WebTransport.kt` (page:
+  `app/src/main/assets/web/index.html`). Lobby logic and whole games are
+  tested through the in-memory `net/LocalNetwork.kt`.
+- To see the real page with several players on this computer, run the
+  `tools/ServeForBrowser` test with `CLEAN_SERVE` set (instructions in that file)
+  and open one browser tab per player; an emulator shows the host's app.
+  Real-phone results come only from the owner (docs/TEST-W1.md).
 - Commit locally; push to `origin` (public) only when the owner asks.
 - Rule/generator tests, real UI navigation, multi-device connection checks and
   human playtesting are separate; report each separately.

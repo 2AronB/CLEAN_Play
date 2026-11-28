@@ -48,7 +48,7 @@ with seconds left, see a shared result screen and tap Play again.
 | R-007 | CLEAN Defuse: one complete playable cooperative mission for 2–8 players. Every player operates one panel of a fictional device (switches, symbols, wires…) and holds the rules for another player's panel; they must communicate to solve every panel before time runs out. (Revised 2026-11-15 from "one operator", D-016.) | Owner |
 | R-008 | Defuse missions are generated from a small set of reusable puzzle mechanics, so games vary. Clear interactions and real cooperation over elaborate visuals or complex rules. | Owner |
 | R-012 | Defuse in larger groups is qualitatively different from the 2-player game: information and actions are interdependent across the whole table, not in isolated pairs. | Owner |
-| R-013 | The app collects nothing and contacts nothing outside the room. (Changed 2026-11-20, D-041: it now has the `INTERNET` permission, used only to serve its own page to browser players on the local network.) An in-app note (and later the store listing) states that local connections use Google Play services, which follows the phone's own "Usage & diagnostics" setting (D-021). | Owner |
+| R-013 | The app collects nothing and contacts nothing outside the room. (Changed 2026-11-20, D-041: it now has the `INTERNET` permission, used only to serve its own page to browser players on the local network.) An in-app note (and later the store listing) states that local connections use Google Play services, which follows the phone's own "Usage & diagnostics" setting (D-021). (Changed 2026-11-27, D-047: Nearby and Google Play services are no longer used; the note now says the page is served only to phones on the same Wi-Fi.) | Owner |
 | R-009 | Game rules and authoritative state are separate from UI; a second game can reuse lobby, identities, phases, messaging, timers and results. | Owner |
 | R-010 | Devices play together locally with no account, server or internet. | Owner |
 | R-011 | A simulated multiplayer/debug mode shows several player views on one development machine. Acceptable as the first way to play before R-010 exists. **Built (D-038):** the practice table on the start screen of test builds — 2–8 players on one phone with a seat switcher. | Owner |
@@ -167,7 +167,7 @@ Rules as built (the plain version, no extras):
 - First player to run out of cards wins. One round, then "Play again". No
   points, no special cards other than eights. In the rare case that nobody can
   play and there is nothing left to draw, the fewest cards wins (D-032).
-- 2–5 players.
+- 2–8 players (2–5 until D-047; five cards each from three players up).
 - What each phone is sent: its own hand, the top card and current suit, whose
   turn it is, and how many cards each other player and the draw pile hold.
   Never anyone else's cards.
@@ -252,7 +252,7 @@ more complications and two officers wait for real playtests.
 | Platforms | Host: Android app. Other players: any phone's browser on the same Wi-Fi or the host's own network (every game but Defuse) | D-010, D-041, D-043 |
 | Minimum Android | 13, so the app never asks for location | D-020 |
 | Distribution | Google Play | D-013 |
-| Local connection | Google Nearby Connections, host in the middle | D-012 |
+| Local connection | Host phone's own web server, players in the browser (was Nearby, D-012) | D-041, D-047 |
 | Google's Nearby analytics | Keep Nearby; disclose in the app and store listing | D-021 |
 | Joining | 4-digit join code on the host's phone; host can reset it; removing a player changes it | D-028, D-029 |
 | Player drops | Game pauses and they can rejoin; host leaving ends the game | D-022 |

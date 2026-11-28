@@ -35,20 +35,20 @@ import dev.clean.play.Ui
 import dev.clean.play.net.LocalHotspot
 
 /**
- * Host's lobby (D-041): how players without the app get in. They scan a code with the
- * phone camera and play in the browser. With no shared Wi-Fi, this phone can make a
+ * Host's lobby (D-041, D-047): how everyone else gets in. They scan a code with the
+ * phone camera and play in the browser; there is no other way to join. With no shared Wi-Fi, this phone can make a
  * small network of its own: one code to join it, a second to open the game.
  */
 @Composable
-internal fun BrowserJoinCard(browser: Ui.Browser, vm: PlayViewModel) {
-    var open by rememberSaveable { mutableStateOf(false) }
+internal fun BrowserJoinCard(browser: Ui.Browser, joinCode: String, vm: PlayViewModel) {
+    var open by rememberSaveable { mutableStateOf(true) }
     val spot = browser.hotspot
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Players without the app", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Soft("iPhones too: they play every game in the browser.")
+                    Text("Everyone joins from their phone", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Soft("Scan with the camera. iPhone or Android, no app needed.")
                 }
                 TextButton(onClick = { open = !open }) { Text(if (open) "Hide" else "Show code") }
             }
@@ -65,6 +65,11 @@ internal fun BrowserJoinCard(browser: Ui.Browser, vm: PlayViewModel) {
                 }
             }
             if (!open) return@Column
+            // The code is in the QR address; this is for anyone who types the address instead.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Join code  ${joinCode.toList().joinToString(" ")}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                TextButton(onClick = vm::resetCode) { Text("New code") }
+            }
             when (spot) {
                 is LocalHotspot.State.On -> {
                     Step("1. Join this phone's Wi-Fi")
@@ -78,7 +83,7 @@ internal fun BrowserJoinCard(browser: Ui.Browser, vm: PlayViewModel) {
                 }
                 else -> {
                     PageCode(browser)
-                    if (browser.pageUrl != null) Soft("Scan with the phone's camera. They need to be on the same Wi-Fi as you.", center = true)
+                    if (browser.pageUrl != null) Soft("They need to be on the same Wi-Fi as you.", center = true)
                     CantReach()
                     StayOpen()
                     when (spot) {

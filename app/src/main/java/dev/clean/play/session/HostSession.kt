@@ -110,8 +110,6 @@ class HostSession(
                 seats.size > type.players.last -> "${type.title} is for up to ${type.players.last} players."
                 !hostCanShow(type.id) -> "This phone can't show ${type.title} right now."
                 away.isNotEmpty() -> "Waiting for ${away.joinToString { it.name }} to rejoin."
-                browserOnly.isNotEmpty() && type.webOnly ->
-                    "${type.title} is played in the browser. ${browserOnly.joinToString { it.name }} joined with the app: ask them to scan the code instead."
                 browserOnly.isNotEmpty() -> "${browserOnly.joinToString { it.name }} ${if (browserOnly.size == 1) "plays" else "play"} in a browser, which can't show ${type.title} yet."
                 game == null && seats.any { !it.isHost && !it.ready } -> "Waiting for everyone to be ready."
                 else -> null

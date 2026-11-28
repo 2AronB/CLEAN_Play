@@ -22,7 +22,6 @@ object Charades : GameType {
     override val title = "Charades"
     override val players = 3..12
     override val blurb = "Act out the word on your phone, no talking. Everyone else shouts guesses."
-    override val webOnly = true
 
     const val TURN_MS = 60_000L
 

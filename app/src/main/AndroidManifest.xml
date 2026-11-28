@@ -1,27 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- D-012/D-023: finding and connecting to nearby phones (Google Nearby Connections).
-         The list follows Google's get-started page for Android 13+ (minSdk 33), so there is
-         no location permission and no INTERNET permission (R-013). All are asked for only
-         when the player taps Host or Join. -->
-    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
-    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
-        android:usesPermissionFlags="neverForLocation" />
+    <!-- D-047: every other player joins in a browser, so there is no Bluetooth and no Nearby
+         library. Nearby Wi-Fi devices lets the host make its own network for the room
+         (local-only hotspot); asked for only when the player taps Host. Never location. -->
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES"
         android:usesPermissionFlags="neverForLocation" />
-    <!-- Needed from Android 17 when targeting SDK 37 for phone-to-phone Wi-Fi links. -->
+    <!-- Android 17: lets other phones in the room reach this one's game page. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
-    <!-- Google's page says these two are only for Android 12 and older, but on Android 17
-         the Nearby library refuses to start without them (errors 8032 and 8033, seen on
-         the emulator 2026-11-15). Normal permissions: no prompt, and they do not give
-         internet access. They let Nearby set up a direct phone-to-phone Wi-Fi link. -->
+    <!-- Normal permissions, no prompt, no internet access: reading this phone's Wi-Fi
+         address and starting its own network. CHANGE_WIFI_STATE is also what Android asks
+         of a "connected device" foreground service (D-042). -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Lets the lobby see that a VPN is on (which blocks other phones). Until D-047 the Nearby
+         library brought this in; normal permission, no prompt. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <!-- D-041: players without the app join from a web browser on the same local network.
          Android needs this for any network socket, even one that only talks to phones in
          the room. The app serves its own page to those phones and contacts nothing else.
-         Granted at install, no prompt. If it is blocked, Nearby play still works. -->
+         Granted at install, no prompt. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- D-042: keeps a hosting phone reachable
          by browser players when its screen locks or another app is opened. Android

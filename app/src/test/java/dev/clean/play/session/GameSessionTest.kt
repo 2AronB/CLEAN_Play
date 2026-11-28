@@ -73,10 +73,10 @@ class GameSessionTest {
         assertEquals(LiarsDice.id, ben.lobbyGame)
         host.selectGame("nonsense")
         assertEquals(LiarsDice.id, host.gameId)
-        repeat(5) { join("X$it") }
-        assertNull("seven can play Liar's Dice", host.startProblem)
+        repeat(7) { join("X$it") }
+        assertEquals("Liar's Dice is for up to 8 players.", host.startProblem)
         host.selectGame(CrazyEights.id)
-        assertEquals("Crazy Eights is for up to 5 players.", host.startProblem)
+        assertEquals("Crazy Eights is for up to 8 players.", host.startProblem)
     }
 
     @Test fun `a whole game of crazy eights, then again, then back to the lobby`() {

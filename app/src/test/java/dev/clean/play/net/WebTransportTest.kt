@@ -44,7 +44,7 @@ class WebTransportTest {
     private fun startHost(port: Int = 0, code: String? = null, games: Set<String> = setOf(LiarsDice.id, Impostor.id)): Int {
         web = WebHostTransport(page, post = { main.execute(it) }, games = games, preferredPort = port)
         onMain {
-            host = HostSession(CombinedHostTransport(listOf(web)), "Ana", Random(7), code = code)
+            host = HostSession(web, "Ana", Random(7), code = code)
             host.start()
         }
         eventually { web.status is WebHostTransport.Status.Running }
@@ -275,20 +275,6 @@ class WebTransportTest {
             seats.forEach { it.second.close() }
             readers.shutdownNow()
         }
-    }
-
-    @Test
-    fun aPageOnlyGameCannotBeDealtToAPhoneThatJoinedWithTheApp() {
-        // Any transport other than the web page says no to page-only games.
-        val app = object : HostTransport {
-            override fun start(hostName: String, listener: HostListener) {}
-            override fun send(peerId: String, bytes: ByteArray) {}
-            override fun disconnect(peerId: String) {}
-            override fun stop() {}
-        }
-        assertFalse(app.supports("nearby-1", Impostor.id))
-        assertFalse(app.supports("nearby-1", Defuse.id))
-        assertTrue(app.supports("nearby-1", LiarsDice.id))
     }
 
     // ---- helpers ----

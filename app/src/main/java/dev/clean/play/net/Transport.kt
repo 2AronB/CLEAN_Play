@@ -1,10 +1,8 @@
 package dev.clean.play.net
 
-import dev.clean.play.game.Games
-
 /**
- * The boundary between game logic and radios. The real implementation is
- * NearbyTransport; tests use an in-memory fake. Game and lobby code must only
+ * The boundary between game logic and the network. The real implementation is
+ * WebHostTransport (browsers, D-047); tests use an in-memory fake. Game and lobby code must only
  * ever talk to these interfaces.
  */
 
@@ -18,10 +16,10 @@ interface HostTransport {
     fun stop()
 
     /**
-     * Whether the player connected as [peerId] can play the game [gameId] there. Phones
-     * with the app can play everything; a web browser only the games its page can draw.
+     * Whether the player connected as [peerId] can play the game [gameId] there: a web
+     * browser only the games its page can draw.
      */
-    fun supports(peerId: String, gameId: String): Boolean = Games.byId(gameId)?.webOnly != true
+    fun supports(peerId: String, gameId: String): Boolean = true
 }
 
 interface HostListener {

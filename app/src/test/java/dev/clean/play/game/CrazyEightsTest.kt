@@ -34,7 +34,7 @@ class CrazyEightsTest {
     }
 
     @Test fun `deal is right for every number of players`() {
-        for (count in 2..5) for (seed in 1..50) {
+        for (count in 2..8) for (seed in 1..50) {
             val game = game(count, seed)
             val expected = if (count == 2) 7 else 5
             assertTrue(ids(count).all { game.handOf(it).size == expected })
@@ -48,7 +48,7 @@ class CrazyEightsTest {
     }
 
     @Test fun `too few or too many players cannot start`() {
-        for (count in listOf(1, 6)) {
+        for (count in listOf(1, 9)) {
             assertTrue(runCatching { game(count, 1) }.isFailure)
         }
     }
@@ -157,7 +157,7 @@ class CrazyEightsTest {
     }
 
     @Test fun `every game ends with a winner for every number of players`() {
-        for (count in 2..5) for (seed in 1..200) {
+        for (count in 2..8) for (seed in 1..200) {
             val game = game(count, seed)
             game.playUntil(ids(count)) { it.over }
             assertTrue("players=$count seed=$seed did not finish", game.over)
@@ -171,7 +171,7 @@ class CrazyEightsTest {
 
     @Test fun `a phone is told its own hand and public facts only`() {
         val cardCode = Regex("[A2-9TJQK][CDHS]")
-        for (count in 2..5) for (seed in 1..30) {
+        for (count in 2..8) for (seed in 1..30) {
             val game = game(count, seed)
             var lastPlayed: Card? = null
             game.playUntil(ids(count)) { g ->

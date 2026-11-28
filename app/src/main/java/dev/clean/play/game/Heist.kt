@@ -27,7 +27,6 @@ object Heist : GameType {
     override val title = "Heist"
     override val players = 3..10
     override val blurb = "Pull off a bank job together. One of you might be an undercover cop."
-    override val webOnly = true
     override val options = listOf("Easy", "Normal", "Hard")
     override val defaultOption = 1
 

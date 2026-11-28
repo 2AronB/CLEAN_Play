@@ -1,70 +1,79 @@
 # Continue here
 
-**State on 2026-11-21:** baseline approved (D-022). Slices S0–S2, S4–S6 and
-W1 are built: networking, lobby, Crazy Eights, Liar's Dice, CLEAN Defuse, a
-one-phone **practice table** (D-038), and **browser players** (D-041). Start screen, lobby and the three game
-screens were reworked to the owner's design preferences
-(`..\DESIGN-PREFERENCES.md`, D-040). **The rest of S3 and anything later are
-not authorized.** Decisions: D-001…D-046.
+**State on 2026-11-27:** version **0.11.0-browser**, wire protocol 7. Baseline
+approved (D-022). **Browser only since D-047:** one phone hosts in the app
+(**Host a game** is the only button); everyone else scans the lobby's QR code
+and plays in the browser, and the host plays the same page inside the app.
+There is no **Join a game**, no Nearby library, no Bluetooth permission and no
+practice table any more. **The rest of S3 and anything later are not
+authorized.** Decisions: D-001…D-047.
 
-Everything is merged into `main` (fast-forward, 2026-11-16). Standing rule
-from the owner: when a branch holds only the agent's own edits and all tests
-pass, merge it into `main` without asking (never push).
+Standing rule from the owner: when a branch holds only the agent's own edits
+and all tests pass, merge it into `main` without asking (never push).
 
-## What the app does now (version 0.10.1-heist, wire protocol 7)
-- **Browser players (W1, D-041):** the host lobby has a "Players without the
-  app" card with a QR code. Phones without the app (iPhones too) scan it and
-  play in the browser: join, ready, Liar's Dice. Same messages as the app, over
-  a WebSocket to a small web server on the host phone. "No shared Wi-Fi? Make
-  one from this phone" starts Android's local-only hotspot and shows a second
-  QR code to join it. The host cannot start a game the page cannot draw while a
-  browser player is in. A reloaded tab rejoins its seat by itself. New
-  permission: `INTERNET` (needed for any socket); nothing outside the room is
-  contacted. While hosting, a foreground service (D-042) keeps the game
-  reachable with the screen locked or another app open, and shows an ongoing
-  "Hosting a CLEAN Play game" notification.
-- Colours: one calm palette for the start screen and lobby; each game has its
-  own (Crazy Eights green, Liar's Dice terracotta, Defuse steel blue), in
-  light and dark, following the phone's theme.
-- Every screen is a body that scrolls and a bottom bar that does not: Host /
-  Join, Ready / Start, Draw, Bid / Call liar, Lock in, Play again stay put.
-- Start screen: name, the three games as tiles (tap for rules), Host and Join.
-  Lobby: join code, players with a ready tick, game tiles to pick from.
-  The host's last game and difficulty are remembered.
-- **Practice table (test builds only):** a card on the start screen seats 2–8
-  players on this phone. A row of names at the top switches whose screen is
-  shown; you act as that player. "Disconnect" drops the shown player so pause,
-  rejoin and "Carry on without" can be tried. No radio, no permissions.
-- Nine games: Crazy Eights (2–5), Liar's Dice (2–8), and browser-only CLEAN
-  Defuse (2–8, with Difficulty; colour labels per browser, D-045), Impostor
-  (3–12), Vote (3–12), Telephone (4–12), Charades (3–12), Bluff (3–10) and
-  Bid (2–10), and **Heist** (3–10, H1, D-046): the host plays those on the same page inside the app. Lobbies take up to 12. See PRODUCT.
-- A game screen: a one-line bar (name, **? Rules**, **⋮** with End game /
-  Leave); pinned under it the thing everyone looks at (draw
-  pile and card to beat; the bid; Defuse's clock, mistakes, lamp, serial
-  part); then the player's own pieces; buttons at the bottom. Rules are not
-  written on the screen any more: they are behind **? Rules**.
-- A disconnected player pauses any game (and stops the Defuse clock); they get
-  the same seat and view back. The host can carry on without them.
+## What the app does now
+- Ten games, all drawn by the page `app/src/main/assets/web/index.html`:
+  Crazy Eights (2–8, was 2–5), Liar's Dice (2–8), CLEAN Defuse (2–8,
+  Easy/Normal/Hard), Impostor (3–12), Vote (3–12), Telephone (4–12),
+  Charades (3–12), Bluff (3–10), Bid (2–10), Heist (3–10, Easy/Normal/Hard).
+- Start screen: name, the game tiles (tap for rules), **Host a game**.
+  Lobby: the "Everyone joins from their phone" card, open by default (QR code,
+  address, join code with New code, "make a network from this phone"), players
+  with Remove, game tiles, difficulty, Start game. The host needs no Ready.
+- Game screen in the app: a one-line bar (name, **? Rules**, **⋮** with End
+  game / Close game), the page below it, "Carry on without …" buttons when
+  someone drops, and Back to lobby / Play again when a game ends.
+- A dropped player pauses the game; a reloaded tab gets its seat back.
+- While hosting, a foreground service keeps the page reachable with the screen
+  locked or another app open (D-042). Permissions: INTERNET, nearby Wi-Fi
+  devices (asked at Host; for the host's own network), local network
+  (Android 17), Wi-Fi/network state, foreground service. No location.
+
+## Game-night notes (for 2026-11-28, seven people)
+- Everyone must be on the same Wi-Fi as the host, or join the host phone's
+  own network (second QR code). Keep CLEAN Play open on the host phone.
+- An Android that says "Site can't be reached": Chrome needs Nearby devices
+  (Settings > Apps > Chrome > Permissions).
+- After **End game**, guests tap I'm ready again before the next game;
+  **Play again** needs no ready.
+- Crazy Eights with 7: five cards each, 17 left to draw.
 
 ## Code map
-- `app/src/main/java/dev/clean/play/game/` — `Game.kt`, `CrazyEights.kt`,
-  `LiarsDice.kt`, `Defuse.kt`. Pure rules, no Android code.
-- `.../session/` — `HostSession`, `ClientSession`, `Protocol.kt`,
-  `PracticeTable.kt` (a host plus simulated players on one phone).
-- `.../net/Transport.kt` — the boundary; `NearbyTransport.kt` — the only Nearby
-  code; `LocalNetwork.kt` — in-memory, for the practice table and the tests;
-  `WebTransport.kt` — web server for browser players, plus the transport that
-  joins it to Nearby; `LocalHotspot.kt`.
-- `app/src/main/assets/web/index.html` — the browser page (lobby, Liar's Dice).
-- `.../ui/QrCode.kt` (QR encoder, own code), `.../ui/BrowserJoin.kt` (lobby card).
-- `.../PlayViewModel.kt` (which seat is shown; the host's game clock),
-  `.../ui/Theme.kt` (palettes), `.../ui/App.kt` (start screen, lobby, seat
-  switcher, shared game frame), `.../ui/GameScreens.kt` (per game: status,
-  body, buttons, rules text).
-- `app/src/test/` — `LobbyTest`, `CodecTest`, `GameSessionTest`,
-  `DefuseSessionTest`, `PracticeTableTest`, `CrazyEightsTest`, `LiarsDiceTest`,
-  `DefuseTest`, `Bots`, `WebTransportTest`, `QrCodeTest`.
+- `app/src/main/java/dev/clean/play/game/` — one file per game plus word and
+  prompt lists; `Game.kt` (`GameType`, `Games.all`). Pure rules, no Android code.
+- `.../session/` — `HostSession`, `ClientSession` (the player side, used by the
+  tests in place of a browser), `Protocol.kt`.
+- `.../net/Transport.kt` — the boundary; `WebTransport.kt` — the host's web
+  server and WebSocket, the only way in; `LocalNetwork.kt` — in-memory, for the
+  tests; `LocalHotspot.kt` — the host's own network.
+- `app/src/main/assets/web/index.html` — the page: join, lobby, every game.
+- `.../PlayViewModel.kt` (hosting, the game clock), `.../ui/App.kt` (start
+  screen, lobby, game frame), `.../ui/HostPage.kt` (the page in a WebView),
+  `.../ui/BrowserJoin.kt` (lobby card), `.../ui/QrCode.kt`, `.../ui/Theme.kt`
+  (palettes), `.../ui/GameScreens.kt` (rules text and game badges only).
+- `app/src/test/` — rules tests per game, `LobbyTest`, `GameSessionTest`,
+  `DefuseSessionTest`, `WebTransportTest`, `CodecTest`, `QrCodeTest`, and
+  `tools/ServeForBrowser` (not a test: serves the real page on this computer
+  for trying games with several browser tabs; see the file).
+
+## D-047 — browser only (built 2026-11-27, build 0.11.0-browser)
+Checks run: `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
+:app:lintDebug` passed, 180 tests, 0 failures, lint 0 errors (the same 2
+version warnings). Lint first caught that the VPN check needed
+ACCESS_NETWORK_STATE, which Nearby used to bring in; now declared directly.
+Merged manifest checked: no Bluetooth, no location.
+Seen in this computer's browser, host page plus three guest tabs through
+`ServeForBrowser`: Crazy Eights, Impostor (to the vote), Vote (a prompt and
+its reveal), Telephone (phrases to the drawing step), Bluff, Bid and Charades
+(first screens; Charades clock counting), Heist (briefing and first task).
+Seen on the emulator (Pixel 8), with this computer's browser as the guest:
+start screen with Host only; lobby card open with code; Crazy Eights on the
+page inside the app, a card played each way; End game from ⋮; Liar's Dice
+opened on the host. The emulator ran the edited page, so it loads; **not seen on screen:** the
+new Vote/Bluff/Bid/Heist lines (plain text), any game to the end in this
+build, the permission prompt on a fresh install, real phones.
+
+
 
 ## Verified
 - 2026-11-20, W1: `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
@@ -128,20 +137,17 @@ pass, merge it into `main` without asking (never push).
   after Host on real phones.
 
 ## Needs the owner
-1. One phone, about 20 minutes: docs/TEST-S6.md (practice table, every game).
-2. Then the two-phone checklists: docs/TEST-S5.md, docs/TEST-S2.md.
-3. Review the agent's choices: D-035–D-037 (Defuse), D-038 (practice table,
-   test builds only), D-039 (new symbol set), D-040 (colours, layout, what
-   moved behind **? Rules** and **⋮**).
-4. Agree or change the order in docs/PLAN.md "Next steps".
+1. The game night (see Next action) and docs/TEST-W1.md. TEST-S1/S2/S5/S6
+   tested app joining and the practice table, which D-047 removed.
+2. Review the agent's choices when convenient: D-035–D-040, D-044, D-046, D-047.
+3. Agree or change the order in docs/PLAN.md "Next steps".
 
 ## Notes for whoever works next
-- Nearby library is pinned to 19.3.0 on purpose (D-024).
-- Security: rejoin keys private (D-027), join code (D-028, D-029). Open gap: a
-  nearby attacker could impersonate a host and learn the code. Add Nearby's
-  matching-digits check before any release.
-- The practice table must stay out of release builds unless the owner decides
-  otherwise (it is shown only when the app is debuggable).
+- Security: rejoin keys private (D-027), join code (D-028, D-029). Since
+  D-047 the open gap is the page itself: anyone on the same Wi-Fi who has the
+  code can join, and traffic is not encrypted on shared Wi-Fi. Fine for a
+  living room; revisit before any release.
+- The Ping messages in Protocol.kt are leftovers from S1; nothing sends them now.
 - Look: read `..\DESIGN-PREFERENCES.md` first. Palettes are the `Mood`s in
   `ui/Theme.kt`; cards and dice keep their paper colour in both themes.
 - Emulator: shared with other CLEAN projects and slow. After `adb install -r`
@@ -152,7 +158,6 @@ pass, merge it into `main` without asking (never push).
   sizes in `DefuseState.init` and `makeLines`, the 20–45% surprise window.
 - Ideas left out of Defuse on purpose: two players pressing at the same
   moment, numbers read off another panel, more than one surprise, sound.
-- The lobby's "test message" link and the Ping messages are leftovers from S1.
 
 ## W1 first real try (2026-11-20)
 Owner: the second phone joined the network but could not open the page, on
@@ -325,9 +330,9 @@ numbers in PLAN "As built". Checks re-run: 184 tests, build, lint (2
 warnings, unchanged) passed.
 
 ## Next action
-Owner, next (2026-11-27): docs/TEST-W1.md section D (Defuse with browsers),
-then tune Defuse from what happens (S7 in docs/PLAN.md). Then section E: a
-first real game of Heist (H1, built 2026-11-27, see below), and say whether
-heat, time and the cop felt right.
-Still outstanding: try 0.8.0-family with guests (docs/TEST-W1.md A12–A18) and
-skim the word and fact lists.
+Owner (2026-11-28): install 0.11.0-browser on the host phone only and play
+through the games with seven people; report what confused anyone, and
+whether Defuse and Heist felt right (heat, time, the cop). Still to skim: the
+Impostor words, Vote prompts, Charades words and Bluff facts. Older history
+below is kept as it was written; anything there about Join a game, Nearby or
+the practice table is superseded by D-047.

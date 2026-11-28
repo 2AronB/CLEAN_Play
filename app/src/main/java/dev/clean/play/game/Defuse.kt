@@ -24,7 +24,6 @@ object Defuse : GameType {
     override val options = listOf("Easy", "Normal", "Hard")
     override val defaultOption = 1
     /** Played on the page only (D-045): the host through the page inside the app, everyone else in a browser. */
-    override val webOnly = true
 
     const val MAX_MISTAKES = 2
     val KEYS = listOf("KESTREL", "MARLIN", "OTTER", "HERON", "LYNX", "BISON", "VIPER", "MOTH")

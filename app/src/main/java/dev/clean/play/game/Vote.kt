@@ -21,7 +21,6 @@ object Vote : GameType {
     override val title = "Vote"
     override val players = 3..12
     override val blurb = "Secret votes on silly questions about each other. Agree with the room to score."
-    override val webOnly = true
 
     const val ROUNDS = 10
     const val SCALE_ROUNDS = 3

@@ -81,7 +81,7 @@ class HeistTest {
         assertEquals(9, game(10, 1).heatLimit)
         assertEquals(5, game(4, 1, option = 2).heatLimit)
         assertEquals(7, game(4, 1, option = 0).heatLimit)
-        assertTrue(Heist in Games.all && Heist.webOnly)
+        assertTrue(Heist in Games.all)
     }
 
     @Test fun `job list is well formed`() {

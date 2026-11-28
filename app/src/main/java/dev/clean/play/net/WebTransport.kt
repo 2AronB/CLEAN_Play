@@ -20,7 +20,7 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * Players without the app (D-041): the host phone serves one web page on the local
  * network, and each browser that opens it talks to the host over a WebSocket, carrying
- * exactly the same messages a phone with the app sends over Nearby. Written with Java's
+ * the messages in session/Protocol.kt. Since D-047 this is the only way in. Written with Java's
  * own network classes; no library, and nothing here ever connects out.
  *
  * Network work happens on background threads. Everything the [HostListener] is told is
@@ -221,7 +221,7 @@ class WebHostTransport(
 
     companion object {
         const val DEFAULT_PORT = 8080
-        /** Every browser player's connection id starts with this; Nearby ids never do. */
+        /** Every browser player's connection id starts with this. */
         const val PEER_PREFIX = "web-"
         const val MAX_CONNECTIONS = 16
         const val MAX_FRAME_BYTES = 24 * 1024
@@ -335,28 +335,4 @@ class WebHostTransport(
         private fun thread(name: String, body: () -> Unit) = Thread(body, name).apply { isDaemon = true; start() }
         private inline fun quietly(body: () -> Unit) { try { body() } catch (_: Exception) {} }
     }
-}
-
-/**
- * Several ways in to one host: Nearby for phones with the app, the web page for the rest.
- * The session sees one transport; each player is answered on the way they came in.
- */
-class CombinedHostTransport(private val parts: List<HostTransport>) : HostTransport {
-    private val owner = mutableMapOf<String, HostTransport>()
-
-    override fun start(hostName: String, listener: HostListener) {
-        parts.forEach { part ->
-            part.start(hostName, object : HostListener {
-                override fun onPeerConnected(peerId: String) { owner[peerId] = part; listener.onPeerConnected(peerId) }
-                override fun onPeerDisconnected(peerId: String) = listener.onPeerDisconnected(peerId)
-                override fun onMessage(peerId: String, bytes: ByteArray) { owner.getOrPut(peerId) { part }; listener.onMessage(peerId, bytes) }
-                override fun onError(message: String) = listener.onError(message)
-            })
-        }
-    }
-
-    override fun send(peerId: String, bytes: ByteArray) { owner[peerId]?.send(peerId, bytes) }
-    override fun disconnect(peerId: String) { owner[peerId]?.disconnect(peerId) }
-    override fun stop() = parts.forEach { it.stop() }
-    override fun supports(peerId: String, gameId: String): Boolean = owner[peerId]?.supports(peerId, gameId) ?: true
 }

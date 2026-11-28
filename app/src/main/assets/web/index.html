@@ -664,13 +664,13 @@ function lobbyScreen() {
       h("div", { class: "players" }, s.players.map(p =>
         h("div", { class: "player" + (p.connected ? "" : " away") },
           h("span", { class: "name" }, p.name + (p.id === s.myId ? " (you)" : "") + (p.host ? " · host" : "")),
-          !p.connected ? h("span", { class: "soft" }, "away") : p.ready ? h("span", { class: "tick" }, "✓ ready") : h("span", { class: "soft" }, "…")))),
+          !p.connected ? h("span", { class: "soft" }, "away") : p.host ? h("span", { class: "soft" }, "starts the game") : p.ready ? h("span", { class: "tick" }, "✓ ready") : h("span", { class: "soft" }, "…")))),
       h("h2", null, "Tonight's game"),
       h("div", { class: "callout" },
         h("strong", null, title),
         PLAYABLE.has(s.lobbyGame)
           ? h("button", { class: "text", onclick: () => showRules(s.lobbyGame) }, "How to play")
-          : h("span", null, `This browser can't show ${title} yet. Ask the host for another game, or install the app.`))),
+          : h("span", null, `This page can't show ${title}. Ask the host to pick another game.`))),
     h("footer", null,
       h("p", { class: "soft center" }, "The host starts the game when everyone is ready."),
       h("button", { class: me && me.ready ? "tonal" : "", onclick: () => send("R", me && me.ready ? "0" : "1") },
@@ -892,7 +892,7 @@ function eightsScreen() {
   else if (!myTurn) line = `${nameOf(v.turn)}'s turn`;
   else if (v.drawn) line = `You drew ${cardText(v.drawn)}. Play it?`;
   else if (mustDraw) line = v.stock === 0 ? "Nothing fits, nothing to draw" : "Nothing fits. Draw one.";
-  else line = "Your turn";
+  else line = "Your turn: tap a bright card";
   const mine = myTurn || v.winners.includes(s.myId);
   const lastLine = eightsLastLine(v);
 
@@ -1059,6 +1059,9 @@ function voteScreen() {
     body.push(h("p", { class: "soft center" }, `Prompt ${v.round + 1} of ${v.rounds}`));
     body.push(h("div", { class: "prompt" }, v.prompt));
     if (v.phase === "A") {
+      body.push(h("p", { class: "soft center" }, v.kind === "W"
+        ? "Score by picking the same person as most of the room."
+        : "Score by being closest to the room's average."));
       if (v.kind === "W") {
         body.push(h("div", { class: "choices" }, v.order.map(id =>
           h("button", { class: "choice" + (v.myAnswer === id ? " on" : ""), disabled: paused, onclick: () => send("M", `A:${id}`) },
@@ -1332,7 +1335,7 @@ function bluffScreen() {
       || (v.notice === "D" ? "Someone already wrote that one. Try another." : "");
     if (error) body.push(h("p", { class: "error" }, error));
     if (v.myFake) body.push(h("div", { class: "bluff-mine" }, h("span", { class: "soft" }, "Your fake: "), h("strong", null, v.myFake)));
-    body.push(h("p", { class: "soft center" }, "Nobody sees the fakes until everyone has written one."));
+    body.push(h("p", { class: "soft center" }, "Write a fake the others will believe. +1 for each player it fools; +2 for spotting the truth later."));
     footer.push(h("p", { class: "soft center" }, `${v.written.length} of ${v.order.length} fakes in`));
     footer.push(h("button", { disabled: paused, onclick: submit }, v.myFake ? "Change my fake" : "Send my fake"));
     if (document.activeElement && document.activeElement.id === "bluff-fake") {
@@ -1440,6 +1443,7 @@ function bidScreen() {
     body.push(h("p", { class: "soft center" }, `Round ${v.round + 1} of ${v.rounds}`));
     body.push(bidPrize(v));
     body.push(h("p", { class: "headline" + (v.myBid ? "" : " mine") }, v.myBid ? `You bid ${v.myBid}` : "Pick a card to bid"));
+    body.push(h("p", { class: "soft center" }, "The highest card that nobody else picked wins the prize. Each card is used once."));
     body.push(h("div", { class: "bid-hand" }, v.hand.map(c =>
       h("button", { class: "bid-card" + (v.myBid === c ? " on" : ""), disabled: paused, "aria-pressed": v.myBid === c ? "true" : "false",
         onclick: () => send("M", `B:${c}`) }, String(c)))));
@@ -1912,7 +1916,7 @@ function heistScreen() {
           h("span", { class: "heist-light", style: `background:${light ? light[1] : "#999"}` }),
           h("span", null, light ? light[0] : ""), h("strong", null, t.number)),
         done ? h("p", { class: t.state === "y" ? "tick" : "error" }, t.state === "y" ? "✓ Set. Nice work." : t.state === "n" ? `✗ Wrong. Heat +1.` : "✗ Out of time. Heat +1.")
-          : h("p", { class: "soft" }, "Tell whoever holds your rule what you see. Then set it."),
+          : h("p", { class: "soft" }, "Say your task out loud. Whoever holds its rule asks for your light and number, then tells you the setting."),
         h("div", { class: "heist-options" }, t.options.map((o, i) => h("button", {
           class: "choice" + (t.set === i ? " on" : ""), disabled: paused || done, onclick: () => send("M", `S:${i}`) }, o)))));
     }

@@ -40,7 +40,7 @@ data class Card(val rank: Int, val suit: Suit) {
 object CrazyEights : GameType {
     override val id = "eights"
     override val title = "Crazy Eights"
-    override val players = 2..5
+    override val players = 2..8
     override val blurb = "Match the suit or number. Eights are wild. First to play every card wins."
 
     override fun start(playerIds: List<String>, random: Random): GameState = EightsState(playerIds, random)

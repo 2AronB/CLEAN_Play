@@ -22,7 +22,6 @@ object Bluff : GameType {
     override val title = "Bluff"
     override val players = 3..10
     override val blurb = "Write a fake answer that sounds true. Fool the others, then spot the real one."
-    override val webOnly = true
 
     const val ROUNDS = 7
     const val MAX_FAKE = 40

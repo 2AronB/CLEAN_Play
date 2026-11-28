@@ -22,7 +22,6 @@ object BidGame : GameType {
     override val title = "Bid"
     override val players = 2..10
     override val blurb = "Secret card bids for the prize on the table. Highest bid nobody matched wins it."
-    override val webOnly = true
 
     const val CARDS = 13
 
