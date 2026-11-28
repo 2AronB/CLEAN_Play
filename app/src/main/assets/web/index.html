@@ -154,6 +154,7 @@
   button.tonal { background: var(--container); color: var(--on-container); }
   button.outline { background: none; border: 1.5px solid var(--error); color: var(--error); }
   .row { display: flex; gap: 8px; align-items: center; }
+  .row > .grow { min-width: 0; }
   .row > .grow { flex: 1; }
   .players { background: var(--raised); border-radius: 20px; }
   .player { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
@@ -177,6 +178,9 @@
   .reveal .who span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .faces { display: flex; justify-content: space-between; }
   .face { background: none; padding: 4px; min-height: 0; border-radius: 12px; }
+  /* On the narrowest phones (320 px) six 48 px faces did not fit: let them shrink a little. */
+  .faces .face { flex: 0 1 48px; min-width: 0; }
+  .faces .face svg { width: 100%; height: auto; max-width: 40px; }
   .face.on { background: var(--primary); }
   .count { font-size: 30px; font-weight: 800; width: 52px; text-align: center; }
   .step { width: 56px; padding: 0; font-size: 26px; }
@@ -374,7 +378,8 @@
   .heist-plus { flex: none; min-width: 2em; font-weight: 800; color: var(--error); }
   .secret.heist-cop { background: var(--alert); color: var(--on-alert); }
   .herd-group { display: flex; align-items: center; gap: 4px; border-radius: 22px; }
-  .herd-group.top { background: var(--container); }
+  .herd-group.top .herd-pick { background: var(--container); color: var(--on-container); }
+  .herd-group.top .herd-pick small { color: inherit; }
   .herd-pick { flex: 1; display: flex; align-items: center; gap: 12px; }
   .herd-pick .grow { flex: 1; min-width: 0; }
   .herd-pick small { display: block; font-weight: 400; color: var(--soft); font-size: 14px; }
@@ -451,7 +456,9 @@
   .crew-seg button { flex: 1; min-height: 48px; padding: 8px 4px; background: var(--page); color: var(--ink); border: 1.5px solid var(--line); border-radius: 14px; }
   .crew-seg button.on { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
   .crew-seg button.loud.on { box-shadow: inset 0 -4px 0 var(--warn); }
-  .crew-power { display: grid; grid-template-columns: 1fr auto 3.4em auto; gap: 6px; align-items: center; }
+  /* minmax(0, 1fr): on a narrow phone with large text the label wraps; the - and + stay on screen. */
+  .crew-power { display: grid; grid-template-columns: minmax(0, 1fr) auto 3.4em auto; gap: 6px; align-items: center; }
+  .crew-power > span { overflow-wrap: anywhere; }
   .crew-power button { min-height: 44px; width: 52px; padding: 0; font-size: 22px; background: var(--page); color: var(--ink); border: 1.5px solid var(--line); border-radius: 14px; }
   .crew-power strong { text-align: center; font-size: 20px; font-variant-numeric: tabular-nums; }
   .crew-power span small { display: block; color: var(--soft); font-size: 13px; font-weight: 400; }
@@ -1237,7 +1244,7 @@ function voteScreen() {
     const top = Math.max(...v.scores.map(x => x.points));
     const winners = v.scores.filter(x => x.points === top).map(x => x.id);
     body.push(h("p", { class: "headline" + (winners.includes(s.myId) ? " mine" : "") },
-      winners.length > 1 ? `A tie: ${winners.map(nameOf).join(" and ")}!` : winners[0] === s.myId ? "You win!" : `${nameOf(winners[0])} wins!`));
+      winners.length > 1 ? `A tie: ${listNames(winners)}!` : winners[0] === s.myId ? "You win!" : `${nameOf(winners[0])} wins!`));
     body.push(h("p", { class: "soft center" }, "The room agreed with them most."));
     body.push(scoreboard(v, true));
     body.push(afterGameLine());
@@ -1269,7 +1276,7 @@ function voteScreen() {
             h("div", { class: "who" }, h("strong", null, nameOf(id)), h("small", null, "picked by " + voters.map(nameOf).join(", "))),
             h("div", { class: "meter", style: `width:${Math.round(80 * voters.length / v.order.length) + 10}px` }),
             h("strong", null, String(voters.length)))));
-        body.push(h("p", { class: "headline" }, most > 1 ? `The room picked ${Object.keys(tally).filter(k => tally[k].length === most).map(nameOf).join(" and ")}` : "Nobody agreed!"));
+        body.push(h("p", { class: "headline" }, most > 1 ? `The room picked ${listNames(Object.keys(tally).filter(k => tally[k].length === most))}` : "Nobody agreed!"));
       } else {
         const nums = v.answers.map(a => +a.value);
         const avg = nums.reduce((x, y) => x + y, 0) / nums.length;
@@ -1369,7 +1376,12 @@ function drawingPad() {
 }
 
 function telephoneKey(v) { return v && v.phase === "P" && !v.handedIn ? `${v.step}|${v.prompt}` : null; }
-function waitingText(v) { return v.waitingFor.length ? `Waiting for ${whoList(v.waitingFor)}` : ""; }
+/** Names the last few still working, like the other games; with more, just the count. */
+function waitingText(v) {
+  const n = v.waitingFor.length;
+  if (!n) return "";
+  return n <= 3 ? `Waiting for ${whoList(v.waitingFor)}` : `${v.order.length - n} of ${v.order.length} handed in`;
+}
 
 /** Same step, still working: only refresh the "waiting for" line. True if that was enough. */
 function telephoneKeepWork() {
@@ -1521,7 +1533,7 @@ function bluffScreen() {
     const top = Math.max(...v.scores.map(x => x.points));
     const winners = v.scores.filter(x => x.points === top).map(x => x.id);
     body.push(h("p", { class: "headline" + (winners.includes(s.myId) ? " mine" : "") },
-      winners.length > 1 ? `A tie: ${winners.map(nameOf).join(" and ")}!` : winners[0] === s.myId ? "You win!" : `${nameOf(winners[0])} wins!`));
+      winners.length > 1 ? `A tie: ${listNames(winners)}!` : winners[0] === s.myId ? "You win!" : `${nameOf(winners[0])} wins!`));
     body.push(h("p", { class: "soft center" }, "Best at spotting the truth and selling a fake."));
     body.push(scoreboard(v, true));
     body.push(afterGameLine());
@@ -1643,7 +1655,7 @@ function bidScreen() {
     const top = Math.max(...v.order.map(score));
     const winners = v.order.filter(id => score(id) === top);
     body.push(h("p", { class: "headline" + (winners.includes(s.myId) ? " mine" : "") },
-      winners.length > 1 ? `A tie: ${winners.map(nameOf).join(" and ")}!` : winners[0] === s.myId ? "You win!" : `${nameOf(winners[0])} wins!`));
+      winners.length > 1 ? `A tie: ${listNames(winners)}!` : winners[0] === s.myId ? "You win!" : `${nameOf(winners[0])} wins!`));
     if (v.carry > 0) body.push(h("p", { class: "soft center" }, `${v.carry} point${v.carry === 1 ? " was" : "s were"} still carried over and lost.`));
     body.push(h("h2", null, "Final scores"));
     body.push(bidPlayers(v, null, true));
@@ -1914,7 +1926,7 @@ function charadesScreen() {
     const top = Math.max(...v.scores.map(x => x.points));
     const winners = v.scores.filter(x => x.points === top).map(x => x.id);
     body.push(h("p", { class: "headline" + (winners.includes(s.myId) ? " mine" : "") },
-      winners.length > 1 ? `A tie: ${winners.map(nameOf).join(" and ")}!` : winners[0] === s.myId ? "You win!" : `${nameOf(winners[0])} wins!`));
+      winners.length > 1 ? `A tie: ${listNames(winners)}!` : winners[0] === s.myId ? "You win!" : `${nameOf(winners[0])} wins!`));
     if (v.lastActor) body.push(...words(`${nameOf(v.lastActor)}'s last turn`, "Nothing guessed."));
     body.push(h("h2", null, "Scores"));
     body.push(board(true));
@@ -2347,9 +2359,10 @@ function heistScreen() {
     body.push(heCrew(v));
     if (v.events.length) { body.push(h("h2", null, "Heat this stage")); body.push(heEvents(v, "")); }
   } else if (v.phase === "D" || v.phase === "V") {
-    body.push(h("p", { class: "headline" }, `Stage ${v.stage} done`));
-    body.push(h("h2", null, "What added heat"));
-    body.push(heEvents(v, "Nothing. Clean work."));
+    // During a vote the ballot comes first; the heat list below is the evidence (at 10
+    // players it fills a screen, and voters had to scroll past it to find the buttons).
+    const heat = () => { body.push(h("h2", null, "What added heat")); body.push(heEvents(v, "Nothing. Clean work.")); };
+    if (v.phase === "D") { body.push(h("p", { class: "headline" }, `Stage ${v.stage} done`)); heat(); }
     if (v.vote && v.phase === "D") {
       const tally = {};
       v.vote.votes.forEach(([, t]) => { tally[t] = (tally[t] || 0) + 1; });
@@ -2368,6 +2381,7 @@ function heistScreen() {
           active.filter(id => id !== s.myId).map(id => h("button", { class: "choice" + (v.myVote === id ? " on" : ""), disabled: paused,
             onclick: () => send("M", `A:${id}`) }, (v.myVote === id ? "✓ " : "") + `Arrest ${nameOf(id)}`))));
       }
+      heat();
       footer.push(h("p", { class: "soft center" }, `${v.voted.length} of ${active.length} voted`));
     } else if (out) {
       body.push(h("div", { class: "callout" }, h("strong", null, "You've been arrested."), "You're out of the heist. The crew covers your tasks."));
@@ -2463,7 +2477,7 @@ function winnerLine(scores) {
   const top = Math.max(...scores.map(x => x.points));
   const winners = scores.filter(x => x.points === top).map(x => x.id);
   return h("p", { class: "headline" + (winners.includes(s.myId) ? " mine" : "") },
-    winners.length > 1 ? `A tie: ${winners.map(nameOf).join(" and ")}!` : winners[0] === s.myId ? "You win!" : `${nameOf(winners[0])} wins!`);
+    winners.length > 1 ? `A tie: ${listNames(winners)}!` : winners[0] === s.myId ? "You win!" : `${nameOf(winners[0])} wins!`);
 }
 function pausedBanner(away, clock) {
   return away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.` + (clock ? " The clock has stopped." : ""));
