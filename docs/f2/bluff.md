@@ -60,6 +60,13 @@ least surprising). Answers 1–3 words. Worth a second look before family night:
 - The animal group names (bloat, business, prickle, kindle, dazzle, ...) are
   real but old-fashioned; nobody uses them in daily life.
 
+## Content review (2026-11-27)
+All 84 facts were re-checked. The main risk found was a fact where a *fake*
+answer is also true (e.g. "Sharks have been around longer than ___": "dinosaurs"
+is true too), which ruins the round. 17 facts were replaced and 2 reworded; the
+commit message lists each one and why. The doubtful ones above (sharks, Oxford,
+Cleopatra, shrimp, Australia) are gone; Olympic medals and Velcro were checked and kept.
+
 ## Checks actually run (2026-11-21)
 - `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`:
   BUILD SUCCESSFUL. 138 unit tests, 0 failures (13 new in `BluffTest`); lint
