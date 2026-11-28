@@ -4,6 +4,9 @@ import dev.clean.play.game.Bots
 import dev.clean.play.game.CrazyEights
 import dev.clean.play.game.DiceView
 import dev.clean.play.game.EightsView
+import dev.clean.play.game.Hearts
+import dev.clean.play.game.HeartsPhase
+import dev.clean.play.game.HeartsView
 import dev.clean.play.game.LiarsDice
 import dev.clean.play.net.LocalNetwork
 import dev.clean.play.session.ClientSession.Status
@@ -211,6 +214,27 @@ class GameSessionTest {
         assertEquals(Status.REJECTED, clients[0].status)
         assertNull(clients[0].gameView)
         assertEquals(1, host.players.size)
+    }
+
+    @Test fun `hearts keeps the agreed seats for play again but not for a new lobby`() {
+        fun phase(view: String?) = HeartsView.decode(view!!)!!.phase
+        table(Hearts.id, others = 2)
+        assertEquals(HeartsPhase.SEATS, phase(host.gameView))
+        // Everyone names who is on their left: p0 -> p1 -> p2 -> p0.
+        host.move("L:p1")
+        clients.first { it.myId == "p1" }.move("L:p2")
+        clients.first { it.myId == "p2" }.move("L:p0")
+        assertEquals(HeartsPhase.PASS, phase(host.gameView))
+        host.endGame()
+        clients.forEach { it.setReady(true) }
+        assertTrue(host.startGame())
+        assertEquals("same lobby, same people: no seat question", HeartsPhase.PASS, phase(host.gameView))
+
+        // The host closes and hosts again: seat ids start from p1 again, for whoever joins first.
+        host.close()
+        val again = HostSession(LocalNetwork().host, "Hana", Random(5))
+        assertEquals(HeartsPhase.SEATS, phase(Hearts.start(listOf("p0", "p1", "p2"), Random(1)).view("p0")))
+        again.close()
     }
 
     @Test fun `host leaving ends the game for everyone`() {

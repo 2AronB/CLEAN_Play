@@ -34,6 +34,11 @@ class HostSession(
 
     private val seats = mutableListOf(Seat(HOST_ID, token = hostKey, cleanName(hostName), ready = false, peerId = null, isHost = true))
 
+    init {
+        // Seat ids start again from p1 in every lobby, so games forget what they kept by id.
+        Games.all.forEach { it.newTable() }
+    }
+
     /** Whether the host's own phone can show a game (a page-only game needs the page running). */
     var hostCanShow: (String) -> Boolean = { true }
     private var nextSeat = 1

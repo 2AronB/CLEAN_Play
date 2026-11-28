@@ -59,9 +59,10 @@ object Hearts : GameType {
     fun strength(card: Card): Int = if (card.rank == 1) 14 else card.rank
 
     // The last circle agreed, so Play again with the same players skips the seat question.
-    // Session-only: it lives as long as the host's app.
+    // Session-only: it lives as long as this lobby (a new lobby gives seat ids to new people).
     private var remembered: List<String>? = null
 
+    override fun newTable() = forgetSeats()
     internal fun forgetSeats() { remembered = null }
     internal fun rememberSeats(circle: List<String>) { remembered = circle.toList() }
     internal fun seatsFor(playerIds: List<String>): List<String>? =
@@ -122,6 +123,8 @@ class HeartsState(
     private var winners: List<String> = emptyList()
     private var stopped = false
     private var gone = ""
+    /** Everyone the host removed, even after the game ended; they can no longer move. */
+    private val removedIds = mutableSetOf<String>()
     private var askSeats = false
 
     init {
@@ -167,7 +170,7 @@ class HeartsState(
     }
 
     override fun move(playerId: String, move: String): Boolean {
-        if (playerId !in lobby) return false
+        if (playerId !in lobby || playerId in removedIds) return false
         val arg = move.substringAfter(':', "")
         return when {
             move.startsWith("L:") -> pickLeft(playerId, arg)
@@ -305,7 +308,9 @@ class HeartsState(
 
     /** Hearts cannot go on with a player gone mid-round: it stops and shows the totals so far. */
     override fun remove(playerId: String): Boolean {
-        if (playerId !in lobby || over) return true
+        if (playerId !in lobby) return true
+        removedIds += playerId
+        if (over) return true
         stopped = true
         gone = playerId
         winners = emptyList()

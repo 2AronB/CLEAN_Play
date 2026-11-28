@@ -27,6 +27,12 @@ interface GameType {
 
     /** As [start], with the host's pick from [options]. Games without a setting ignore it. */
     fun start(playerIds: List<String>, random: Random, option: Int): GameState = start(playerIds, random)
+
+    /**
+     * A new lobby has opened. Seat ids start again from p1, so anything a game kept between
+     * games by seat id (Hearts' agreed circle) now belongs to other people: forget it.
+     */
+    fun newTable() {}
 }
 
 /** One game in progress. Only the host phone ever holds one of these (D-008). */
