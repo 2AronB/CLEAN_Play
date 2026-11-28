@@ -1,6 +1,6 @@
 # Continue here
 
-**State on 2026-11-28:** version **0.15.1-shelves**, wire protocol 7. Baseline
+**State on 2026-11-28:** version **0.15.2-options**, wire protocol 7. Baseline
 approved (D-022). **Browser only since D-047:** one phone hosts in the app
 (**Host a game** is the only button); everyone else scans the lobby's QR code
 and plays in the browser, and the host plays the same page inside the app.
@@ -37,8 +37,12 @@ Home and the lobby show the games under four small headings: Work together,
 Secret roles, Party games, Cards and dice (`Games.shelves`; `ShelvesTest` checks
 every game is on exactly one). Checks: 259 tests (1 skipped), 0 failures; lint 0
 errors, 2 warnings as before; Home seen on the emulator (dark theme). The lobby
-uses the same code but was not opened on screen. Owner: say if the shelves or
-their order should change.
+uses the same code. Build 0.15.2-options: in the lobby the chosen game's setting
+(Difficulty, Dice each, Play to, ...) and "How to play" sit right under its card
+instead of after the whole list. Checks: 259 tests (1 skipped), 0 failures; lint
+0 errors, 2 warnings; lobby seen on the emulator with Defuse (Difficulty) and
+Liar's Dice (Dice each, Auto line) chosen. Owner: say if the shelves or their
+order should change.
 
 ## Sound and vibration cues (2026-11-28, build 0.15.0-cues, D-054)
 Owner: "Cues on, VIBRATE yes". On by default; each phone can turn them off.
