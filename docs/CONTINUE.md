@@ -1,6 +1,6 @@
 # Continue here
 
-**State on 2026-11-27:** version **0.14.0-crew**, wire protocol 7. Baseline
+**State on 2026-11-28:** version **0.14.1-polish**, wire protocol 7. Baseline
 approved (D-022). **Browser only since D-047:** one phone hosts in the app
 (**Host a game** is the only button); everyone else scans the lobby's QR code
 and plays in the browser, and the host plays the same page inside the app.
@@ -31,6 +31,45 @@ and all tests pass, merge it into `main` without asking (never push).
   locked or another app open (D-042). Permissions: INTERNET, nearby Wi-Fi
   devices (asked at Host; for the host's own network), local network
   (Android 17), Wi-Fi/network state, foreground service. No location.
+
+## Game-night polish (2026-11-28, build 0.14.1-polish, page only)
+Owner asked for the games "as cleaned up as you can get" before hosting, no
+questions. Two read-only review agents went through every game's page and
+rules; the fixes below are all in `assets/web/index.html` (no rules, wire,
+permission or dependency change; protocol still 7).
+- **All games:** Leave in a game asks first (one stray tap paused the table).
+  Join screen: Enter joins. Waiting lines name the last 1–3 people
+  ("5 of 7 fakes in · waiting for Ann and Bo") in Bluff, Bid and Herd.
+- **Host page safety:** the host's own page, if ever turned away (stale key),
+  reloads once instead of retrying every second. Found in testing: a stale
+  host tab's retries counted as wrong join codes and reset the join code every
+  few seconds, locking guests out.
+- **Typing kept:** Bluff and Herd no longer rebuild the text box when others
+  answer; Categories no longer rebuilds it when editing after Done.
+  Telephone keeps iPhone apostrophes and accents (were dropped) and Enter hands in.
+- **Crew:** meters show their numbers (Air 62%); hold buttons now show their
+  fill (a CSS rule hid it) and can't get stuck after a finished hold; filter
+  goes red at 35 and says "swap it when red"; tanks say empty ← → full;
+  pause banner says the clock stopped; fault wording.
+- **Hearts:** last trick of each round shown on the scores screen; old pass
+  picks no longer carry into Play again; "No passing this round."; "across the table".
+- **Charades:** after Got it, "who guessed it?" comes first and the way back
+  is a quiet "Oops, not guessed yet" link, not where Got it was.
+- **Liar's Dice:** reveal reads "Liar! Only 2." / "True: 5 on the table." and
+  folds again for each new reveal. **Crazy Eights:** empty draw pile says
+  Draw a card (it reshuffles), not Pass. **Bid/Bluff/Herd:** rules line only
+  in round 1; Bid "an 8"; Bid rows no longer repeat "N cards left".
+Checks: `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug` passed,
+238 tests, 0 failures, lint 2 warnings (unchanged); page script parsed with
+`node --check`. Seen in the browser pane at phone size, 4 players through
+`ServeForBrowser`: Crew 4-player stations (Engineering, Helm, Damage control,
+Sonar and the chart), meter numbers, a leg completed, hold fill drawn;
+Crazy Eights start; Charades "who guessed it?"; Bluff typing kept while
+another player sent a fake, waiting names. **Not seen:** a real leak and
+Patch, Hearts/Herd/Categories/Telephone changes on screen (code only), the
+emulator, real phones. Not done (riskier): Charades/Heist redraw every second.
+**Tips for tonight:** Hearts at 7 — pick Play to 50 (100 is long). Ask
+everyone to set auto-lock to 5 minutes; a locked phone pauses the game.
 
 ## Game-night notes (for 2026-11-28, seven people)
 - Everyone must be on the same Wi-Fi as the host, or join the host phone's

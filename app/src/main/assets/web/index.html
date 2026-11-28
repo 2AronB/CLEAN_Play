@@ -428,6 +428,8 @@
   .crew-meter { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .crew-meter small { font-size: 13px; color: var(--soft); font-weight: 600; display: flex; justify-content: space-between; }
   .crew-meter.wide { grid-column: 1 / -1; }
+  .crew-num { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .crew-meter[data-level=bad] .crew-num { color: var(--bad); }
   .crew-track { position: relative; height: 12px; border-radius: 6px; background: var(--high); overflow: hidden; }
   .crew-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: var(--primary); transition: width 250ms linear; }
   .crew-meter[data-level=ok] .crew-fill, .crew-track[data-level=ok] .crew-fill { background: var(--ok); }
@@ -435,7 +437,7 @@
   .crew-meter[data-level=bad] .crew-fill, .crew-track[data-level=bad] .crew-fill { background: var(--bad); }
   .crew-meter[data-level=bad] small { color: var(--bad); }
   .crew-mark { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1px; background: var(--ink); border-radius: 2px; }
-  .crew-band { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--ok) 40%, transparent); transition: left 250ms linear, width 250ms linear; }
+  .crew-band { position: absolute; top: 0; bottom: 0; background: rgba(76, 175, 80, 0.4); background: color-mix(in srgb, var(--ok) 40%, transparent); transition: left 250ms linear, width 250ms linear; }
   .crew-band.next { background: none; border: 2px dashed var(--primary); border-radius: 4px; }
   .crew-dot { position: absolute; top: 1px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--ink); transition: left 250ms linear; }
   .crew-pips { display: flex; gap: 4px; }
@@ -464,7 +466,7 @@
   .crew-hold { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .crew-hold.held { outline: 3px solid var(--ink); }
   .crew-holdfill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--on-primary); opacity: 0.3; transition: width 250ms linear; pointer-events: none; }
-  .crew-hold span { position: relative; }
+  .crew-hold span:not(.crew-holdfill) { position: relative; }
   .crew-alert { background: var(--alert); color: var(--on-alert); border-radius: 14px; padding: 10px 12px; font-weight: 700; }
   .crew-log { display: flex; flex-direction: column; background: var(--raised); border-radius: 20px; }
   .crew-log div { display: flex; gap: 10px; padding: 9px 14px; align-items: baseline; }
@@ -693,6 +695,16 @@ function receive(f) {
       try { sessionStorage.setItem("clean-play-joined", "1"); } catch (e) { /* fine */ }
       break;
     case "X":
+      // The host's own page turned away has a stale key (a new hosting session): load the
+      // page again rather than retrying it, since every retry counts as a wrong join code.
+      if (HOST_KEY) {
+        clearTimeout(retry); if (ws) { ws.onclose = null; ws.close(); ws = null; }
+        let again = true;
+        try { again = sessionStorage.getItem("clean-host-reload") !== HOST_KEY; sessionStorage.setItem("clean-host-reload", HOST_KEY); } catch (e) { /* fine */ }
+        if (again) setTimeout(() => location.reload(), 1500);
+        else document.getElementById("app").replaceChildren(h("main", null, h("p", { class: "soft center" }, "This page is out of date. Go back to the lobby and open the game again.")));
+        return;
+      }
       return backToJoin(REJECTED[f[1]] || "The game turned you away.");
     case "L": {
       const n = Number(f[1]);
@@ -763,6 +775,8 @@ function render() {
   if (s.screen === "game" && s.game === "telephone" && telephoneKeepWork()) return;
   if (s.screen === "game" && s.game === "categories" && categoriesKeepWork()) return;
   if (s.screen === "game" && s.game === "crew" && crewKeep()) return;
+  if (s.screen === "game" && s.game === "bluff" && bluffKeepWork()) return;
+  if (s.screen === "game" && s.game === "herd" && herdKeepWork()) return;
   const app = document.getElementById("app");
   const screen = { join: joinScreen, connecting: connectingScreen, lobby: lobbyScreen, game: gameScreen }[s.screen]();
   app.replaceChildren(...screen);
@@ -773,7 +787,9 @@ function joinScreen() {
   const name = h("input", { id: "name", autocomplete: "nickname", maxlength: MAX_NAME, placeholder: "Your name", value: s.name,
     oninput: e => { s.name = e.target.value; } });
   const code = h("input", { id: "code", class: "code", inputmode: "numeric", autocomplete: "one-time-code", maxlength: 4,
-    placeholder: "0000", value: s.code, oninput: e => { s.code = e.target.value.replace(/\D/g, "").slice(0, 4); e.target.value = s.code; } });
+    placeholder: "0000", value: s.code, oninput: e => { s.code = e.target.value.replace(/\D/g, "").slice(0, 4); e.target.value = s.code; },
+    onkeydown: e => { if (e.key === "Enter") go(); } });
+  name.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
   const go = () => {
     if (!s.name.trim()) { s.message = "Type your name first."; return render(); }
     if (s.code.length !== 4) { s.message = "The join code is the four digits on the host's screen."; return render(); }
@@ -801,7 +817,8 @@ function leave() { backToJoin(null); }
 function gameBar(game) {
   if (HOST_KEY) return null;
   return h("div", { class: "bar" }, h("h2", null, GAME_TITLES[game]),
-    h("button", { class: "text", onclick: () => showRules(game) }, "? Rules"), h("button", { class: "text", onclick: leave }, "Leave"));
+    h("button", { class: "text", onclick: () => showRules(game) }, "? Rules"), h("button", { class: "text",
+      onclick: () => { if (s.view == null || s.lost || confirm("Leave? The game pauses for everyone until you come back.")) leave(); } }, "Leave"));
 }
 function afterGameLine() {
   return HOST_KEY ? null : h("p", { class: "soft center" }, "The host can start another game from their phone.");
@@ -916,10 +933,13 @@ function gameScreen() {
   const body = [];
   if (v.reveal) {
     const r = v.reveal;
+    // A new reveal starts folded again once the next bid is made.
+    const rk = (s.view || "").split(";")[4];
+    if (s.revealKey !== rk) { s.revealKey = rk; s.revealOpen = false; }
     const full = !v.bid || s.revealOpen;
     body.push(h("div", { class: "callout reveal", onclick: v.bid ? () => { s.revealOpen = !s.revealOpen; render(); } : null },
       h("div", { class: "who" }, bidPieces(r.count, r.face, false),
-        h("strong", { style: "flex:1" }, `bid, ${r.actual} on the table. ${r.loser === s.myId ? "You lose a die." : nameOf(r.loser) + " loses a die."}`),
+        h("strong", { style: "flex:1" }, `${r.actual >= r.count ? `True: ${r.actual} on the table.` : `Liar! Only ${r.actual}.`} ${r.loser === s.myId ? "You lose a die." : nameOf(r.loser) + " loses a die."}`),
         v.bid ? (full ? "▲" : "▼") : null),
       full && h("div", null, `${nameOf(r.caller)} called liar on ${r.by === s.myId ? "you" : nameOf(r.by)}.`),
       full && r.dice.map(p => h("div", { class: "who" }, h("span", null, nameOf(p.id)),
@@ -1055,7 +1075,7 @@ function eightsScreen() {
   else if (over) line = v.winners[0] === s.myId ? "You win!" : `${nameOf(v.winners[0])} wins!`;
   else if (!myTurn) line = `${nameOf(v.turn)}'s turn`;
   else if (v.drawn) line = `You drew ${cardText(v.drawn)}. Play it?`;
-  else if (mustDraw) line = v.stock === 0 ? "Nothing fits, nothing to draw" : "Nothing fits. Draw one.";
+  else if (mustDraw) line = "Nothing fits. Draw one.";
   else line = "Your turn: tap a bright card";
   const mine = myTurn || v.winners.includes(s.myId);
   const lastLine = eightsLastLine(v);
@@ -1076,7 +1096,7 @@ function eightsScreen() {
 
   const footer = [];
   if (myTurn && v.drawn) footer.push(h("button", { disabled: !canAct, onclick: () => send("M", "X") }, "Keep it and end my turn"));
-  else if (mustDraw) footer.push(h("button", { disabled: !canAct, onclick: () => send("M", "D") }, v.stock === 0 ? "Pass" : "Draw a card"));
+  else if (mustDraw) footer.push(h("button", { disabled: !canAct, onclick: () => send("M", "D") }, "Draw a card"));
 
   return [
     h("main", null,
@@ -1394,14 +1414,17 @@ function telephoneScreen() {
       if (first) body.push(h("p", { class: "center" }, "Write a short phrase for someone to draw: “a cat riding a bicycle”."));
       else { body.push(h("p", { class: "center" }, "What is this? Describe the drawing in a few words.")); body.push(picture(v.prompt.replace(/^D:/, ""), "The drawing to describe")); }
       const input = h("input", { maxlength: T_MAX_TEXT, placeholder: first ? "Your phrase" : "It's…", value: tp.text, autocomplete: "off",
-        oninput: e => { tp.text = e.target.value; } });
+        oninput: e => { tp.text = e.target.value; }, onkeydown: e => { if (e.key === "Enter") handIn(); } });
+      // Phone keyboards type ’ and accents: turn them into plain letters rather than dropping them.
+      const handIn = () => {
+        const t = tp.text.normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[‘’]/g, "'").replace(/[“”]/g, "\"")
+          .replace(/[–—]/g, "-").replace(/[^ -~]|[;|]/g, "").replace(/ +/g, " ").trim().slice(0, T_MAX_TEXT);
+        if (t) send("M", "T:" + t);
+      };
       body.push(input);
       tp.waitEl = h("p", { class: "soft center" }, waitingText(v));
       body.push(tp.waitEl);
-      body.push(h("button", { disabled: paused, onclick: () => {
-        const t = Array.from(tp.text).filter(c => c >= " " && c <= "~" && c !== ";" && c !== "|").join("").trim();
-        if (t) send("M", "T:" + t);
-      } }, "Hand it in"));
+      body.push(h("button", { disabled: paused, onclick: handIn }, "Hand it in"));
     }
   } else if (v.phase === "R") {
     body.push(h("p", { class: "soft center" }, `Chain ${v.chainIndex + 1} of ${v.chains}`));
@@ -1461,6 +1484,21 @@ function bluffFact(fact, answer) {
     answer == null ? h("span", { class: "bluff-blank" }, " ") : h("span", { class: "bluff-fill" }, answer), after || "");
 }
 
+/** "5 of 7 fakes in · waiting for Ann, Bo": names the last few, so nobody has to ask who. */
+function waitLine(doneIds, order, what) {
+  const miss = order.filter(id => !doneIds.includes(id) && id !== s.myId);
+  return `${doneIds.length} of ${order.length} ${what}` + (doneIds.length && miss.length && miss.length <= 3 ? ` · waiting for ${listNames(miss)}` : "");
+}
+function bluffKey(v) { return [v.round, v.myFake, v.notice, s.bluffError].join("|"); }
+/** While someone types a fake, others sending theirs only update the count: the keyboard is never disturbed. */
+function bluffKeepWork() {
+  const v = decodeBluff(s.view || ""), input = document.getElementById("bluff-fake");
+  if (!v || v.phase !== "W" || !input || document.activeElement !== input || s.lost || s.players.some(p => !p.connected)) return false;
+  if (bluffKey(v) !== s.bluffKey) return false;
+  const c = document.getElementById("bluff-count");
+  if (c) c.textContent = waitLine(v.written, v.order, "fakes in");
+  return true;
+}
 function bluffScreen() {
   setGameLook("bluff");
   const v = decodeBluff(s.view || "");
@@ -1499,8 +1537,9 @@ function bluffScreen() {
       || (v.notice === "D" ? "Someone already wrote that one. Try another." : "");
     if (error) body.push(h("p", { class: "error" }, error));
     if (v.myFake) body.push(h("div", { class: "bluff-mine" }, h("span", { class: "soft" }, "Your fake: "), h("strong", null, v.myFake)));
-    body.push(h("p", { class: "soft center" }, "Write a fake the others will believe. +1 for each player it fools; +2 for spotting the truth later."));
-    footer.push(h("p", { class: "soft center" }, `${v.written.length} of ${v.order.length} fakes in`));
+    if (v.round === 0) body.push(h("p", { class: "soft center" }, "Write a fake the others will believe. +1 for each player it fools; +2 for spotting the truth later."));
+    s.bluffKey = bluffKey(v);
+    footer.push(h("p", { id: "bluff-count", class: "soft center" }, waitLine(v.written, v.order, "fakes in")));
     footer.push(h("button", { disabled: paused, onclick: submit }, v.myFake ? "Change my fake" : "Send my fake"));
     if (document.activeElement && document.activeElement.id === "bluff-fake") {
       queueMicrotask(() => { input.focus(); const n = input.value.length; input.setSelectionRange(n, n); });
@@ -1514,7 +1553,7 @@ function bluffScreen() {
       return h("button", { class: "choice bluff-option" + (on ? " on" : ""), disabled: paused || mine, onclick: () => send("M", `P:${i}`) },
         (on ? "✓ " : "") + text, mine && h("small", null, "your fake"));
     })));
-    footer.push(h("p", { class: "soft center" }, `${v.picked.length} of ${v.order.length} picked` + (v.myPick >= 0 ? " · you can still change yours" : "")));
+    footer.push(h("p", { class: "soft center" }, waitLine(v.picked, v.order, "picked") + (v.myPick >= 0 ? " · you can still change yours" : "")));
   } else {
     body.push(h("p", { class: "soft center" }, `Round ${v.round + 1} of ${v.rounds}`));
     body.push(bluffFact(v.fact, v.options[v.truth]));
@@ -1537,7 +1576,7 @@ function bluffScreen() {
     body.push(h("h2", null, "Scores"));
     body.push(scoreboard(v, false));
     const waiting = v.next.includes(s.myId);
-    footer.push(h("p", { class: "soft center" }, `${v.next.length} of ${v.order.length} ready for the next round`));
+    footer.push(h("p", { class: "soft center" }, waitLine(v.next, v.order, "ready for the next round")));
     footer.push(h("button", { disabled: paused || waiting, onclick: () => send("M", "N") },
       waiting ? "Waiting for the others…" : v.round + 1 >= v.rounds ? "See the winner" : "Next round"));
   }
@@ -1575,13 +1614,12 @@ function bidPrize(v) {
 /** Everyone's score and cards left; [extra] adds a per-player cell (bid tick or revealed card). */
 function bidPlayers(v, extra, final) {
   const score = id => (v.scores.find(x => x.id === id) || { n: 0 }).n;
-  const left = id => (v.left.find(x => x.id === id) || { n: 0 }).n;
   const ids = final ? v.order.slice().sort((a, b) => score(b) - score(a)) : v.order;
   const top = Math.max(...v.order.map(score));
   return h("div", { class: "tally" }, ids.map(id =>
     h("div", { class: "bid-row" + ((final && score(id) === top) || (!final && v.winner === id) ? " win" : "") },
       extra ? extra(id) : null,
-      h("span", { class: "who" }, nameOf(id), final ? null : h("small", null, ` · ${left(id)} card${left(id) === 1 ? "" : "s"} left`)),
+      h("span", { class: "who" }, nameOf(id)),
       h("strong", null, String(score(id))))));
 }
 
@@ -1607,13 +1645,13 @@ function bidScreen() {
     body.push(h("p", { class: "soft center" }, `Round ${v.round + 1} of ${v.rounds}`));
     body.push(bidPrize(v));
     body.push(h("p", { class: "headline" + (v.myBid ? "" : " mine") }, v.myBid ? `You bid ${v.myBid}` : "Pick a card to bid"));
-    body.push(h("p", { class: "soft center" }, "The highest card that nobody else picked wins the prize. Each card is used once."));
+    if (v.round === 0) body.push(h("p", { class: "soft center" }, "The highest card that nobody else picked wins the prize. Each card is used once."));
     body.push(h("div", { class: "bid-hand" }, v.hand.map(c =>
       h("button", { class: "bid-card" + (v.myBid === c ? " on" : ""), disabled: paused, "aria-pressed": v.myBid === c ? "true" : "false",
         onclick: () => send("M", `B:${c}`) }, String(c)))));
     body.push(h("h2", null, "Players"));
     body.push(bidPlayers(v, id => h("span", { class: v.bidders.includes(id) ? "tick" : "soft" }, v.bidders.includes(id) ? "✓" : "…"), false));
-    footer.push(h("p", { class: "soft center" }, `${v.bidders.length} of ${v.order.length} have bid` + (v.myBid ? " · you can still change yours" : "")));
+    footer.push(h("p", { class: "soft center" }, waitLine(v.bidders, v.order, "have bid") + (v.myBid ? " · you can still change yours" : "")));
   } else {
     const counts = {};
     v.bids.forEach(b => { counts[b.n] = (counts[b.n] || 0) + 1; });
@@ -1623,14 +1661,14 @@ function bidScreen() {
     body.push(bidPrize(v));
     body.push(h("p", { class: "headline" + (v.winner === s.myId ? " mine" : "") },
       !v.winner ? `Every bid was matched. ${worth} carries over.`
-        : v.winner === s.myId ? `You win ${worth} with your ${bidOf(v.winner)}!` : `${nameOf(v.winner)} wins ${worth} with a ${bidOf(v.winner)}`));
+        : v.winner === s.myId ? `You win ${worth} with your ${bidOf(v.winner)}!` : `${nameOf(v.winner)} wins ${worth} with ${[8, 11, 18].includes(bidOf(v.winner)) ? "an" : "a"} ${bidOf(v.winner)}`));
     body.push(bidPlayers(v, id => {
       const n = bidOf(id);
       return h("span", { class: "bid-mini" + (id === v.winner ? " won" : counts[n] > 1 ? " tied" : ""), "aria-label": `bid ${n}` + (counts[n] > 1 ? ", matched" : "") }, String(n));
     }, false));
     if (Object.values(counts).some(c => c > 1)) body.push(h("p", { class: "soft center" }, "Crossed-out bids were matched, so they can't win."));
     const waiting = v.next.includes(s.myId);
-    footer.push(h("p", { class: "soft center" }, `${v.next.length} of ${v.order.length} ready for the next round`));
+    footer.push(h("p", { class: "soft center" }, waitLine(v.next, v.order, "ready for the next round")));
     footer.push(h("button", { disabled: paused || waiting, onclick: () => send("M", "N") },
       waiting ? "Waiting for the others…" : v.round + 1 >= v.rounds ? "See the winner" : "Next round"));
   }
@@ -1748,14 +1786,14 @@ function heartsScreen() {
     footer.push(h("p", { class: "soft center" }, `${v.done.length} of ${n} have answered` + (v.myPick ? " · you can still change yours" : "")));
   } else if (v.phase === "P") {
     const to = heartsPassTarget(v);
-    const key = `${v.round}`;
+    const key = `${v.round}|${v.hand.map(c => c.code).join(".")}`;
     if (!s.hPass || s.hPass.key !== key) s.hPass = { key, codes: v.myPass.map(c => c.code) };
     const picked = s.hPass.codes;
     const passed = v.done.includes(s.myId);
     const same = passed && picked.length === v.myPass.length && v.myPass.every(c => picked.includes(c.code));
     body.push(heartsSeats(v));
     body.push(h("p", { class: "soft center" }, `Round ${v.round + 1} · playing to ${v.target}`));
-    body.push(h("p", { class: "headline mine" }, `Pass ${v.passCount} to ${nameOf(to)}, on your ${heartsSide(v, to)}`));
+    body.push(h("p", { class: "headline mine" }, `Pass ${v.passCount} to ${nameOf(to)}, ${heartsSide(v, to) === "across" ? "across the table" : "on your " + heartsSide(v, to)}`));
     if (v.round === 0 && v.removed.length) body.push(h("p", { class: "soft center" }, `${cardsText(v.removed)} ${v.removed.length === 1 ? "is" : "are"} out this game, so everyone gets the same number.`));
     body.push(heartsHand(v, c => {
       const on = picked.includes(c.code);
@@ -1782,6 +1820,7 @@ function heartsScreen() {
     const hint = myTurn ? (v.hint === "F" && v.trick.length ? `Follow suit: ${SUITS[v.trick[0].card.suit].label.toLowerCase()}.` : HEARTS_HINTS[v.hint]) : null;
     body.push(h("p", { class: "headline" + (myTurn ? " mine" : "") }, myTurn ? (v.trick.length ? "Your turn" : "Your lead") : `${nameOf(v.turn)}'s turn`));
     if (hint) body.push(h("p", { class: "soft center" }, hint));
+    if (v.pass === "H" && !v.trick.length && !v.lastTrick.length) body.push(h("p", { class: "soft center" }, "No passing this round."));
     if (v.received && !v.lastTrick.length) body.push(h("p", { class: "soft center" }, `${nameOf(v.received.id)} passed you ${cardsText(v.received.cards)}`));
     body.push(heartsHand(v, c => {
       const ok = myTurn && v.legal.includes(c.code);
@@ -1790,6 +1829,10 @@ function heartsScreen() {
   } else if (v.phase === "R") {
     const waiting = v.done.includes(s.myId);
     body.push(h("p", { class: "headline" }, `Round ${v.round + 1} scores`));
+    if (v.lastTrick.length) {
+      body.push(h("div", { class: "hearts-trick old" }, v.lastTrick.map(p => heartsPlay(p, v.lastWinner))));
+      body.push(h("p", { class: "soft center" }, `${nameOf(v.lastWinner)} took the last trick.`));
+    }
     if (v.moon) body.push(h("div", { class: "banner" }, v.moon === s.myId ? "You shot the moon! Everyone else gets 26." : `${nameOf(v.moon)} shot the moon! Everyone else gets 26.`));
     body.push(heartsScores(v, false));
     body.push(h("p", { class: "soft center" }, `Playing to ${v.target}. Lowest score wins.`));
@@ -1868,14 +1911,15 @@ function charadesScreen() {
     else footer.push(h("p", { class: "soft center" }, `Waiting for ${nameOf(v.actor)} to start.`));
   } else if (me) {
     body.push(clock());
-    body.push(h("div", { class: "secret" }, h("span", null, `${v.category} · act this out`), h("span", { class: "big" }, v.word),
-      h("span", { class: "soft" }, "No talking. Keep your screen to yourself.")));
     if (v.phase === "C") {
-      body.push(h("p", { class: "headline" }, "Who guessed it?"));
+      // Who guessed comes first, so all names fit above the fold; the way back is a quiet link, not where Got it was.
+      body.push(h("p", { class: "headline" }, `“${v.word}”: who guessed it?`));
       body.push(h("div", { class: "choices" }, v.scores.filter(x => x.id !== s.myId).map(x =>
         h("button", { class: "choice", disabled: paused, onclick: () => send("M", `G:${x.id}`) }, nameOf(x.id)))));
-      footer.push(h("button", { class: "tonal", disabled: paused, onclick: () => send("M", "B") }, "Back: not guessed yet"));
+      body.push(h("button", { class: "text", style: "align-self:center", disabled: paused, onclick: () => send("M", "B") }, "Oops, not guessed yet"));
     } else {
+      body.push(h("div", { class: "secret" }, h("span", null, `${v.category} · act this out`), h("span", { class: "big" }, v.word),
+        h("span", { class: "soft" }, "No talking. Keep your screen to yourself.")));
       footer.push(h("div", { class: "row" },
         h("button", { class: "tonal grow", disabled: paused, onclick: () => send("M", "K") }, "Skip"),
         h("button", { class: "grow", disabled: paused, onclick: () => send("M", "Y") }, "Got it")));
@@ -2387,8 +2431,8 @@ function winnerLine(scores) {
   return h("p", { class: "headline" + (winners.includes(s.myId) ? " mine" : "") },
     winners.length > 1 ? `A tie: ${winners.map(nameOf).join(" and ")}!` : winners[0] === s.myId ? "You win!" : `${nameOf(winners[0])} wins!`);
 }
-function pausedBanner(away) {
-  return away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`);
+function pausedBanner(away, clock) {
+  return away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.` + (clock ? " The clock has stopped." : ""));
 }
 
 // ---- Herd (game/Herd.kt HerdView) ----
@@ -2403,6 +2447,16 @@ function decodeHerd(text) {
     joined: list(f[8]).map(Number), scoring: list(f[9]), scores: list(f[10]).map(pair).map(([id, n]) => ({ id, points: +n })), next: list(f[11]) };
 }
 
+function herdKey(v) { return [v.round, v.myAnswer, s.herdError].join("|"); }
+/** While someone types an answer, others answering only update the count. */
+function herdKeepWork() {
+  const v = decodeHerd(s.view || ""), input = document.getElementById("herd-answer");
+  if (!v || v.phase !== "A" || !input || document.activeElement !== input || s.lost || s.players.some(p => !p.connected)) return false;
+  if (herdKey(v) !== s.herdKey) return false;
+  const c = document.getElementById("herd-count");
+  if (c) c.textContent = waitLine(v.answered, v.order, "answers in");
+  return true;
+}
 function herdScreen() {
   setGameLook("herd");
   const v = decodeHerd(s.view || "");
@@ -2434,8 +2488,9 @@ function herdScreen() {
     body.push(h("div", { class: "tile" }, h("label", { for: "herd-answer" }, v.myAnswer ? "Change it if you like" : "Your answer"), input));
     if (s.herdError) body.push(h("p", { class: "error" }, s.herdError));
     if (v.myAnswer) body.push(h("div", { class: "bluff-mine" }, h("span", { class: "soft" }, "You said: "), h("strong", null, v.myAnswer)));
-    body.push(h("p", { class: "soft center" }, "Don't be clever: give the answer you think the most people will give."));
-    footer.push(h("p", { class: "soft center" }, `${v.answered.length} of ${v.order.length} answers in`));
+    if (v.round === 0) body.push(h("p", { class: "soft center" }, "Don't be clever: give the answer you think the most people will give."));
+    s.herdKey = herdKey(v);
+    footer.push(h("p", { id: "herd-count", class: "soft center" }, waitLine(v.answered, v.order, "answers in")));
     footer.push(h("button", { disabled: paused, onclick: submit }, v.myAnswer ? "Change my answer" : "Send my answer"));
     if (document.activeElement && document.activeElement.id === "herd-answer") {
       queueMicrotask(() => { input.focus(); const n = input.value.length; input.setSelectionRange(n, n); });
@@ -2465,7 +2520,7 @@ function herdScreen() {
     body.push(h("h2", null, "Scores"));
     body.push(scoreboard(v, false));
     const waiting = v.next.includes(s.myId);
-    footer.push(h("p", { class: "soft center" }, `${v.next.length} of ${v.order.length} ready · points are counted when everyone taps Next`));
+    footer.push(h("p", { class: "soft center" }, waitLine(v.next, v.order, "ready") + " · points count when everyone taps Next"));
     footer.push(h("button", { disabled: paused || waiting, onclick: () => send("M", "N") },
       waiting ? "Waiting for the others…" : v.round + 1 >= v.rounds ? "See the winner" : "Next question"));
   }
@@ -2493,7 +2548,7 @@ function catClock(sec) { return `${Math.floor(sec / 60)}:${String(sec % 60).padS
 function catDoneText(v) { return `${v.done.length} of ${v.order.length} done`; }
 function catKey(v) {
   if (!v || v.phase !== "W") return null;
-  return `${v.round}|${v.done.includes(s.myId)}|${s.lost || s.players.some(p => !p.connected)}`;
+  return `${v.round}|${s.lost || s.players.some(p => !p.connected)}`;
 }
 /** While writing, a new view (the clock, someone's Done) only updates the clock and count, so typing is never lost. */
 function categoriesKeepWork() {
@@ -2503,6 +2558,9 @@ function categoriesKeepWork() {
   cat.clockEl.textContent = catClock(v.secondsLeft);
   cat.clockEl.classList.toggle("low", v.secondsLeft <= 10);
   cat.doneEl.textContent = catDoneText(v);
+  // Done is shown in place too: editing after Done must not rebuild the boxes mid-word.
+  const d = v.done.includes(s.myId);
+  if (cat.doneBtn) { cat.doneBtn.className = d ? "tonal" : ""; cat.doneBtn.disabled = d; cat.doneBtn.textContent = d ? "✓ Done · edit an answer to keep going" : "Done"; }
   return true;
 }
 function catSend(i) {
@@ -2552,10 +2610,11 @@ function categoriesScreen() {
     if (refocus) queueMicrotask(() => { refocus.focus(); const n = refocus.value.length; refocus.setSelectionRange(n, n); });
     cat.doneEl = h("p", { class: "soft center" }, catDoneText(v));
     footer.push(cat.doneEl);
-    footer.push(h("button", { class: done ? "tonal" : "", disabled: paused || done, onclick: () => {
+    cat.doneBtn = h("button", { class: done ? "tonal" : "", disabled: paused || done, onclick: () => {
       cat.drafts.forEach((_, i) => { if (cat.timers[i]) catSend(i); });
       send("M", "F");
-    } }, done ? "✓ Done · edit an answer to keep going" : "Done"));
+    } }, done ? "✓ Done · edit an answer to keep going" : "Done");
+    footer.push(cat.doneBtn);
   } else {
     body.push(h("div", { class: "cat-top" },
       h("div", { class: "cat-letter" }, v.letter),
@@ -2588,7 +2647,7 @@ function categoriesScreen() {
   }
 
   return [
-    h("main", null, gameBar("categories"), lostBanner(), pausedBanner(away), body),
+    h("main", null, gameBar("categories"), lostBanner(), pausedBanner(away, true), body),
     footer.length ? h("footer", null, footer) : null,
   ].filter(Boolean);
 }
@@ -2637,9 +2696,12 @@ function crewText(tag, props, fn) { const el = h(tag, props); crewOn(v => { el.t
 function crewMeter(label, value, level, opts = {}) {
   const fill = h("span", { class: "crew-fill" });
   const track = h("div", { class: "crew-track" }, fill);
-  const el = h("div", { class: "crew-meter" + (opts.wide ? " wide" : "") }, h("small", null, h("span", null, label), opts.right || null), track);
+  // The number beside the label, so a player can call out "Air 40!" rather than "Air's low-ish".
+  const number = label && !opts.right ? h("strong", { class: "crew-num" }) : null;
+  const el = h("div", { class: "crew-meter" + (opts.wide ? " wide" : "") }, h("small", null, h("span", null, label), opts.right || number), track);
   if (opts.line) { const mark = h("span", { class: "crew-mark" }); track.append(mark); crewOn(v => { mark.style.left = opts.line(v) + "%"; }); }
-  crewOn(v => { fill.style.width = Math.max(0, Math.min(100, value(v))) + "%"; el.dataset.level = track.dataset.level = level(v); });
+  crewOn(v => { const x = Math.max(0, Math.min(100, value(v))); fill.style.width = x + "%"; el.dataset.level = track.dataset.level = level(v);
+    if (number) number.textContent = Math.round(x) + "%"; });
   return el;
 }
 /** Depth: the safe band shaded, the boat as a dot; shallow on the left, deep on the right. */
@@ -2699,7 +2761,8 @@ function crewHold(label, code, progress, enabled) {
   b.addEventListener("keydown", e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); down(); } });
   b.addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") up(); });
   b.addEventListener("contextmenu", e => e.preventDefault());
-  crewOn(v => { fill.style.width = progress(v) + "%"; if (enabled) b.disabled = crewPaused() || !enabled(v); });
+  // A disabled button may never get its pointerup, so let go here or the next hold would be ignored.
+  crewOn(v => { fill.style.width = progress(v) + "%"; if (enabled) { b.disabled = crewPaused() || !enabled(v); if (b.disabled) up(); } });
   return b;
 }
 function crewOnly(...children) { return h("div", { class: "crew-only" }, h("small", null, "Only your phone sees this"), children); }
@@ -2717,7 +2780,7 @@ function crewHelm(rudder) {
 function crewBallast() {
   const d = v => v.detail.B || [];
   return [
-    ...[0, 1].map(i => crewRow(`Tank ${i + 1}`,
+    ...[0, 1].map(i => crewRow(`Tank ${i + 1} · empty ← → full`,
       crewMeter("", v => +d(v)[i], () => "", {}).querySelector(".crew-track"),
       crewSeg([["Blow", -1], ["Hold", 0], ["Fill", 1]], v => d(v)[2 + i], `T:${i}`, { loud: -1 }))),
     crewOnly(crewSay(v => {
@@ -2747,7 +2810,7 @@ function crewEngineering() {
   });
   const fault = h("div", { class: "crew-alert" });
   crewOn(v => { const f = d(v)[7]; fault.style.display = f && f !== "-" ? "" : "none";
-    const ch = CREW_CHANNELS.find(x => x[0] === f); if (ch) fault.textContent = `Fault! ${ch[1]} lost its power. Set it again.`; });
+    const ch = CREW_CHANNELS.find(x => x[0] === f); if (ch) fault.textContent = `Fault! ${ch[1]}: power cut. Set it again.`; });
   return [
     h("div", { class: "crew-power" }, rows.flat()),
     fault,
@@ -2759,7 +2822,7 @@ function crewLife() {
   const d = v => v.detail.L || [];
   return [
     crewRow("Scrubbers (make air, but hum)", crewSeg([["Off", 0], ["On", 1]], v => d(v)[0], "C")),
-    crewRow("Filter", crewMeter("", v => +d(v)[1], v => crewLevel(+d(v)[1]), {}).querySelector(".crew-track")),
+    crewRow("Filter (swap it when red)", crewMeter("", v => +d(v)[1], v => +d(v)[1] <= 35 ? "bad" : crewLevel(+d(v)[1]), {}).querySelector(".crew-track")),
     h("div", { class: "row" },
       h("button", { class: "tonal grow", disabled: crewPaused(), onclick: () => crewMove("F") }, "New filter"),
       (() => { const b = h("button", { class: "tonal grow", disabled: crewPaused(), onclick: () => crewMove("A") }, "Air reserve");
@@ -2842,7 +2905,7 @@ function crewLogLine(e, all) {
     Y: [e.arg ? "A decoy drew a patrol away." : "A decoy went off with no patrol near.", !e.arg],
     L: [`Leak in the ${CREW_LEAKS[e.arg] || "hull"}.`, true], K: ["Leak patched.", false], B: ["The safe depth moved.", false],
     N: ["Into the narrows.", false], S: ["Scraped the rocks in the narrows.", true],
-    F: [`Power fault: ${(CREW_CHANNELS[e.arg] || ["", "a channel"])[1]} lost its power.`, true], R: ["Air reserve used.", false],
+    F: [`Power fault: ${(CREW_CHANNELS[e.arg] || ["", "a channel"])[1]} cut off.`, true], R: ["Air reserve used.", false],
     Z: ["The battery went flat.", true], W: ["Leg complete.", false],
   }[e.code] || ["Something happened.", false];
   return h("div", null, h("small", null, t), h("span", { class: bad ? "bad" : null }, text));
@@ -2905,7 +2968,7 @@ function crewScreen() {
     if (v.log.length) body.push(h("h2", null, "The ship's log"), h("div", { class: "crew-log" }, v.log.map(e => crewLogLine(e, true))));
     body.push(afterGameLine());
   }
-  const main = h("main", null, gameBar("crew"), lostBanner(), pausedBanner(away), body);
+  const main = h("main", null, gameBar("crew"), lostBanner(), pausedBanner(away, true), body);
   crew.root = main;
   crew.updaters.forEach(fn => fn(v));
   return [main, footer.length ? h("footer", null, footer) : null].filter(Boolean);
@@ -2918,7 +2981,7 @@ document.addEventListener("visibilitychange", () => {
 
 // A new game's code scanned into this same tab changes only the "#code" part: no reload.
 window.addEventListener("hashchange", () => {
-  if (HOST_KEY) return;
+  if (HOST_KEY) { if (!location.hash.includes(HOST_KEY)) location.reload(); return; }
   const code = (location.hash.match(/\d{4}/) || [""])[0];
   if (!code || code === s.code) return;
   s.code = code;
