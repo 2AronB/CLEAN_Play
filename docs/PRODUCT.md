@@ -227,7 +227,7 @@ the cards passed to it.
 | Bluff | Convincing false answers to trivia questions |
 | Defuse | Cooperative bomb-defusal puzzles with distributed instructions |
 | Telephone | Drawing and guessing chains |
-| Crew | Cooperative distributed control stations |
+| Crew | Cooperative distributed control stations, in real time (proposal R1 in PLAN, not approved) |
 | Signal | Asymmetric information and collaborative decoding |
 | Heist | Cooperative infiltration with a possible undercover cop |
 | Sabotage | Cooperative spacecraft operation with hidden sabotage |

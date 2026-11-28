@@ -724,3 +724,152 @@ Built as written above, with these details settled while building:
   At about 4 seconds a card plus a pass and score screen each round, that is
   roughly 10 minutes to 25, 20–25 to 50 and 45–65 to 100. Random bots spread
   points more evenly than people do, so real games may end a little sooner.
+
+
+## Proposal: CLEAN Crew (R1 — proposed 2026-11-27, not approved)
+
+**Owner's ask (2026-11-27):** a proposal for Crew, PRODUCT's backlog idea
+"Cooperative distributed control stations", because the real-time play
+seems fun. Chosen as the backlog game least like the ones already built:
+every built game is either turn by turn, or a timed puzzle that is talked
+through and then answered (Defuse, Heist). Crew is about reacting **while
+things happen**.
+
+**Aim of R1:** the smallest Crew that is fun in its first five minutes,
+page-only (D-043), cooperative, with no traitor (Heist already covers
+that; a traitor version could come later, see "Not in R1").
+
+Why phones are needed: every phone is a different control station. The
+controls you need are often on someone else's phone, and what you need to
+see is often on someone else's screen, so the room has to talk constantly.
+Paper or one shared screen cannot do that.
+
+### The setting (recommended; easy to change)
+**Backstage crew of a live show.** The players run the stage during a
+performance: lights, curtain, sound, scenery ropes, props, the follow spot.
+The show runs whether you are ready or not, and the audience notices.
+Why this setting: it is family-friendly, everyone understands "the show must
+go on", the controls are easy to picture (a dimmer, a rope, a bell), and it
+does not overlap Heist (a robbery), Sabotage (a spacecraft) or Deep (a
+submarine) in the backlog. Show names, cue wording and station names are
+written for this game.
+
+Alternative if the owner prefers: an airship crossing a storm (same rules,
+different words).
+
+### How a game goes (recommended rules)
+2–8 players, about 6–8 minutes. Host's one lobby setting: **Easy / Normal /
+Hard** (how fast cues come and how long you have for each).
+
+1. **Stations.** Each phone gets one station with 4–6 controls, all
+   different from every other phone's: for example **Lights** (two dimmers,
+   a colour switch), **Fly rail** (three ropes, each Up / Half / Down),
+   **Sound** (a bell, a thunder button, a volume dial), **Props** (a trap
+   door lever, a fog button you must hold), **Curtain** (open / close,
+   speed), **Follow spot** (a slider that aims the spot). Fewer players means
+   more controls per phone; 2 players get two stations' worth each.
+2. **A show is three acts** of about 90 seconds each (Normal). A short
+   "places, everyone" screen comes first: each player sees their station,
+   can try every control, and taps Ready. The clock starts when everyone is
+   ready.
+3. **Cues.** During an act, a cue appears on **one player's phone** with a
+   short countdown bar (Normal: 8 seconds), for example "Fly rail: rope 2
+   to Half" or "Thunder, now!". The control is almost always on **someone
+   else's** station. The player who sees it calls it out; whoever has that
+   control does it. A cue done in time is a hit; a wrong control or the
+   wrong setting, or time running out, is a miss. Each phone holds at most
+   two cues at once; new ones keep coming whatever happens.
+4. **Three kinds of cue**, so it is not just "shout and tap":
+   - **Plain:** set one control. Most cues.
+   - **Together:** two controls on two different phones within one second of
+     each other ("Curtain closes **as** the lights go to zero"). Someone has
+     to count "3, 2, 1, go".
+   - **Follow the actor:** for 10–15 seconds the **Follow spot** player keeps
+     the spot on an actor who moves about the stage. Only **another player's**
+     phone shows where the actor is (the Stage view). That player talks the
+     spot in ("left… more… stop"). It is scored on how much of the time the
+     spot was on the actor.
+5. **The audience meter** is shared and shown on every phone. Hits raise
+   it, misses lower it, and a slow leak lowers it when nothing is happening.
+   If it reaches zero, the curtain comes down early and the show is lost.
+   Finish all three acts and the show is a success, rated 1–3 stars by
+   where the meter ends.
+6. **Between acts** (about 10 seconds): the act's hits and misses, which
+   cue was missed most, and Next act (everyone taps, or it goes on
+   automatically). Each act is faster than the one before. In act 2 or 3 one
+   **surprise** changes the stations: for example two players' Sound and
+   Lights controls swap places ("the stagehands mixed up the boards"), so
+   everyone has to re-learn who has what.
+7. **Results:** stars, every act's hits and misses, the longest run of hits,
+   and a light-hearted review line picked at random ("The thunder came a
+   little late, but the curtain call was perfect."). Then Play again with a
+   new show (different cues and a different station deal).
+
+Why these choices: the cue that is never on your own phone forces talking;
+"together" cues and the follow spot add two kinds of teamwork that no
+current game has (counting together, guiding someone continuously); the
+shared meter makes it everyone's game; three short acts with a break keep it
+from becoming tiring and give a moment to laugh about the mistakes.
+
+### What each phone gets (R-004)
+- Your own station's controls and their current settings, the cues showing
+  on your phone, and the shared meter, act and clock.
+- The Stage view (where the actor is) only on the phone chosen to guide the
+  follow spot, and only during that cue.
+- Nothing about other phones' cues or controls. There is little to cheat
+  with in a cooperative game, but the architecture rule still holds: the
+  host sends each phone only its own part.
+
+### Building it
+- `game/Crew.kt` (rules, seeded) and `game/CrewCues.kt` (stations, controls,
+  cue wording, review lines), a Crew section in
+  `app/src/main/assets/web/index.html` (sliders, dials, switches, hold
+  buttons, the meter, the countdown bars, the Stage view), a palette, rules
+  text and a badge, one line in `Games.all`. No lobby, network or wire
+  change; protocol stays 7. No new permission, library or service.
+- **Real time uses what exists:** the host app already calls a game's
+  `tick` every 250 ms (D-036). The rules make cues, run out countdowns and
+  move the actor on each tick. Phones send each control change as a short
+  move ("S:rope2:half"). The page runs countdown bars and the actor's
+  movement smoothly between messages, the way the Defuse clock does. The host
+  decides every hit and miss by when a move **arrives**, so all phones agree.
+- **Timing allowance.** On home Wi-Fi a move normally reaches the host in
+  well under a tenth of a second, but a phone can stall now and then. R1 is
+  tuned for reactions in **seconds, not split seconds**: countdowns of 5–10 s
+  and a one-second window for Together cues. Slider moves for the follow spot
+  are sent at most about 5 times a second.
+- A dropped player pauses the show (countdowns and the meter stop) and they
+  rejoin their station. If the host removes a player, their controls move to
+  the others at the next act (a station can be re-dealt, unlike Heist's jobs).
+- Tests: the same seed gives the same show; every cue is possible to hit
+  (its control exists on some other phone, or on your own only when nobody
+  else could have it at 2 players); a hit, a miss by time, a miss by wrong
+  setting; a Together cue inside and outside the window; follow-spot scoring;
+  the meter leak and the loss at zero; the surprise swap; a pause freezes
+  every countdown; no view holds another phone's cues or the Stage view when
+  it should not. **Bot shows** (bots that react after a human-like delay and
+  sometimes mishear) at 2–8 players for each difficulty, to tune cue speed
+  so Normal is usually won but rarely with 3 stars.
+- Check with several browser tabs through `tools/ServeForBrowser` and on the
+  emulator. Whether it is fun, and whether real Wi-Fi keeps up, is only known
+  at a real table.
+
+### Risks
+| Risk | Why it matters | How to settle |
+|---|---|---|
+| Lag on busy Wi-Fi | A late move can turn a hit into a miss and feel unfair. | Generous windows; bot shows with added delay; owner's playtest on the host's own network and on home Wi-Fi. |
+| Too loud or too frantic for some groups | Shouting is the point, but may not suit every table. | Easy is noticeably slower; act length can shrink after playtest. |
+| Small or old phones (iPhone 6s, 320 px) | Six controls must fit without scrolling while cues arrive. | At most 6 controls; check at 320 px wide. |
+| An iPhone locking mid-act | Drops the player and pauses everyone. | Acts are short; the "places" screen reminds about Auto-Lock, as Defuse does. |
+
+### Not in R1 (later, if R1 plays well)
+A hidden saboteur in the crew (would overlap Sabotage/Heist); more cue kinds
+(a control two people must hold, a sequence across three phones); longer
+shows or a show picked in the lobby; sound effects (phones are on a quiet
+`http://` page and the room is loud anyway); vibration (no permission, and
+iPhone browsers cannot vibrate).
+
+### Owner's decisions needed
+1. Setting: **backstage crew of a live show** (recommended) or the airship?
+2. Players **2–8** and about **6–8 minutes** a show, or different?
+3. Go ahead and build R1 as written?
