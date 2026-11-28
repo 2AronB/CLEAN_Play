@@ -26,6 +26,9 @@
          Shows an ongoing "Hosting a CLEAN Play game" notification while hosting. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <!-- D-054: the host's phone buzzes for game cues (your turn, last seconds, time's up),
+         like every Android browser player's. Normal permission, no prompt. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <application android:allowBackup="false" android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@drawable/ic_launcher_play" android:roundIcon="@drawable/ic_launcher_play"

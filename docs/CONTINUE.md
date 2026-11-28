@@ -1,12 +1,12 @@
 # Continue here
 
-**State on 2026-11-28:** version **0.14.3-sweep**, wire protocol 7. Baseline
+**State on 2026-11-28:** version **0.15.0-cues**, wire protocol 7. Baseline
 approved (D-022). **Browser only since D-047:** one phone hosts in the app
 (**Host a game** is the only button); everyone else scans the lobby's QR code
 and plays in the browser, and the host plays the same page inside the app.
 There is no **Join a game**, no Nearby library, no Bluetooth permission and no
 practice table any more. **The rest of S3 and anything later are not
-authorized.** Decisions: D-001…D-053.
+authorized.** Decisions: D-001…D-054.
 
 Standing rule from the owner: when a branch holds only the agent's own edits
 and all tests pass, merge it into `main` without asking (never push).
@@ -30,7 +30,40 @@ and all tests pass, merge it into `main` without asking (never push).
 - While hosting, a foreground service keeps the page reachable with the screen
   locked or another app open (D-042). Permissions: INTERNET, nearby Wi-Fi
   devices (asked at Host; for the host's own network), local network
-  (Android 17), Wi-Fi/network state, foreground service. No location.
+  (Android 17), Wi-Fi/network state, foreground service, vibrate (D-054). No location.
+
+## Sound and vibration cues (2026-11-28, build 0.15.0-cues, D-054)
+Owner: "Cues on, VIBRATE yes". On by default; each phone can turn them off.
+- **When:** your turn (Crazy Eights, Liar's Dice, Hearts, Charades when you act
+  next); a tick each second in a clock's last 10 s (Charades, Heist,
+  Categories, Defuse); time's up (the same four); alert (a Defuse mistake;
+  in Crew a new leak on Damage control's phone, a fault on Engineering's, a
+  patrol on Sonar's, a detection on everyone's); a game pausing because
+  someone dropped. The simultaneous games (Impostor, Vote, Telephone, Bluff,
+  Bid, Herd) have no cue: everyone moves at once.
+- **How:** short tones made by the page (Web Audio, no sound files), allowed by
+  browsers after the first tap; `navigator.vibrate` on Android browsers
+  (iPhones: sound only, and the iPhone's silent switch mutes it). The host's
+  page plays sound without a tap and vibrates through `CueBridge` in
+  `ui/HostPage.kt` (only "are cues on" and a short buzz of at most 9 parts of 1 s).
+- **Switch:** guests: "Sounds and vibration" in the page's lobby and in every
+  game's Rules dialog (saved in that browser); host: the ⋮ menu (saved in the
+  app's settings). Files: the "Sound and vibration cues" block in
+  `assets/web/index.html`, `HostPage.kt`, `App.kt` menu, `PlayViewModel.cues`,
+  `VIBRATE` in the manifest, `CueBridgeTest`.
+Checks: `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug` passed, 258
+tests (1 skipped), 0 failures, lint 2 warnings (unchanged). Page checker on
+31879 fuzz views: no problems; cues fired (1071 turn, 136 tick, 24 time, 169
+alert). Seen in the browser pane: after a real tap the page's audio runs; on
+Ann's Crazy Eights turn exactly one cue (buzz 60,60,60 and tones 660/880 Hz);
+the switch in the lobby and Rules dialog, and nothing at all once off.
+Emulator (Pixel 8, 0.15.0-cues): VIBRATE granted at install with no prompt;
+hosting Crazy Eights with two browser players, the vibrator log shows the
+app's buzz on the host's turn; ⋮ shows the switch; with it off, no buzz on
+the host's next turn. **Not checked:** hearing the tones (no speaker check),
+any real phone, iPhone sound, Charades/Heist/Categories/Defuse ticks live
+(covered by the page checker only), whether the cues are too loud, too quiet
+or too many at a real table.
 
 ## Fuzz tests and screen sweep (2026-11-28, build 0.14.3-sweep, D-053)
 Owner asked for long, testable work: (1) stress and secrecy tests for every
@@ -71,8 +104,6 @@ reveal drawn inside the app. Checks: `:app:testDebugUnitTest :app:assembleDebug
 phone with 130% text still pushes Liar's Dice's bid row slightly wide; one
 brief tab drop during the live Crew trip while the browser pane was hidden
 (rejoined by itself; most likely the pane throttling background tabs).
-Next: vibration and sound cues (PLAN), when the owner chooses on/off by
-default and whether to allow VIBRATE.
 
 ## Game-night polish (2026-11-28, build 0.14.1-polish, page only)
 Owner asked for the games "as cleaned up as you can get" before hosting, no

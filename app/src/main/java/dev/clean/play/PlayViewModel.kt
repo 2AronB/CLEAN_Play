@@ -94,6 +94,14 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
     var name by mutableStateOf(prefs.getString("name", "") ?: ""); private set
     var ui by mutableStateOf<Ui>(Ui.Home); private set
 
+    /** Sound and vibration cues on the host's own page (D-054); on unless turned off. Kept on this phone only. */
+    var cues by mutableStateOf(prefs.getBoolean("cues", true)); private set
+
+    fun updateCues(on: Boolean) {
+        cues = on
+        prefs.edit { putBoolean("cues", on) }
+    }
+
     fun updateName(value: String) {
         name = value.filter { it >= ' ' }.take(MAX_NAME_LENGTH)
         prefs.edit { putString("name", name.trim()) }

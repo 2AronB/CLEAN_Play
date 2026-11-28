@@ -1065,7 +1065,7 @@ Built as written above, with these details settled while building:
 ### Owner's decisions still needed
 1. After playing Crew: go ahead with R1b Deep (the mole)?
 
-## Proposal: vibration and sound cues (proposed 2026-11-28, not approved)
+## Proposal: vibration and sound cues (approved 2026-11-28, D-054: on by default, VIBRATE yes)
 Owner (2026-11-28): "We'll do vibration and sound after." Short cues for the
 moments people miss when they look away: your turn, a timer's last 10 seconds,
 time's up, a leak or patrol in Crew, a pause.

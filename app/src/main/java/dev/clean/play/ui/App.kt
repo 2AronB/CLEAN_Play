@@ -348,6 +348,10 @@ private fun Playing(ui: Ui.Playing, vm: PlayViewModel, onLeave: () -> Unit) {
                         text = { Text(if (ui.over) "Back to lobby" else "End game for everyone") },
                         onClick = { menu = false; vm.endGame() },
                     )
+                    DropdownMenuItem(
+                        text = { Text(if (vm.cues) "Sounds and vibration: on ✓" else "Sounds and vibration: off") },
+                        onClick = { vm.updateCues(!vm.cues) },
+                    )
                     DropdownMenuItem(text = { Text("Close game") }, onClick = { menu = false; onLeave() })
                 }
             }
@@ -359,7 +363,7 @@ private fun Playing(ui: Ui.Playing, vm: PlayViewModel, onLeave: () -> Unit) {
                 waiting.forEach { player -> OutlinedButton(onClick = { vm.remove(player.id) }) { Text("Carry on without ${player.name}") } }
             }
         }
-        if (ui.pageUrl != null) HostPage(ui.pageUrl, Modifier.weight(1f).fillMaxWidth())
+        if (ui.pageUrl != null) HostPage(ui.pageUrl, vm.cues, Modifier.weight(1f).fillMaxWidth())
         else Box(Modifier.weight(1f)) { ErrorText("This phone can't show ${Games.byId(ui.gameId)?.title} right now. End the game from the menu.") }
 
         // When a game ends, what to do next sits under it.

@@ -124,7 +124,7 @@ function makeWindow(sent) {
     location: { hash: "#1234", host: "page.test", reload() {} },
     localStorage: storage(), sessionStorage: storage(),
     WebSocket,
-    navigator: { vibrate() { return true; }, userAgent: "page-check" },
+    navigator: { vibrate(p) { buzzes.push(Array.isArray(p) ? p.join(",") : String(p)); return true; }, userAgent: "page-check" },
     performance: { now: () => Date.now() },
     crypto: { getRandomValues: a => { for (let i = 0; i < a.length; i++) a[i] = (i * 37) & 255; return a; } },
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
@@ -144,6 +144,8 @@ function makeWindow(sent) {
 const BAD = /\bundefined\b|\bNaN\b|\[object |\bnull\b|\bInfinity\b/;
 const problems = new Map();
 let views = 0, clicks = 0, sequences = 0;
+const buzzes = [];
+const BUZZ = { "60,60,60": "turn", "25": "tick", "400": "time", "100,60,100,60,100": "alert", "150": "pause" };
 
 function note(game, kind, detail) {
   const key = game + " " + kind;
@@ -253,6 +255,9 @@ for (const file of files) {
 }
 
 console.log(`${sequences} phones, ${views} views drawn, ${clicks} taps`);
+const cueCount = {};
+buzzes.forEach(b => { const k = BUZZ[b] || "other " + b; cueCount[k] = (cueCount[k] || 0) + 1; });
+console.log("cues (by buzz):", JSON.stringify(cueCount));
 if (!problems.size) { console.log("No problems."); process.exit(0); }
 for (const [k, p] of problems) console.log(`\n${k}  (x${p.count})\n    ${p.detail}`);
 process.exit(1);

@@ -75,7 +75,8 @@ explicit approval. Approved so far (D-023): standard Android build tooling,
 the nearby-Wi-Fi-devices and local-network permissions, the two Wi-Fi state
 permissions (D-025) and ACCESS_NETWORK_STATE (D-026, D-047), and
 INTERNET, used only to serve the app's own page on the local network (D-041),
-and the two foreground-service permissions that keep a hosting phone reachable (D-042).
+and the two foreground-service permissions that keep a hosting phone reachable (D-042),
+and VIBRATE for the host's game cues (D-054).
 Never contact anything outside the room; never add location. Propose anything new in docs/PLAN.md with reasons first.
 Do not rewrite large areas for preference or hide failures to get a green check.
 When parallel work is authorized, give each agent a bounded task, explicit file

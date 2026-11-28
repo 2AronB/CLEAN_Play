@@ -714,6 +714,7 @@ function receive(f) {
       }
       return backToJoin(REJECTED[f[1]] || "The game turned you away.");
     case "L": {
+      const awayBefore = s.players.some(p => !p.connected);
       const n = Number(f[1]);
       s.players = [];
       for (let i = 0; i < n; i++) {
@@ -721,11 +722,16 @@ function receive(f) {
         s.players.push({ id: f[at], name: f[at + 1], ready: f[at + 2] === "1", connected: f[at + 3] === "1", host: f[at + 4] === "1" });
       }
       s.lobbyGame = f[f.length - 2];
+      if (s.screen === "game" && s.view && !awayBefore && s.players.some(p => !p.connected)) cue("pause");
       break;
     }
     case "G":
       if (s.game !== f[1] || (s.view && s.view[0] === "D" && f[2][0] !== "D")) s.showWord = false; // a new game: cover the word again
-      s.game = f[1]; s.view = f[2]; s.viewAt = performance.now(); s.screen = "game"; s.lost = false;
+      {
+        const before = s.game === f[1] && s.screen === "game" ? s.view : null;
+        s.game = f[1]; s.view = f[2]; s.viewAt = performance.now(); s.screen = "game"; s.lost = false;
+        try { const c = cueFor(f[1], before, f[2]); if (c) cue(c); } catch (e) { /* a cue never stops the game */ }
+      }
       break;
     case "E":
       s.game = null; s.view = null; s.screen = "lobby"; s.revealOpen = false; s.showWord = false;
@@ -776,6 +782,118 @@ function die(face, size, opts = {}) {
 
 function nameOf(id) { return id === s.myId ? "You" : (s.players.find(p => p.id === id) || {}).name || "Someone"; }
 function setGameLook(game) { document.body.className = (PLAYABLE.has(game) ? game : "") + (HOST_KEY ? " embedded" : ""); }
+
+// ---- Sound and vibration cues (D-054) ----
+// Short tones made here (no sound files) and a buzz, for the moments people miss when they
+// look away. On unless this phone turned them off. Browsers only allow sound after the first
+// tap, and only Android browsers vibrate; the host's page vibrates through its app.
+const CUES = {
+  turn:  { tones: [[660, 90], [880, 140]], buzz: [60, 60, 60] },
+  tick:  { tones: [[1050, 35]], buzz: [25] },
+  time:  { tones: [[440, 180], [300, 420]], buzz: [400] },
+  alert: { tones: [[880, 90], [0, 60], [880, 90], [0, 60], [880, 90]], buzz: [100, 60, 100, 60, 100] },
+  pause: { tones: [[520, 120], [390, 160]], buzz: [150] },
+};
+s.cues = recall("clean-play-cues") !== "0";
+function cuesOn() {
+  if (HOST_KEY && window.CleanHost) { try { return CleanHost.cues(); } catch (e) { return true; } }
+  return s.cues;
+}
+function setCues(on) { s.cues = on; store("clean-play-cues", on ? "1" : "0"); if (on) { unlockAudio(); cue("turn"); } }
+function cuesButton() {
+  if (HOST_KEY) return null; // the host's switch is in the app's ⋮ menu
+  return h("button", { class: "text", onclick: () => { setCues(!s.cues); render(); } },
+    s.cues ? "Sounds and vibration: on ✓" : "Sounds and vibration: off");
+}
+let audio = null;
+function unlockAudio() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!audio && AC) audio = new AC();
+    if (audio && audio.state === "suspended") audio.resume();
+  } catch (e) { /* no sound on this browser: the buzz and the screen carry the cue */ }
+}
+document.addEventListener("pointerdown", unlockAudio, true);
+document.addEventListener("keydown", unlockAudio, true);
+function cue(name) {
+  const c = CUES[name];
+  if (!c || !cuesOn()) return;
+  try {
+    if (HOST_KEY && window.CleanHost) CleanHost.vibrate(c.buzz.join(","));
+    else if (navigator.vibrate) navigator.vibrate(c.buzz);
+  } catch (e) { /* fine */ }
+  if (HOST_KEY) unlockAudio(); // the app lets its own page play sound without a tap
+  if (!audio || audio.state !== "running") return;
+  try {
+    let t = audio.currentTime + 0.02;
+    for (const [hz, ms] of c.tones) {
+      const end = t + ms / 1000;
+      if (hz) {
+        const osc = audio.createOscillator(), gain = audio.createGain();
+        osc.type = "sine"; osc.frequency.value = hz;
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.22, t + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, end);
+        osc.connect(gain); gain.connect(audio.destination);
+        osc.start(t); osc.stop(end + 0.02);
+      }
+      t = end;
+    }
+  } catch (e) { /* fine */ }
+}
+/** The one cue (if any) a new view brings this phone; [a] is the view before it, or null. */
+function cueFor(game, a, b) {
+  const me = s.myId;
+  const tick = (secs, before) => secs > 0 && secs <= 10 && secs !== before ? "tick" : null;
+  if (game === "eights") {
+    const x = a && decodeEights(a), y = decodeEights(b);
+    return y && !y.winners.length && y.turn === me && (!x || x.turn !== me) ? "turn" : null;
+  }
+  if (game === "dice") {
+    const x = a && decodeDice(a), y = decodeDice(b);
+    return y && y.winner == null && y.turn === me && (!x || x.turn !== me || x.winner != null) ? "turn" : null;
+  }
+  if (game === "hearts") {
+    const x = a && decodeHearts(a), y = decodeHearts(b);
+    return y && y.phase === "T" && y.turn === me && (!x || x.phase !== "T" || x.turn !== me) ? "turn" : null;
+  }
+  if (game === "charades") {
+    const x = a && decodeCharades(a), y = decodeCharades(b);
+    if (!y) return null;
+    if (x && x.phase === "A" && y.phase !== "A" && y.phase !== "C" && x.seconds <= 2) return "time";
+    if (y.phase === "W" && y.actor === me && (!x || x.phase !== "W" || x.actor !== me)) return "turn";
+    return y.phase === "A" ? tick(y.seconds, x && x.phase === "A" ? x.seconds : null) : null;
+  }
+  if (game === "heist") {
+    const x = a && decodeHeist(a), y = decodeHeist(b);
+    if (!y) return null;
+    if (x && x.phase === "P" && y.phase !== "P" && x.seconds <= 2) return "time";
+    return y.phase === "P" ? tick(y.seconds, x && x.phase === "P" ? x.seconds : null) : null;
+  }
+  if (game === "categories") {
+    const x = a && decodeCategories(a), y = decodeCategories(b);
+    if (!y) return null;
+    if (x && x.phase === "W" && y.phase === "R" && x.secondsLeft <= 2) return "time";
+    return y.phase === "W" ? tick(y.secondsLeft, x && x.phase === "W" ? x.secondsLeft : null) : null;
+  }
+  if (game === "defuse") {
+    const x = a && decodeDefuse(a), y = decodeDefuse(b);
+    if (!x || !y) return null;
+    if (y.phase === "T" && x.phase !== "T") return "time";
+    return y.mistakes > x.mistakes ? "alert" : null;
+  }
+  if (game === "crew") {
+    const x = a && decodeCrew(a), y = decodeCrew(b);
+    if (!x || !y || y.phase !== "P" || x.phase !== "P") return null;
+    if (y.detections > x.detections) return "alert";
+    const was = (st, i) => (x.detail[st] || [])[i], now = (st, i) => (y.detail[st] || [])[i];
+    if (now("D", 3) !== undefined && now("D", 3) !== "-1" && was("D", 3) === "-1") return "alert"; // a leak, on Damage control
+    if (now("E", 7) && now("E", 7) !== "-" && was("E", 7) === "-") return "alert";                 // a power fault, on Engineering
+    if (now("S", 2) && now("S", 2) !== "-" && was("S", 2) === "-") return "alert";                 // a patrol heard, on Sonar
+    return null;
+  }
+  return null;
+}
 
 function render() {
   // While someone is typing or drawing, other players handing in must not wipe it.
@@ -856,7 +974,8 @@ function lobbyScreen() {
         h("strong", null, title),
         PLAYABLE.has(s.lobbyGame)
           ? h("button", { class: "text", onclick: () => showRules(s.lobbyGame) }, "How to play")
-          : h("span", null, `This page can't show ${title}. Ask the host to pick another game.`))),
+          : h("span", null, `This page can't show ${title}. Ask the host to pick another game.`)),
+      cuesButton()),
     h("footer", null,
       h("p", { class: "soft center" }, "The host starts the game when everyone is ready."),
       h("button", { class: me && me.ready ? "tonal" : "", onclick: () => send("R", me && me.ready ? "0" : "1") },
@@ -866,7 +985,9 @@ function lobbyScreen() {
 
 function showRules(game) {
   const d = document.getElementById("rules");
+  const switchCues = () => { setCues(!s.cues); showRules(game); };
   d.replaceChildren(h("h2", null, GAME_TITLES[game]), h("ul", null, (RULES[game] || []).map(r => h("li", null, r))),
+    !HOST_KEY && h("button", { class: "text", onclick: switchCues }, s.cues ? "Sounds and vibration: on ✓" : "Sounds and vibration: off"),
     h("button", { onclick: () => d.close() }, "Got it"));
   d.showModal();
 }
@@ -2063,6 +2184,9 @@ setInterval(() => {
   if (!v) return;
   const left = dfLeft(v);
   const urgent = !v.over && left < 30000;
+  const sec = Math.ceil(left / 1000);
+  if (!v.over && !dfPaused() && sec >= 1 && sec <= 10 && sec !== s.dfTick) cue("tick");
+  s.dfTick = sec;
   clock.textContent = dfClock(left);
   clock.classList.toggle("urgent", urgent);
   const bar = document.getElementById("df-bar");
