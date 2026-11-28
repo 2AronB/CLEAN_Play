@@ -386,6 +386,9 @@ build, the permission prompt on a fresh install, real phones.
 5. Play Crew (0.14.0-crew) with real people, ideally once at 3 and once with
    the biggest group: too frantic, too easy, too quiet? Does real Wi-Fi keep
    up? Then decide on Deep (R1b in docs/PLAN.md, the same ship with a mole).
+6. Decide on M1, pictures and motion that help play (end of docs/PLAN.md,
+   proposed 2026-11-28): which games, and whether to fix the Heist role tell
+   (the cop's role card is a different colour from the crew's) on its own now.
 
 ## Notes for whoever works next
 - Security: rejoin keys private (D-027), join code (D-028, D-029). Since

@@ -4,6 +4,7 @@ Status on 2026-11-21: slices S0–S2, S4–S6, W1 (browser players, D-041),
 F1 (browser first: Impostor, Vote, Telephone, D-043) and F2 (Charades, Bluff,
 Bid, D-044) are built and merged into `main`. Only the host needs the app. **Nothing further is authorized.** "Next steps" below is a proposal; each
 slice needs the owner's go-ahead.
+Proposed and waiting: M1, pictures and motion (end of this file, 2026-11-28).
 
 ## How the app is put together
 - **Stack:** Android 13+, Kotlin + Jetpack Compose (D-010, D-011, D-020).
@@ -1080,3 +1081,92 @@ time's up, a leak or patrol in Crew, a pause.
 - Cues come from the view each phone already gets; no wire change. Off by
   default or on? Owner to choose.
 
+
+## Proposal: pictures and motion that help play (M1 — proposed 2026-11-28, not approved)
+**Owner's ask (2026-11-28):** look through each game and find where new
+images or animations would significantly improve gameplay. This is part of
+S3 (finished look), which is not authorized; nothing below is built.
+
+**What the review found.** The page draws almost everything as text and
+still shapes; it has no animations apart from short slides (a playable card
+rising, a lever, a seat chip). The biggest gap is **what changed on someone
+else's turn**: people look at each other, not their phones, and a single
+grey line ("Sam played 7♥") is easy to miss. The cues (D-054) cover your
+turn, timers and alerts, but not what just happened on the table.
+
+### Ground rules (from DESIGN-PREFERENCES: motion that explains, never waits)
+- Every animation is short (about 0.2–0.8 s) and **never blocks a tap**;
+  buttons work at once and a new view cuts an animation short.
+- Phones with "reduce motion" switched on (`prefers-reduced-motion`) get the
+  end state with no movement, plus the same highlight colour.
+- Pictures are drawn by the page itself (SVG and CSS, like the dice already
+  are). No image files, fonts, libraries, permissions or services.
+- No wire change, protocol stays 7. Animations are worked out on each phone by
+  comparing the view before with the new one, the way `cueFor` picks a cue.
+  (The page rebuilds the screen on every view, so ordinary CSS transitions do
+  not run between views; each change has to be spotted and played on purpose.)
+- **Secret screens look the same for every role** from across the table: same
+  colour, same shape, same size. A picture must never tell a neighbour your role.
+
+### Recommended: changes that help people play
+1. **Liar's Dice: the count after "Liar!".** Matching dice light up one at
+   a time, phone by phone, with a running count
+   toward the bid, then "True" or "Liar!" and who loses a die. The result opens
+   unfolded for a moment instead of as a folded box. Your own dice give a short
+   shake when a new round deals them, so losing a die is noticed.
+2. **Crazy Eights: show the move, not just a line about it.** The new top
+   card slides in from the player's seat chip; a called suit (after an 8)
+   pulses as a large suit badge until the next play; seat card counts tick
+   down; a drawn card lands in your hand highlighted. The called suit is the
+   thing most often missed, and missing it causes wrong plays.
+3. **Hearts: the table as a picture.** (a) A small circle of seats from this
+   phone's point of view, with an arrow for this round's pass, replacing
+   "Sam (left)" chips. (b) When a trick is complete, its cards slide toward
+   the winner and "+n" rises from them. (c) A broken-heart mark appears the
+   moment hearts are broken and stays by the trick area.
+4. **CLEAN Defuse: feedback the puzzle depends on.** A flashing lamp really
+   blinks (it is a puzzle input and now is a still dot with the word
+   FLASHING). A cut wire snaps apart. A mistake flashes every phone red
+   briefly, besides the buzz. A solved panel shows a green lamp.
+5. **Crew: depth that reads like depth.** An up-and-down depth gauge (or a
+   side view of the boat) with the safe band, and on the chart the next band,
+   instead of the sideways "shallow ← → deep" bar. Sonar gets a sweep with the
+   patrol as a blip at its distance. Damage control sees the leak marked on a
+   small outline of the boat (bow to stern).
+6. **Telephone: replay each drawing.** In the reveal, a drawing redraws itself
+   stroke by stroke over about two seconds (tap to skip). The strokes are
+   already stored in order, so this costs no wire change.
+
+### Smaller gains (only if the six above go well)
+- **Bid:** everyone's card turns over at once, then matched bids get struck
+  through before the winner's card moves to the prize. Teaches the "matched
+  bids can't win" rule.
+- **Heist:** a heat pip fills with a flash (heat rising has no cue today); the
+  task's light and number drawn as a device readout to read aloud.
+- **Vote, Bluff, Impostor:** result bars grow and votes appear one by one.
+- **Charades, Categories:** a countdown ring that reads across a room. (The
+  Categories letter spin would be decoration only.)
+- **Herd:** joined answer groups slide together.
+
+### Found along the way: a role tell in Heist (fix recommended now)
+The undercover cop's role card is drawn in the alert colour
+(`.secret.heist-cop`), while crew cards use the normal colour, so a
+neighbour can tell the cop at a glance when it is open. Impostor's two cards
+already look the same. Recommended: draw every Heist role card the same
+colour. It is a one-line style change and independent of M1.
+
+### Building it
+- One shared helper in `index.html` that, given the previous and the new view,
+  marks what changed and plays it, honouring reduce motion; then each game in
+  the order above, one game per step, each a small build of its own.
+- Owned by the page only: no Kotlin, lobby, network or rules change.
+- Checks: `page-check.mjs` draws each game's saved views as now (animations
+  must not change the end state it checks); the full build, tests and lint;
+  several browser tabs with `tools/ServeForBrowser`, including one with
+  reduce motion on; the emulator for the host's page. Whether it feels better
+  at a table is only known from the owner's game night.
+
+### Owner's decisions needed
+1. Approve M1, all six recommended games or only some (which first)?
+2. Fix the Heist role-card colour now, separately?
+3. Include the smaller gains after the six, or leave them out?
