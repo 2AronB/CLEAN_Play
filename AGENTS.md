@@ -10,7 +10,8 @@ networking, Crazy Eights, Liar's Dice (D-033), CLEAN Defuse (D-035) and a
 one-phone practice table (D-038, removed by D-047); game screens had a first
 playability and look pass (D-039), then all screens were reworked to the
 owner's design preferences in `..\DESIGN-PREFERENCES.md` (D-040); read that
-file before changing how anything looks. W1 (D-041) is built: players join
+file and docs/LOOK.md (the look, and what a game needs to be accepted, D-057)
+before changing how anything looks. W1 (D-041) is built: players join
 from a web browser on the local network. Since D-047 that is the only way in:
 one phone hosts in the app, everyone else (and the host, on the page inside
 the app) plays every game in the browser; app-to-app joining and Nearby are gone.
@@ -102,6 +103,8 @@ and all tests pass, merge it into main without asking.
   New games are page-only (D-043): `webOnly = true`, no Compose screen; their screen
   is a section of `app/src/main/assets/web/index.html`, and the host plays them
   through that page inside the app (`ui/HostPage.kt`). Lobbies take up to 12.
+  A new game is accepted only when it passes the checklist in docs/LOOK.md
+  (palette, pictures of its pieces, motion that shows other players' moves, D-057).
 - Randomness (missions, roles) must be seedable so games can be reproduced in tests.
 - A player dropping or rejoining must not corrupt or silently end a game:
   a dropped player pauses it and can rejoin; the host leaving ends it (D-022).

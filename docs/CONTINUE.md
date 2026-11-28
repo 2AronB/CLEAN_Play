@@ -6,7 +6,7 @@ approved (D-022). **Browser only since D-047:** one phone hosts in the app
 and plays in the browser, and the host plays the same page inside the app.
 There is no **Join a game**, no Nearby library, no Bluetooth permission and no
 practice table any more. **The rest of S3 and anything later are not
-authorized.** Decisions: D-001…D-056.
+authorized.** Decisions: D-001…D-057.
 
 Standing rule from the owner: when a branch holds only the agent's own edits
 and all tests pass, merge it into `main` without asking (never push).
@@ -31,6 +31,11 @@ and all tests pass, merge it into `main` without asking (never push).
   locked or another app open (D-042). Permissions: INTERNET, nearby Wi-Fi
   devices (asked at Host; for the host's own network), local network
   (Android 17), Wi-Fi/network state, foreground service, vibrate (D-054). No location.
+
+## The look, written down (2026-11-28, D-057, docs only)
+docs/LOOK.md describes the look and lists what a new game must have to be
+accepted (palette, layout, pictures, motion, alike secret screens, checks).
+AGENTS.md points to it. Owner: read it and change any rule you disagree with.
 
 ## M1 pictures and motion: Crew and Telephone (2026-11-28, build 0.16.4-crew-telephone-motion, D-056)
 Last two games of M1; **M1 is now built** (all six games). Built by two
