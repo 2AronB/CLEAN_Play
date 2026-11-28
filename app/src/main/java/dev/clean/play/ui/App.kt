@@ -60,6 +60,7 @@ import dev.clean.play.PlayViewModel
 import dev.clean.play.Ui
 import dev.clean.play.game.GameType
 import dev.clean.play.game.Games
+import dev.clean.play.game.LiarsDice
 import dev.clean.play.session.MAX_PLAYERS
 import dev.clean.play.session.Player
 
@@ -296,13 +297,18 @@ private fun Lobby(ui: Ui.Lobby, vm: PlayViewModel, onLeave: () -> Unit) {
         Games.all.forEach { g -> GameTile(g, selected = g.id == ui.gameId, onClick = { vm.selectGame(g.id) }) }
         val options = game?.options.orEmpty()
         if (options.isNotEmpty()) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Difficulty", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            // The label sits above the buttons so four of them still fit on a phone.
+            Text(game?.optionLabel.orEmpty(), style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 options.forEachIndexed { index, label ->
                     // The chosen one is the filled button and also says so in words.
                     if (index == ui.option) Button(onClick = {}) { Text("$label ✓") }
                     else OutlinedButton(onClick = { vm.selectOption(index) }) { Text(label) }
                 }
+            }
+            if (game?.id == LiarsDice.id && ui.option == 0) {
+                val n = ui.players.size
+                Soft(if (n < 2) "Auto: 5 dice each for 2–3 players, 4 for 4–5, 3 for 6–8." else "Auto: ${LiarsDice.startDice(n, 0)} dice each for $n players (5 for 2–3, 4 for 4–5, 3 for 6–8).")
             }
         }
         if (game != null) {

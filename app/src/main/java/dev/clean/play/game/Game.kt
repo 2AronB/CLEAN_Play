@@ -22,6 +22,8 @@ interface GameType {
     /** Names of the one setting the host may pick in the lobby (e.g. difficulty); empty if none. */
     val options: List<String> get() = emptyList()
     val defaultOption: Int get() = 0
+    /** What the lobby calls that setting. */
+    val optionLabel: String get() = "Difficulty"
 
     /** As [start], with the host's pick from [options]. Games without a setting ignore it. */
     fun start(playerIds: List<String>, random: Random, option: Int): GameState = start(playerIds, random)

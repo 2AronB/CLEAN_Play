@@ -7,6 +7,8 @@ import kotlin.random.Random
  * bidding how many dice of one face there are on the whole table ("four 3s"); each bid
  * must be higher than the last. Instead of bidding you may call "Liar": all dice are
  * shown, and whoever was wrong loses a die. Last player with dice wins. No wild ones.
+ * Dice each is the lobby setting (D-048): Auto gives bigger tables fewer dice, so a game
+ * stays short and whoever is out first does not wait long.
  *
  * Moves: "B:4:3" (bid four 3s), "L" (call liar).
  */
@@ -15,9 +17,20 @@ object LiarsDice : GameType {
     override val title = "Liar's Dice"
     override val players = 2..8
     override val blurb = "Roll in secret, bid on everyone's dice, and call the bluff."
-    const val START_DICE = 5
+    override val options = listOf("Auto", "3", "4", "5")
+    override val optionLabel = "Dice each"
 
-    override fun start(playerIds: List<String>, random: Random): GameState = DiceState(playerIds, random)
+    /** Auto: 5 dice each for 2–3 players, 4 for 4–5, 3 for 6–8. */
+    fun startDice(players: Int, option: Int): Int = when (option) {
+        1 -> 3
+        2 -> 4
+        3 -> 5
+        else -> if (players <= 3) 5 else if (players <= 5) 4 else 3
+    }
+
+    override fun start(playerIds: List<String>, random: Random): GameState = start(playerIds, random, defaultOption)
+    override fun start(playerIds: List<String>, random: Random, option: Int): GameState =
+        DiceState(playerIds, random, startDice(playerIds.size, option))
 }
 
 data class Bid(val count: Int, val face: Int, val by: String) {
@@ -27,9 +40,9 @@ data class Bid(val count: Int, val face: Int, val by: String) {
 /** What happened when someone last called "Liar". Dice are public once revealed. */
 data class Reveal(val bid: Bid, val caller: String, val loser: String, val actual: Int, val dice: List<Pair<String, List<Int>>>)
 
-class DiceState(playerIds: List<String>, private val random: Random) : GameState {
+class DiceState(playerIds: List<String>, private val random: Random, startDice: Int = 5) : GameState {
     private val order = playerIds.toMutableList()
-    private val counts = playerIds.associateWith { LiarsDice.START_DICE }.toMutableMap()
+    private val counts = playerIds.associateWith { startDice }.toMutableMap()
     private var dice = mapOf<String, List<Int>>()
     private var turn = order[0]
     private var bid: Bid? = null
@@ -37,7 +50,7 @@ class DiceState(playerIds: List<String>, private val random: Random) : GameState
     private var winner: String? = null
 
     init {
-        require(playerIds.size in LiarsDice.players && playerIds.distinct().size == playerIds.size)
+        require(playerIds.size in LiarsDice.players && playerIds.distinct().size == playerIds.size && startDice in 1..5)
         roll()
     }
 

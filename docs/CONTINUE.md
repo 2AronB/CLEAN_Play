@@ -1,19 +1,20 @@
 # Continue here
 
-**State on 2026-11-27:** version **0.11.0-browser**, wire protocol 7. Baseline
+**State on 2026-11-27:** version **0.11.1-dice**, wire protocol 7. Baseline
 approved (D-022). **Browser only since D-047:** one phone hosts in the app
 (**Host a game** is the only button); everyone else scans the lobby's QR code
 and plays in the browser, and the host plays the same page inside the app.
 There is no **Join a game**, no Nearby library, no Bluetooth permission and no
 practice table any more. **The rest of S3 and anything later are not
-authorized.** Decisions: D-001…D-047.
+authorized.** Decisions: D-001…D-048.
 
 Standing rule from the owner: when a branch holds only the agent's own edits
 and all tests pass, merge it into `main` without asking (never push).
 
 ## What the app does now
 - Ten games, all drawn by the page `app/src/main/assets/web/index.html`:
-  Crazy Eights (2–8, was 2–5), Liar's Dice (2–8), CLEAN Defuse (2–8,
+  Crazy Eights (2–8, was 2–5), Liar's Dice (2–8; Dice each Auto/3/4/5,
+  D-048), CLEAN Defuse (2–8,
   Easy/Normal/Hard), Impostor (3–12), Vote (3–12), Telephone (4–12),
   Charades (3–12), Bluff (3–10), Bid (2–10), Heist (3–10, Easy/Normal/Hard).
 - Start screen: name, the game tiles (tap for rules), **Host a game**.
@@ -37,6 +38,13 @@ and all tests pass, merge it into `main` without asking (never push).
 - After **End game**, guests tap I'm ready again before the next game;
   **Play again** needs no ready.
 - Crazy Eights with 7: five cards each, 17 left to draw.
+
+## D-048 — Liar's Dice "Dice each" (built 2026-11-27, build 0.11.1-dice)
+Checks run: `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug` passed,
+182 tests (2 new: Auto and fixed counts; three dice each always ends with a
+winner for 2–8 players), lint 0 errors. Seen on the emulator: the lobby row
+(Auto ✓, 3, 4, 5) fits, with the Auto line under it. Not seen: a game started
+with each setting on screen (covered by the rules tests).
 
 ## Code map
 - `app/src/main/java/dev/clean/play/game/` — one file per game plus word and

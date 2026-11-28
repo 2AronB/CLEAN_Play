@@ -102,6 +102,7 @@ internal fun howToPlay(gameId: String): List<String> = when (gameId) {
         "Each bid must go higher: more dice, or the same number of a higher face.",
         "Don't believe the last bid? Call liar. Every die is shown, and whoever was wrong loses one.",
         "Last player holding dice wins. Nothing is wild.",
+        "Bigger tables start with fewer dice (5 each for 2–3 players, 4 for 4–5, 3 for 6–8). The host can change it in the lobby.",
     )
     Defuse.id -> listOf(
         "Your phone shows one panel of the device. The rules for it are on other people's phones, and you hold rules for theirs.",

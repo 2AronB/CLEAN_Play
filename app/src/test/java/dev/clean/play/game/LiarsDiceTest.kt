@@ -29,6 +29,35 @@ class LiarsDiceTest {
         assertEquals(game(4, 9).view("p3"), game(4, 9).view("p3"))
     }
 
+    @Test fun `dice each follows the lobby setting, and Auto gives big tables fewer`() {
+        val auto = mapOf(2 to 5, 3 to 5, 4 to 4, 5 to 4, 6 to 3, 7 to 3, 8 to 3)
+        for ((count, expected) in auto) {
+            val game = LiarsDice.start(ids(count), Random(count), 0) as DiceState
+            assertTrue(ids(count).all { game.diceOf(it).size == expected })
+            assertEquals(count * expected, game.seen("p0").total)
+        }
+        assertEquals("Auto is the default", 0, LiarsDice.defaultOption)
+        assertEquals(4, (LiarsDice.start(ids(4), Random(1)) as DiceState).diceOf("p0").size)
+        for ((option, dice) in listOf(1 to 3, 2 to 4, 3 to 5)) {
+            val game = LiarsDice.start(ids(7), Random(2), option) as DiceState
+            assertTrue(ids(7).all { game.diceOf(it).size == dice })
+        }
+    }
+
+    @Test fun `every game with three dice each still ends with one winner`() {
+        for (count in 2..8) for (seed in 1..30) {
+            val game = DiceState(ids(count), Random(seed), startDice = 3)
+            var moves = 0
+            while (!game.over && moves++ < 1000) {
+                val me = game.currentPlayer
+                val v = game.seen(me)
+                // Raise once, then call: every round ends quickly.
+                if (v.bid == null) assertTrue(game.move(me, "B:1:2")) else assertTrue(game.move(me, "L"))
+            }
+            assertTrue("players=$count seed=$seed", game.over)
+        }
+    }
+
     @Test fun `bids must go up and stay possible`() {
         val game = game(3, 1)
         assertFalse("nothing to call yet", game.move("p0", "L"))

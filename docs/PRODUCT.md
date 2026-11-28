@@ -178,7 +178,9 @@ Q-13 was settled by the owner: "Use your recommended rules" — draw one card;
 ## Liar's Dice (second game, agent's choice under D-033 — owner has not reviewed it)
 Requirement **R-015** (*Agent choice*, D-033): Liar's Dice is playable from the
 lobby to a winner and back, with each phone showing only its own dice.
-- 2–8 players. Everyone starts with five dice and rolls in secret.
+- 2–8 players. Everyone starts with the same number of dice and rolls in
+  secret: the host picks Dice each in the lobby (Auto = 5 for 2–3 players, 4 for
+  4–5, 3 for 6–8; or 3, 4, 5), D-048.
 - Take turns bidding how many dice of one face there are on the whole table
   ("at least four 3s"). Each bid must be higher: more dice, or the same number
   of a higher face.
