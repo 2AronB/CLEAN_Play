@@ -281,7 +281,6 @@ private fun Home(vm: PlayViewModel) {
 @Composable
 private fun Lobby(ui: Ui.Lobby, vm: PlayViewModel, onLeave: () -> Unit) {
     KeepScreenOn()
-    val game = Games.byId(ui.gameId)
     var rules by rememberSaveable { mutableStateOf<String?>(null) }
 
     Page(
@@ -310,28 +309,36 @@ private fun Lobby(ui: Ui.Lobby, vm: PlayViewModel, onLeave: () -> Unit) {
         }
 
         Heading("Pick a game")
-        GameShelves { g -> GameTile(g, selected = g.id == ui.gameId, onClick = { vm.selectGame(g.id) }) }
-        val options = game?.options.orEmpty()
-        if (options.isNotEmpty()) {
+        // The chosen game's setting and rules sit right under its card, not at the end of the list.
+        GameShelves { g ->
+            GameTile(g, selected = g.id == ui.gameId, onClick = { vm.selectGame(g.id) })
+            if (g.id == ui.gameId) ChosenGameExtras(g, ui, vm, onRules = { rules = g.id })
+        }
+    }
+    rules?.let { HowToDialog(it) { rules = null } }
+}
+
+/** Under the chosen game's card in the lobby: its one setting, if it has one, and its rules. */
+@Composable
+private fun ChosenGameExtras(game: GameType, ui: Ui.Lobby, vm: PlayViewModel, onRules: () -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (game.options.isNotEmpty()) {
             // The label sits above the buttons so four of them still fit on a phone.
-            Text(game?.optionLabel.orEmpty(), style = MaterialTheme.typography.titleMedium)
+            Text(game.optionLabel, style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                options.forEachIndexed { index, label ->
+                game.options.forEachIndexed { index, label ->
                     // The chosen one is the filled button and also says so in words.
                     if (index == ui.option) Button(onClick = {}) { Text("$label ✓") }
                     else OutlinedButton(onClick = { vm.selectOption(index) }) { Text(label) }
                 }
             }
-            if (game?.id == LiarsDice.id && ui.option == 0) {
+            if (game.id == LiarsDice.id && ui.option == 0) {
                 val n = ui.players.size
                 Soft(if (n < 2) "Auto: 5 dice each for 2–3 players, 4 for 4–5, 3 for 6–8." else "Auto: ${LiarsDice.startDice(n, 0)} dice each for $n players (5 for 2–3, 4 for 4–5, 3 for 6–8).")
             }
         }
-        if (game != null) {
-            TextButton(onClick = { rules = game.id }) { Text("How to play ${game.title}") }
-        }
+        TextButton(onClick = onRules) { Text("How to play ${game.title}") }
     }
-    rules?.let { HowToDialog(it) { rules = null } }
 }
 
 /**
