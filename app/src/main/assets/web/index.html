@@ -174,6 +174,14 @@
   .dice { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
   .die { display: block; }
   .die.faded { opacity: 0.35; }
+  /* Motion (D-056): each plays once, and never with reduce motion on. */
+  @keyframes count-in { from { opacity: 0.35; transform: scale(0.8); } 60% { opacity: 1; transform: scale(1.22); } to { opacity: 1; transform: none; } }
+  .die.count-in { animation: count-in 280ms ease-out both; }
+  @keyframes shake { 0%, 100% { transform: none; } 25% { transform: rotate(-12deg) translateY(-4px); } 50% { transform: rotate(9deg); } 75% { transform: rotate(-5deg); } }
+  .die.shake { animation: shake 450ms ease-in-out both; }
+  @keyframes rise-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .rise-in { animation: rise-in 260ms ease-out both; }
+  @media (prefers-reduced-motion: reduce) { .count-in, .shake, .rise-in { animation: none !important; } }
   .reveal .who { display: flex; align-items: center; gap: 8px; }
   .reveal .who span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .faces { display: flex; justify-content: space-between; }
@@ -729,6 +737,7 @@ function receive(f) {
     }
     case "G":
       if (s.game !== f[1] || (s.view && s.view[0] === "D" && f[2][0] !== "D")) s.showWord = false; // a new game: cover the word again
+      if (s.game !== f[1]) shown.clear();
       {
         const before = s.game === f[1] && s.screen === "game" ? s.view : null;
         s.game = f[1]; s.view = f[2]; s.viewAt = performance.now(); s.screen = "game"; s.lost = false;
@@ -736,7 +745,7 @@ function receive(f) {
       }
       break;
     case "E":
-      s.game = null; s.view = null; s.screen = "lobby"; s.revealOpen = false; s.showWord = false;
+      s.game = null; s.view = null; s.screen = "lobby"; s.revealOpen = false; s.showWord = false; shown.clear();
       break;
     default:
       return; // test messages (Q) and anything new: ignore
@@ -896,6 +905,20 @@ function cueFor(game, a, b) {
   }
   return null;
 }
+
+// ---- Motion (D-056): short, never in the way of a tap, none with "reduce motion" on ----
+// The screen is rebuilt for every view, so a change plays only the first time it is drawn;
+// any later redraw (a tap, another view) shows the end state straight away.
+const CALM = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+const shown = new Set();
+/** True the first time this phone draws [key] in this game, if motion is allowed. */
+function fresh(key) {
+  if (!key || shown.has(key)) return false;
+  shown.add(key);
+  return !CALM.matches;
+}
+/** Runs [fn] after [ms], if [el] is still on screen by then. */
+function later(el, ms, fn) { setTimeout(() => { if (el.isConnected) fn(); }, ms); }
 
 function render() {
   // While someone is typing or drawing, other players handing in must not wipe it.
@@ -1063,23 +1086,46 @@ function gameScreen() {
   }
 
   const body = [];
+  let countEnd = 0;
   if (v.reveal) {
     const r = v.reveal;
     // A new reveal starts folded again once the next bid is made.
     const rk = (s.view || "").split(";")[4];
     if (s.revealKey !== rk) { s.revealKey = rk; s.revealOpen = false; }
     const full = !v.bid || s.revealOpen;
+    const verdict = `${r.actual >= r.count ? `True: ${r.actual} on the table.` : `Liar! Only ${r.actual}.`} ${r.loser === s.myId ? "You lose a die." : nameOf(r.loser) + " loses a die."}`;
+    // Fresh from the call: the matching dice light up one by one with a running count,
+    // then the verdict. About 1.5 s at most; the buttons work throughout.
+    const play = full && fresh("dice-reveal|" + rk);
+    const step = Math.min(260, Math.round(1400 / Math.max(1, r.actual)));
+    const head = h("strong", { style: "flex:1" }, play ? "Counting… 0" : verdict);
+    let lit = 0;
+    const rows = full && r.dice.map(p => h("div", { class: "who" }, h("span", null, nameOf(p.id)),
+      h("div", { class: "dice" }, p.dice.map(d => {
+        const el = die(d, 28, { faded: d !== r.face });
+        if (play && d === r.face) { el.classList.add("count-in"); el.style.animationDelay = `${lit++ * step}ms`; }
+        return el;
+      }))));
+    if (play) {
+      for (let k = 1; k <= r.actual; k++) later(head, (k - 1) * step + 140, () => { head.textContent = `Counting… ${k}`; });
+      later(head, r.actual * step + 350, () => { head.textContent = verdict; head.classList.add("rise-in"); });
+      countEnd = r.actual * step + 350;
+    }
     body.push(h("div", { class: "callout reveal", onclick: v.bid ? () => { s.revealOpen = !s.revealOpen; render(); } : null },
-      h("div", { class: "who" }, bidPieces(r.count, r.face, false),
-        h("strong", { style: "flex:1" }, `${r.actual >= r.count ? `True: ${r.actual} on the table.` : `Liar! Only ${r.actual}.`} ${r.loser === s.myId ? "You lose a die." : nameOf(r.loser) + " loses a die."}`),
-        v.bid ? (full ? "▲" : "▼") : null),
+      h("div", { class: "who" }, bidPieces(r.count, r.face, false), head, v.bid ? (full ? "▲" : "▼") : null),
       full && h("div", null, `${nameOf(r.caller)} called liar on ${r.by === s.myId ? "you" : nameOf(r.by)}.`),
-      full && r.dice.map(p => h("div", { class: "who" }, h("span", null, nameOf(p.id)),
-        h("div", { class: "dice" }, p.dice.map(d => die(d, 28, { faded: d !== r.face })))))));
+      rows));
   }
+  // A new deal gives your dice a short shake (after the count, if one is playing), so a lost die is noticed.
+  const dealt = !over && v.mine.length > 0 && fresh("dice-deal|" + (s.view || "").split(";").slice(3, 5).join("|"));
+  const shakeAt = dealt ? countEnd : 0;
   if (!over) {
     body.push(h("div", { class: "tile" }, h("label", null, "Your dice"),
-      v.mine.length ? h("div", { class: "dice" }, v.mine.slice().sort().map(d => die(d, 56)))
+      v.mine.length ? h("div", { class: "dice" }, v.mine.slice().sort().map((d, i) => {
+        const el = die(d, 56);
+        if (dealt) { el.classList.add("shake"); el.style.animationDelay = `${shakeAt + i * 50}ms`; }
+        return el;
+      }))
         : h("p", null, "You're out of dice. Enjoy the lying from a safe distance.")));
   } else {
     body.push(afterGameLine());

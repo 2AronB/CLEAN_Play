@@ -1,12 +1,12 @@
 # Continue here
 
-**State on 2026-11-28:** version **0.15.3-roles**, wire protocol 7. Baseline
+**State on 2026-11-28:** version **0.16.0-dice-motion**, wire protocol 7. Baseline
 approved (D-022). **Browser only since D-047:** one phone hosts in the app
 (**Host a game** is the only button); everyone else scans the lobby's QR code
 and plays in the browser, and the host plays the same page inside the app.
 There is no **Join a game**, no Nearby library, no Bluetooth permission and no
 practice table any more. **The rest of S3 and anything later are not
-authorized.** Decisions: D-001…D-055.
+authorized.** Decisions: D-001…D-056.
 
 Standing rule from the owner: when a branch holds only the agent's own edits
 and all tests pass, merge it into `main` without asking (never push).
@@ -31,6 +31,20 @@ and all tests pass, merge it into `main` without asking (never push).
   locked or another app open (D-042). Permissions: INTERNET, nearby Wi-Fi
   devices (asked at Host; for the host's own network), local network
   (Android 17), Wi-Fi/network state, foreground service, vibrate (D-054). No location.
+
+## M1 pictures and motion: Liar's Dice (2026-11-28, build 0.16.0-dice-motion, D-056)
+First game of M1 (approved D-056; next: Crazy Eights, Hearts, Defuse, Crew,
+Telephone). Shared on the page: `fresh(key)` plays a change only the first
+time a phone draws it (a redraw shows the end state at once, nothing with
+reduce motion on) and `later(el, ms, fn)`. Liar's Dice: after a liar call the
+matching dice light up one by one with "Counting… n", then the verdict
+(about 1.4 s for 4 dice, never longer than about 1.8 s); then your new dice
+shake (also at the first deal). No buttons wait for it. Seat chips still show
+the new dice counts at once. Checks: 259 tests (1 skipped), 0 failures; lint
+0 errors, 2 warnings; page check over the fuzz views no problems; in the
+browser pane the count, verdict timing and shake were measured with fake
+views (connection stubbed). Not checked: reduce motion switched on (the
+pane cannot emulate it), a real phone. No rule, wire or permission change.
 
 ## Heist role cards look alike (2026-11-28, build 0.15.3-roles, page only)
 The cop's open role card was drawn in the alert colour and had more text, so
@@ -396,8 +410,6 @@ build, the permission prompt on a fresh install, real phones.
 5. Play Crew (0.14.0-crew) with real people, ideally once at 3 and once with
    the biggest group: too frantic, too easy, too quiet? Does real Wi-Fi keep
    up? Then decide on Deep (R1b in docs/PLAN.md, the same ship with a mole).
-6. Decide on M1, pictures and motion that help play (end of docs/PLAN.md,
-   proposed 2026-11-28): which games, and whether to add the smaller gains.
 
 ## Notes for whoever works next
 - Security: rejoin keys private (D-027), join code (D-028, D-029). Since

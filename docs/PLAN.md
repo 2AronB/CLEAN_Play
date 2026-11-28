@@ -4,7 +4,7 @@ Status on 2026-11-21: slices S0–S2, S4–S6, W1 (browser players, D-041),
 F1 (browser first: Impostor, Vote, Telephone, D-043) and F2 (Charades, Bluff,
 Bid, D-044) are built and merged into `main`. Only the host needs the app. **Nothing further is authorized.** "Next steps" below is a proposal; each
 slice needs the owner's go-ahead.
-Proposed and waiting: M1, pictures and motion (end of this file, 2026-11-28).
+Approved and in progress: M1, pictures and motion (end of this file, D-056).
 
 ## How the app is put together
 - **Stack:** Android 13+, Kotlin + Jetpack Compose (D-010, D-011, D-020).
@@ -1082,7 +1082,7 @@ time's up, a leak or patrol in Crew, a pause.
   default or on? Owner to choose.
 
 
-## Proposal: pictures and motion that help play (M1 — proposed 2026-11-28, not approved)
+## Proposal: pictures and motion that help play (M1 — approved 2026-11-28, D-056; being built one game at a time)
 **Owner's ask (2026-11-28):** look through each game and find where new
 images or animations would significantly improve gameplay. This is part of
 S3 (finished look), which is not authorized; nothing below is built.
