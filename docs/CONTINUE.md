@@ -1,6 +1,6 @@
 # Continue here
 
-**State on 2026-11-28:** version **0.16.0-dice-motion**, wire protocol 7. Baseline
+**State on 2026-11-28:** version **0.16.1-eights-motion**, wire protocol 7. Baseline
 approved (D-022). **Browser only since D-047:** one phone hosts in the app
 (**Host a game** is the only button); everyone else scans the lobby's QR code
 and plays in the browser, and the host plays the same page inside the app.
@@ -32,9 +32,21 @@ and all tests pass, merge it into `main` without asking (never push).
   devices (asked at Host; for the host's own network), local network
   (Android 17), Wi-Fi/network state, foreground service, vibrate (D-054). No location.
 
+## M1 pictures and motion: Crazy Eights (2026-11-28, build 0.16.1-eights-motion, D-056)
+Second game of M1 (next: Hearts, Defuse, Crew, Telephone). The page now keeps
+the view before the newest one (`s.before`), and `slideFrom(el, from, ms)`
+moves an element in from another one. Crazy Eights, once per new view: the
+played card flies from its player's seat chip to the table (0.34 s); a suit
+called with an 8 pulses three times; seat chips whose card count changed
+bump; cards new to your hand drop in (the whole hand at the deal). Checks:
+259 tests (1 skipped), 0 failures; lint 0 errors, 2 warnings; page check over
+fresh fuzz views (448 phones, 31,879 views) no problems; in the browser pane
+with fake views: deal 7 cards in, a played 8 slides from Bo's chip with the
+badge pulsing and Bo's count bumping, a draw drops in only the new card, and
+a redraw shows none of it. Not checked: reduce motion on, a real phone.
+
 ## M1 pictures and motion: Liar's Dice (2026-11-28, build 0.16.0-dice-motion, D-056)
-First game of M1 (approved D-056; next: Crazy Eights, Hearts, Defuse, Crew,
-Telephone). Shared on the page: `fresh(key)` plays a change only the first
+First game of M1 (approved D-056). Shared on the page: `fresh(key)` plays a change only the first
 time a phone draws it (a redraw shows the end state at once, nothing with
 reduce motion on) and `later(el, ms, fn)`. Liar's Dice: after a liar call the
 matching dice light up one by one with "Counting… n", then the verdict

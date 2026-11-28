@@ -181,7 +181,14 @@
   .die.shake { animation: shake 450ms ease-in-out both; }
   @keyframes rise-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   .rise-in { animation: rise-in 260ms ease-out both; }
-  @media (prefers-reduced-motion: reduce) { .count-in, .shake, .rise-in { animation: none !important; } }
+  @keyframes pulse { 0%, 100% { transform: none; } 50% { transform: scale(1.18); } }
+  .pulse { animation: pulse 480ms ease-in-out 3; }
+  @keyframes bump { 0% { transform: none; } 35% { transform: scale(1.16); } 100% { transform: none; } }
+  .bump { animation: bump 420ms ease-out; }
+  /* Backwards only: once it lands, a playable card may still rise (.card.lit). */
+  @keyframes arrive { from { opacity: 0; transform: translateY(-28px) scale(0.9); } to { opacity: 1; transform: none; } }
+  .arrive { animation: arrive 320ms ease-out backwards; }
+  @media (prefers-reduced-motion: reduce) { .count-in, .shake, .rise-in, .pulse, .bump, .arrive { animation: none !important; } }
   .reveal .who { display: flex; align-items: center; gap: 8px; }
   .reveal .who span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .faces { display: flex; justify-content: space-between; }
@@ -740,7 +747,7 @@ function receive(f) {
       if (s.game !== f[1]) shown.clear();
       {
         const before = s.game === f[1] && s.screen === "game" ? s.view : null;
-        s.game = f[1]; s.view = f[2]; s.viewAt = performance.now(); s.screen = "game"; s.lost = false;
+        s.game = f[1]; s.view = f[2]; s.before = before; s.viewAt = performance.now(); s.screen = "game"; s.lost = false;
         try { const c = cueFor(f[1], before, f[2]); if (c) cue(c); } catch (e) { /* a cue never stops the game */ }
       }
       break;
@@ -919,6 +926,18 @@ function fresh(key) {
 }
 /** Runs [fn] after [ms], if [el] is still on screen by then. */
 function later(el, ms, fn) { setTimeout(() => { if (el.isConnected) fn(); }, ms); }
+/** Once [el] is on screen, slides it in from where [from] sits (both elements). */
+function slideFrom(el, from, ms) {
+  later(el, 0, () => {
+    try {
+      if (!from || !from.isConnected || !el.animate) return;
+      const a = from.getBoundingClientRect(), b = el.getBoundingClientRect();
+      const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2);
+      el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(0.45)`, opacity: 0.5 }, { transform: "none", opacity: 1 }],
+        { duration: ms, easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" });
+    } catch (e) { /* motion is never worth an error */ }
+  });
+}
 
 function render() {
   // While someone is typing or drawing, other players handing in must not wipe it.
@@ -1262,15 +1281,34 @@ function eightsScreen() {
     class: "pile" + (mustDraw && canAct ? " go" : "") + (v.stock === 0 ? " empty" : ""),
     style: "width:62px;height:87px", "aria-label": `Draw pile, ${v.stock} left`,
     onclick: mustDraw && canAct ? () => send("M", "D") : null }, h("span", null, String(v.stock)));
-  const table = h("div", { class: "table" }, pile, cardFace(v.top, 92),
-    v.suit !== v.top.suit && h("div", { class: "called" + (SUITS[v.suit].red ? " red" : "") }, h("b", null, SUITS[v.suit].sym), SUITS[v.suit].label));
+  // What changed since the last view, shown once (D-056): the played card comes from its
+  // player's seat, a called suit pulses, card counts that changed bump, new cards drop in.
+  const x = fresh("eights|" + s.view) ? (s.before ? decodeEights(s.before) : { players: [], hand: [], top: null, first: true }) : null;
+  const last = v.last.split(":");
+  const topMoved = x && x.top && x.top.code !== v.top.code;
+  const topEl = cardFace(v.top, 92);
+  const called = v.suit !== v.top.suit && h("div", { class: "called" + (SUITS[v.suit].red ? " red" : "") + (topMoved && v.top.rank === 8 ? " pulse" : "") },
+    h("b", null, SUITS[v.suit].sym), SUITS[v.suit].label);
+  const table = h("div", { class: "table" }, pile, topEl, called);
 
   const hand = v.hand.slice().sort((a, b) => SUIT_ORDER.indexOf(a.suit) - SUIT_ORDER.indexOf(b.suit) || a.rank - b.rank);
+  let arrived = 0;
   const handEl = h("div", { class: "hand" }, hand.map(c => {
     const playable = myTurn && canPlay(v, c);
-    return cardFace(c, 66, { faded: myTurn && !playable, lit: playable,
+    const el = cardFace(c, 66, { faded: myTurn && !playable, lit: playable,
       onclick: playable && canAct ? () => (c.rank === 8 ? chooseSuit(c, v) : send("M", `P:${c.code}`)) : null });
+    if (x && !x.hand.some(o => o.code === c.code)) { el.classList.add("arrive"); el.style.animationDelay = `${arrived++ * 40}ms`; }
+    return el;
   }));
+
+  const seatEls = {};
+  const seatsEl = h("div", { class: "seats" }, v.players.map(p => {
+    const before = x && !x.first && x.players.find(o => o.id === p.id);
+    return seatEls[p.id] = h("span", {
+      class: "seat" + (p.id === v.turn && !over ? " turn" : "") + (connected(p.id) ? "" : " away") + (before && before.cards !== p.cards ? " bump" : "") },
+      `${nameOf(p.id)} · ${p.cards}`);
+  }));
+  if (topMoved && last[1] === "P") slideFrom(topEl, seatEls[last[0]], 340);
 
   const footer = [];
   if (myTurn && v.drawn) footer.push(h("button", { disabled: !canAct, onclick: () => send("M", "X") }, "Keep it and end my turn"));
@@ -1281,9 +1319,7 @@ function eightsScreen() {
       gameBar("eights"),
       lostBanner(),
       away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
-      h("div", { class: "seats" }, v.players.map(p => h("span", {
-        class: "seat" + (p.id === v.turn && !over ? " turn" : "") + (connected(p.id) ? "" : " away") },
-        `${nameOf(p.id)} · ${p.cards}`))),
+      seatsEl,
       h("div", { class: "status" }, table,
         h("p", { class: "headline" + (mine ? " mine" : "") }, line),
         lastLine && h("p", { class: "soft" }, lastLine)),
