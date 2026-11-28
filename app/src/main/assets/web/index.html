@@ -1575,10 +1575,39 @@ function paint(canvas, strokes) {
     c.stroke();
   });
 }
-function picture(strokesText, label) {
+/** A finished drawing; with [replayKey] fresh (D-056), it redraws itself stroke by stroke first. */
+function picture(strokesText, label, replayKey) {
   const canvas = h("canvas", { class: "telephone-canvas", width: 600, height: 600, role: "img", "aria-label": label });
-  paint(canvas, decodeStrokes(strokesText));
+  const strokes = decodeStrokes(strokesText);
+  if (fresh(replayKey)) replayDrawing(canvas, strokes);
+  else paint(canvas, strokes);
   return canvas;
+}
+/** Paints [strokes] point by point over up to about 2.2 s (less for small drawings); a tap shows it finished. */
+function replayDrawing(canvas, strokes) {
+  const total = strokes.reduce((n, st) => n + st.length, 0);
+  const ms = Math.min(2200, Math.max(500, total * 9));
+  const now = () => (window.performance && performance.now ? performance.now() : Date.now());
+  const next = window.requestAnimationFrame ? fn => requestAnimationFrame(fn) : fn => setTimeout(fn, 16);
+  let done = false, start = null, seen = false;
+  const finish = () => { if (done) return; done = true; paint(canvas, strokes); };
+  canvas.addEventListener("click", finish);
+  const frame = () => {
+    if (done) return;
+    // The screen was rebuilt: this canvas is gone (the new one shows the finished picture).
+    if (canvas.isConnected) seen = true;
+    else if (seen || (start !== null && now() - start > 1000)) { done = true; return; }
+    if (start === null) start = now();
+    const count = Math.ceil(total * Math.min(1, (now() - start) / ms));
+    if (count >= total) { finish(); return; }
+    let left = count;
+    const part = [];
+    for (const st of strokes) { if (left <= 0) break; part.push(st.slice(0, left)); left -= st.length; }
+    paint(canvas, part);
+    next(frame);
+  };
+  paint(canvas, []);
+  next(frame);
 }
 function drawingPad() {
   const canvas = h("canvas", { class: "telephone-canvas pad", width: 800, height: 800, "aria-label": "Drawing area" });
@@ -1674,7 +1703,8 @@ function telephoneScreen() {
     }
     v.shown.forEach((e, i) => {
       const who = nameOf(e.author);
-      if (e.entry.startsWith("D:")) body.push(h("div", { class: "telephone-entry" }, h("strong", null, `${who} drew:`), picture(e.entry.slice(2), `${who}'s drawing`)));
+      if (e.entry.startsWith("D:")) body.push(h("div", { class: "telephone-entry" }, h("strong", null, `${who} drew:`), picture(e.entry.slice(2), `${who}'s drawing`,
+        i === v.shown.length - 1 ? `tel|${v.chainIndex}|${i}` : null)));
       else body.push(h("div", { class: "telephone-entry" }, h("strong", null, i === 0 ? `${who} wrote:` : `${who} thought it was:`), h("div", { class: "said" }, e.entry.slice(2))));
     });
     if (v.revealer === s.myId) {
