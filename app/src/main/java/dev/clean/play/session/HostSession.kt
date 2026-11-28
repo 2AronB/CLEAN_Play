@@ -228,6 +228,9 @@ class HostSession(
             seats += seat
         }
         send(peerId, Message.Welcome(seat.id))
+        // A player who dropped mid-game may have missed the End: tell them no game is running,
+        // or their page stays on the old game's screen after coming back.
+        if (game == null) send(peerId, Message.End)
         publish()
         // A returning player gets their own view back, and the game resumes. Everyone is
         // sent their own view again so that clocks restart together.

@@ -173,9 +173,21 @@ class GameSessionTest {
         assertEquals(Status.IN_LOBBY, clients[0].status)
         assertEquals(id, clients[0].myId)
         assertEquals(mine, clients[0].gameView)
+        assertFalse("rejoining a running game never sends End", net.sentToPeer.getValue(radios[0].peerId!!).any { Codec.decode(it) == Message.End })
         assertFalse(host.paused)
         playOut(Bots::eights)
         assertTrue(host.gameOver)
+    }
+
+    @Test fun `a player who missed the end of a game is told on rejoining`() {
+        table(CrazyEights.id, others = 2)
+        radios[0].dropConnection()
+        host.endGame()
+        clients[0].searchAgain()
+        clients[0].join(clients[0].hosts.single().id)
+        assertEquals(Status.IN_LOBBY, clients[0].status)
+        val messages = net.sentToPeer.getValue(radios[0].peerId!!).map { Codec.decode(it) }
+        assertTrue("the page leaves the old game's screen", Message.End in messages)
     }
 
     @Test fun `host can carry on without a dropped player`() {

@@ -777,6 +777,8 @@ function render() {
   if (s.screen === "game" && s.game === "crew" && crewKeep()) return;
   if (s.screen === "game" && s.game === "bluff" && bluffKeepWork()) return;
   if (s.screen === "game" && s.game === "herd" && herdKeepWork()) return;
+  if (s.screen === "game" && s.game === "charades" && charadesKeepWork()) return;
+  if (s.screen === "game" && s.game === "heist" && heistKeepWork()) return;
   const app = document.getElementById("app");
   const screen = { join: joinScreen, connecting: connectingScreen, lobby: lobbyScreen, game: gameScreen }[s.screen]();
   app.replaceChildren(...screen);
@@ -1367,7 +1369,7 @@ function drawingPad() {
 }
 
 function telephoneKey(v) { return v && v.phase === "P" && !v.handedIn ? `${v.step}|${v.prompt}` : null; }
-function waitingText(v) { return v.waitingFor.length ? `Waiting for ${v.waitingFor.map(nameOf).join(", ")}` : ""; }
+function waitingText(v) { return v.waitingFor.length ? `Waiting for ${whoList(v.waitingFor)}` : ""; }
 
 /** Same step, still working: only refresh the "waiting for" line. True if that was enough. */
 function telephoneKeepWork() {
@@ -1486,8 +1488,13 @@ function bluffFact(fact, answer) {
 
 /** "5 of 7 fakes in · waiting for Ann, Bo": names the last few, so nobody has to ask who. */
 function waitLine(doneIds, order, what) {
-  const miss = order.filter(id => !doneIds.includes(id) && id !== s.myId);
-  return `${doneIds.length} of ${order.length} ${what}` + (doneIds.length && miss.length && miss.length <= 3 ? ` · waiting for ${listNames(miss)}` : "");
+  const miss = order.filter(id => !doneIds.includes(id));
+  return `${doneIds.length} of ${order.length} ${what}` + (doneIds.length && miss.length && miss.length <= 3 ? ` · waiting for ${whoList(miss)}` : "");
+}
+/** "you, Ben and Cleo": this phone first, in lower case, so a waiting line never hides that you are missing too. */
+function whoList(ids) {
+  const names = ids.slice().sort((a, b) => (b === s.myId) - (a === s.myId)).map(id => (id === s.myId ? "you" : nameOf(id)));
+  return names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
 }
 function bluffKey(v) { return [v.round, v.myFake, v.notice, s.bluffError].join("|"); }
 /** While someone types a fake, others sending theirs only update the count: the keyboard is never disturbed. */
@@ -1867,6 +1874,21 @@ function decodeCharades(text) {
     guessed: pairs(f[7]).map(([word, by]) => ({ word, by })), lastActor: f[8], scores: pairs(f[9]).map(([id, n]) => ({ id, points: +n })) };
 }
 
+function charadesClock(sec) { return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; }
+/** Everything on the Charades screen except the clock, so a new second never rebuilds it (a tap on Got it is never lost). */
+function charadesKey(v) {
+  if (!v) return null;
+  return [v.phase, v.turn, v.actor, v.category, v.word, v.guessed.map(g => g.word + "=" + g.by).join(","), v.lastActor,
+    v.scores.map(x => x.id + "=" + x.points).join(","), s.lost, s.players.map(p => p.name + (p.connected ? 1 : 0)).join(",")].join("|");
+}
+function charadesKeepWork() {
+  const v = decodeCharades(s.view || ""), el = document.getElementById("ch-clock");
+  if (!v || !el || charadesKey(v) !== s.chKey) return false;
+  el.textContent = charadesClock(v.seconds);
+  el.classList.toggle("low", v.seconds <= 10);
+  return true;
+}
+
 function charadesScreen() {
   setGameLook("charades");
   const v = decodeCharades(s.view || "");
@@ -1875,8 +1897,8 @@ function charadesScreen() {
   const paused = away.length > 0 || s.lost;
   const body = [], footer = [];
   const me = v.actor === s.myId;
-  const clock = () => h("div", { class: "charades-clock" + (v.seconds <= 10 ? " low" : "") },
-    `${Math.floor(v.seconds / 60)}:${String(v.seconds % 60).padStart(2, "0")}`);
+  s.chKey = charadesKey(v);
+  const clock = () => h("div", { id: "ch-clock", class: "charades-clock" + (v.seconds <= 10 ? " low" : "") }, charadesClock(v.seconds));
   const words = (title, empty) => [h("h2", null, title),
     v.guessed.length ? h("div", { class: "charades-words" }, v.guessed.map(g => h("span", null, g.word + " ", h("small", null, "· " + nameOf(g.by)))))
       : h("p", { class: "soft" }, empty)];
@@ -1935,9 +1957,7 @@ function charadesScreen() {
   }
 
   return [
-    h("main", null, gameBar("charades"), lostBanner(),
-      away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
-      body),
+    h("main", null, gameBar("charades"), lostBanner(), pausedBanner(away, "AC".includes(v.phase)), body),
     footer.length ? h("footer", null, footer) : null,
   ].filter(Boolean);
 }
@@ -2211,6 +2231,20 @@ function heEvent(v, e) {
   if (e[0] === "C") return [true, `${who(e[1])} was missed: their task failed without them.`];
   return [true, "Something went wrong. Cause unknown."];
 }
+/** The Heist view without its clock (field 4), plus what this phone shows; a new second alone never rebuilds the screen. */
+function heistKey() {
+  const f = (s.view || "").split(";");
+  if (f.length !== 22) return null;
+  f[4] = "";
+  return [f.join(";"), s.showWord, s.lost, s.players.map(p => p.name + (p.connected ? 1 : 0)).join(",")].join("|");
+}
+function heistKeepWork() {
+  const v = decodeHeist(s.view || ""), el = document.getElementById("he-clock");
+  if (!v || !el || heistKey() !== s.heKey) return false;
+  el.textContent = charadesClock(v.seconds);
+  el.classList.toggle("low", v.seconds <= 15);
+  return true;
+}
 function heTop(v) {
   const pips = [];
   for (let i = 0; i < v.limit; i++) pips.push(h("span", { class: i < v.heat ? "on" : "" }));
@@ -2218,8 +2252,7 @@ function heTop(v) {
   return h("div", { class: "heist-top" },
     h("div", { class: "heist-toprow" },
       h("div", { class: "heist-stage" }, h("small", null, `Stage ${v.stage} of 3`), h("strong", null, HE_STAGES[v.stage - 1])),
-      v.phase === "P" && h("div", { class: "heist-clock" + (v.seconds <= 15 ? " low" : "") },
-        `${Math.floor(v.seconds / 60)}:${String(v.seconds % 60).padStart(2, "0")}`)),
+      v.phase === "P" && h("div", { id: "he-clock", class: "heist-clock" + (v.seconds <= 15 ? " low" : "") }, charadesClock(v.seconds))),
     h("div", { class: "heist-heat" + (close ? " close" : "") }, h("small", null, `Heat ${v.heat} of ${v.limit}`),
       h("div", { class: "heist-pips", role: "img", "aria-label": `Heat ${v.heat} of ${v.limit}` }, pips)));
 }
@@ -2267,6 +2300,7 @@ function heistScreen() {
   if (!v) return [h("main", null, h("p", null, "Something went wrong reading the game."))];
   const away = s.players.filter(p => !p.connected);
   const paused = away.length > 0 || s.lost;
+  s.heKey = heistKey();
   const out = v.arrested.includes(s.myId);
   const active = v.order.filter(id => !v.arrested.includes(id));
   const body = [], footer = [];
@@ -2412,7 +2446,7 @@ function heistScreen() {
 
   return [
     h("main", null, gameBar("heist"), lostBanner(),
-      away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
+      pausedBanner(away, v.phase === "P"),
       v.phase !== "E" && v.phase !== "B" ? heTop(v) : null,
       body),
     footer.length ? h("footer", null, footer) : null,
@@ -2872,7 +2906,8 @@ function crewDamage() {
   return [
     crewRow("Pumps (drain water, but loud)", crewSeg([["Off", 0], ["On", 1]], v => d(v)[0], "M", { loud: 1 })),
     crewOnly(
-      crewSay(v => +d(v)[3] >= 0 ? [`Leak in the ${CREW_LEAKS[+d(v)[3]]}! Pumps off, then hold Patch.`, true] : ["No leaks.", false]),
+      crewSay(v => +d(v)[3] >= 0 ? [`Leak in the ${CREW_LEAKS[+d(v)[3]]}! Pumps off, then hold Patch.`, true] 
+        : d(v)[0] !== "1" && +d(v)[2] > 0 ? ["No leaks. Pumps on to drain the water.", false] : ["No leaks.", false]),
       crewMeter("Water inside", v => +d(v)[2], v => +d(v)[2] > 40 ? "bad" : +d(v)[2] > 15 ? "warn" : "ok", {}),
       crewSay(v => d(v)[0] === "1" && +d(v)[1] < 100 ? [`Pumps only have ${d(v)[1]}% of their power. Ask Engineering.`, true] : ["", false])),
     crewHold("Hold to patch (3 s)", "H", v => +d(v)[5], v => +d(v)[3] >= 0),

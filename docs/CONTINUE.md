@@ -1,6 +1,6 @@
 # Continue here
 
-**State on 2026-11-28:** version **0.14.1-polish**, wire protocol 7. Baseline
+**State on 2026-11-28:** version **0.14.2-polish**, wire protocol 7. Baseline
 approved (D-022). **Browser only since D-047:** one phone hosts in the app
 (**Host a game** is the only button); everyone else scans the lobby's QR code
 and plays in the browser, and the host plays the same page inside the app.
@@ -65,11 +65,35 @@ Checks: `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug` passed,
 `ServeForBrowser`: Crew 4-player stations (Engineering, Helm, Damage control,
 Sonar and the chart), meter numbers, a leg completed, hold fill drawn;
 Crazy Eights start; Charades "who guessed it?"; Bluff typing kept while
-another player sent a fake, waiting names. **Not seen:** a real leak and
-Patch, Hearts/Herd/Categories/Telephone changes on screen (code only), the
-emulator, real phones. Not done (riskier): Charades/Heist redraw every second.
+another player sent a fake, waiting names. 
+
+**Second pass (build 0.14.2-polish):**
+- **Rejoin bug fixed (host, `HostSession.hello`):** a player whose phone
+  dropped mid-game, if the host ended that game before they came back, was
+  stuck on the old game's screen (nothing told the page). The host now sends
+  End to anyone who (re)joins while no game runs. Test added
+  (`GameSessionTest`); two `WebTransportTest`s now expect End after Welcome.
+  No wire-format change (protocol still 7).
+- Charades and Heist update only their clock each second, so a tap is never
+  lost to a redraw; their pause banner says the clock stopped (Defuse, Crew and
+  Categories already did). Waiting lines put this phone first as "you"
+  ("waiting for you, Host and Ben"), Telephone included. Crew: "No leaks. Pumps
+  on to drain the water." while water is inside.
+- The host app already keeps its screen on in the lobby and in games (`KeepScreenOn` in `ui/App.kt`).
+Checks: same command passed, 239 tests (1 skipped), 0 failures, lint 2
+warnings (unchanged); `node --check` on the page. Seen in the browser pane,
+4 players: Charades clock ticks without rebuilding Got it, pauses ("The clock
+has stopped.") and resumes on rejoin; Heist clock in place, a tap still
+updates; Hearts pass by tapping, last trick on the scores screen, Play again
+starts with no picks; Herd typing kept with the new waiting line; Categories
+editing after Done keeps text and focus; Telephone "it’s a café" arrives as
+"it's a cafe"; Crew leak in leg 2 patched by holding (fill 51% midway), and the
+rejoin fix (Cleo back in the lobby, not the dead game). **Not seen:** the
+emulator, real phones, and the last Crew wording (code only).
 **Tips for tonight:** Hearts at 7 — pick Play to 50 (100 is long). Ask
 everyone to set auto-lock to 5 minutes; a locked phone pauses the game.
+Next: vibration and sound cues (owner, 2026-11-28: "after"); a host-app
+vibration needs the VIBRATE permission, so propose it in PLAN.md first.
 
 ## Game-night notes (for 2026-11-28, seven people)
 - Everyone must be on the same Wi-Fi as the host, or join the host phone's

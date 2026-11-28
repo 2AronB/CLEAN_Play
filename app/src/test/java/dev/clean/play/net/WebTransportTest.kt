@@ -89,6 +89,7 @@ class WebTransportTest {
         assertTrue(browser.status, browser.status.startsWith("HTTP/1.1 101"))
         browser.send(Message.Hello(PROTOCOL_VERSION, "browser-key-1", "Bea", code))
         assertEquals(Message.Welcome("p1"), browser.next())
+        assertEquals("no game is running", Message.End, browser.next())
         assertEquals(listOf("Ana", "Bea"), (browser.next() as Message.Lobby).players.map { it.name })
 
         onMain { host.selectGame(LiarsDice.id) }
@@ -195,6 +196,7 @@ class WebTransportTest {
         val again = TestBrowser(port)
         again.send(Message.Hello(PROTOCOL_VERSION, "browser-key-5", "Bea", code))
         assertEquals(Message.Welcome("p1"), again.next())
+        assertEquals("no game is running", Message.End, again.next())
         assertEquals(listOf("Ana", "Bea"), (again.next() as Message.Lobby).players.map { it.name })
     }
 
