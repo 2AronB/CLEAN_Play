@@ -1,6 +1,6 @@
 # Continue here
 
-**State on 2026-11-28:** version **0.16.3-defuse-motion**, wire protocol 7. Baseline
+**State on 2026-11-28:** version **0.16.4-crew-telephone-motion**, wire protocol 7. Baseline
 approved (D-022). **Browser only since D-047:** one phone hosts in the app
 (**Host a game** is the only button); everyone else scans the lobby's QR code
 and plays in the browser, and the host plays the same page inside the app.
@@ -32,8 +32,29 @@ and all tests pass, merge it into `main` without asking (never push).
   devices (asked at Host; for the host's own network), local network
   (Android 17), Wi-Fi/network state, foreground service, vibrate (D-054). No location.
 
+## M1 pictures and motion: Crew and Telephone (2026-11-28, build 0.16.4-crew-telephone-motion, D-056)
+Last two games of M1; **M1 is now built** (all six games). Built by two
+subagents in their own worktrees, reviewed and merged here.
+- **Crew:** depth is an up-and-down gauge (surface on top, the safe band
+  shaded, a small boat at its depth) beside the meters, which makes the top
+  block shorter; the Navigator's taller gauge shows the next band dashed.
+  Sonar has a round scope with a turning sweep and the patrol as a blip at
+  far / near / close / overhead (fixed bearing: the view says how near, not
+  from where); the words stay. Damage control sees the boat from the side
+  with the leaking room red and pulsing. Everything updates in place
+  (`crewOn`); with reduce motion on the sweep and pulse stop.
+- **Telephone:** in the reveal the newest drawing redraws itself stroke by
+  stroke (0.5–2.2 s by amount of ink); a tap on it shows it finished; earlier
+  entries and any redraw show the finished picture.
+Checks on the merged page: 259 tests (1 skipped), 0 failures; lint 0 errors,
+2 warnings; page check over fresh fuzz views no problems. The subagents
+checked their screens in the browser pane (Crew at 375 and 320 px, light and
+dark; Telephone by counting drawn pixels during replay, tap and redraw).
+Not checked: reduce motion on, a real phone. Note for builds in a new
+worktree: copy `local.properties` (git-ignored) from the main checkout first.
+
 ## M1 pictures and motion: Defuse (2026-11-28, build 0.16.3-defuse-motion, D-056)
-Fourth game of M1 (next: Crew, Telephone). A flashing lamp now really blinks
+Fourth game of M1. A flashing lamp now really blinks
 (on/off, 0.9 s, kept in step across redraws; with reduce motion on it gets a
 double ring instead, and the word FLASHING stays). A wire just cut springs
 apart. Any mistake flashes every phone red for 0.7 s and bumps the Mistakes
