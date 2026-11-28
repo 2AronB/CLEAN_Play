@@ -6,7 +6,7 @@ approved (D-022). **Browser only since D-047:** one phone hosts in the app
 and plays in the browser, and the host plays the same page inside the app.
 There is no **Join a game**, no Nearby library, no Bluetooth permission and no
 practice table any more. **The rest of S3 and anything later are not
-authorized.** Decisions: D-001…D-051.
+authorized.** Decisions: D-001…D-052.
 
 Standing rule from the owner: when a branch holds only the agent's own edits
 and all tests pass, merge it into `main` without asking (never push).

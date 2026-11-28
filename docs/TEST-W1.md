@@ -100,5 +100,10 @@ iPhones' Auto-Lock to 5 minutes or more first.
 | E6 | Lock one phone mid-stage, wait 20 s, unlock. | Everyone sees "Paused" and the clock stops; it carries on when the phone is back. |
 | E7 | Say how it felt: too much heat, too little time, rules clear, was the cop fun to play? | — |
 
+## F. Coming back after a game ended (D-052; build 0.14.2-polish or later)
+| # | Do this | Expect |
+|---|---|---|
+| F1 | Start any game. Lock one guest phone; when everyone sees "Paused", end the game from the host's menu. Unlock the guest phone. | It comes back to the lobby, not the old game. |
+
 Tell the agent: which rows worked, anything Safari or the iPhone asked or
 warned about, and how the browser page looked and felt next to the app.

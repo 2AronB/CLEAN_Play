@@ -1064,3 +1064,19 @@ Built as written above, with these details settled while building:
 
 ### Owner's decisions still needed
 1. After playing Crew: go ahead with R1b Deep (the mole)?
+
+## Proposal: vibration and sound cues (proposed 2026-11-28, not approved)
+Owner (2026-11-28): "We'll do vibration and sound after." Short cues for the
+moments people miss when they look away: your turn, a timer's last 10 seconds,
+time's up, a leak or patrol in Crew, a pause.
+- **Sound on the page:** short tones made by the browser itself (Web Audio),
+  no sound files, after the player's first tap (browsers require one). A
+  mute switch saved on that phone only, like colour labels. No permission.
+- **Vibration on the page:** `navigator.vibrate` on Android browsers only;
+  iPhones ignore it, so sound or the screen must carry every cue. No permission.
+- **Vibration on the host app:** needs the `VIBRATE` permission (normal,
+  granted at install, shown on the Play listing). **Needs the owner's
+  approval** under the permissions rule; without it the host gets sound only.
+- Cues come from the view each phone already gets; no wire change. Off by
+  default or on? Owner to choose.
+
