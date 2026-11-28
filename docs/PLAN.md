@@ -786,8 +786,8 @@ another. That is the coupling, and the reason the crew must agree:
 Chains this creates: going faster raises Noise, a patrol gets closer, so
 everyone goes quiet, so scrubbers go off and Air falls. A leak floods the
 sub, so it sinks out of the band and the Hull takes strain. Ballast must
-blow, which is loud, just as Sonar hears a patrol. With fewer players each
-phone holds more than one station; with 2 players, four stations each.
+blow, which is loud, just as Sonar hears a patrol. Who has which station:
+see "Roles" below.
 
 **What only one phone sees.** The meters are shared, as the owner suggested.
 The *future* is not:
@@ -813,6 +813,59 @@ more events (leaks, patrols, the band moving, a power fault). A short
 "stations" screen comes first: try every control, then Ready. Between legs
 is the **ship's log** (below). Finish the third leg to win; the result
 screen in Crew gives 1–3 stars for Hull and Air left.
+
+### Roles: four core stations, split as the crew grows
+Recommended: **four core roles are always on board**. Each extra player
+**splits a job off** an existing role, rather than adding a role that stands
+alone. Every split creates a new person you depend on: Helm can no longer
+change depth by a lot without Ballast, and Engineering no longer controls
+Air. So more players means more handoffs, more talking and more room for
+something to slip. That is the "more connections" the owner described, and
+in Deep it is more places for a mole to hide.
+
+| Players | Roles on board |
+|---|---|
+| 4 | The core four: Helm (with Ballast), Engineering (with Life support), Sonar (with Navigation), Damage control |
+| 5 | + **Ballast** split off Helm |
+| 6 | + **Life support** split off Engineering |
+| 7 | + **Navigator** split off Sonar |
+| 8 | + **Decoys**, new: a few noisemakers that pull a patrol away. They run out, and a decoy launched at the wrong time draws the hunter in |
+| 2–3 (Crew only) | The four core roles shared out: two each at 2 players; at 3, one player has two |
+
+**What everyone sees, and what each role sees better** (owner: a mix of
+shared and hidden information). Every phone has the same meter bars at the
+top: green, amber or red, with no numbers. Below the bars, each role has its
+own controls and a **detail panel** that only that phone gets:
+
+| Role | Controls | Only this phone sees |
+|---|---|---|
+| Helm | Speed lever, dive planes | Exact speed and heading; how far to the end of the leg |
+| Ballast | Fill / blow two tanks | Tank levels, and an arrow for where Depth is heading over the next 10 s |
+| Engineering | Power split (Engines / Air / Pumps) | Exact power flow; battery time left at this rate |
+| Life support | Scrubbers, an air reserve (once a leg) | Air time left; how fast it is falling |
+| Sonar | Ping | Contacts: where they are, which way they move, how close |
+| Navigator | Mark the route | The chart: where the safe depth band goes next, gaps, the seafloor |
+| Damage control | Pumps, Patch (hold) | Which compartment leaks, and how fast it is flooding |
+| Decoys | Launch a decoy (limited) | How many are left; where each one went |
+
+Before the Navigator is split off, Sonar sees both the contacts and the
+chart. Before Ballast is split off, Helm has the tanks too, and so on.
+
+**Hidden during a leg, shown afterwards (Deep).** The ship's log after each
+leg shows a little of what the private panels showed ("Sonar had a contact
+at 0:48"). So a lie told during the leg can come out later, but only if the
+crew remembers what was said. Exactly how much is shown gets tuned with bot
+trips: too much and the mole is easy, too little and the votes are guesses.
+
+**Who gets which role:** dealt at random, shown on the stations screen
+before Ready (like Heist's jobs). Choosing would let a mole take the
+strongest seat in Deep (Sonar or Navigator, who see the future).
+
+**No computer crew members.** A computer running the empty seats perfectly
+would take away the talking, and in Deep it would be a crew member everyone
+knows they can trust. With fewer people the jobs are doubled up instead.
+Not in R1: an "autopilot" for an empty seat that only holds things steady
+(tried only if small Crew games feel crowded).
 
 ### Deep: the mole (R1b)
 Built on the Heist rules (D-046) so the two feel related, with the ship in
@@ -891,11 +944,20 @@ longer trips picked in the lobby; sound; vibration (no permission, and iPhone
 browsers cannot vibrate). The backstage setting could come back later as
 another skin of the same engine.
 
-### Owner's decisions needed
-1. **One submarine, two tiles:** Crew (no mole, built first) then Deep
-   (possible mole)? Or one game only?
-2. **What is shared:** all meters on every phone, with the future (Sonar)
-   and exact power on single phones (recommended), or all of it shared?
-3. **The mole's goal:** a trail of at least 2 Detections plus escaping the
-   final vote (recommended, like Heist's evidence), or simply sinking the
-   sub?
+### Owner's answers so far (2026-11-27)
+- A ship crew, not the backstage setting; combine with Deep into a real-time
+  version of Heist; keep both ideas going while they are built out. Shared
+  meters with coupled effects.
+- **Two tiles:** Crew (no mole) and Deep (possible mole).
+- **Information:** some on every phone, and each role sees its own system in
+  more detail, a mix of shared and hidden (see "Roles").
+- **The mole:** mess the trip up without getting caught, as recommended (a
+  trail of at least 2 Detections plus escaping the final vote).
+- Owner asked whether roles are a core set plus more with more players, or
+  picked with the computer playing the rest. Proposed above: four core
+  roles, splits from 5 players, random deal, no computer crew.
+
+### Owner's decisions still needed
+1. Roles as in "Roles" (four core, split from 5, dealt at random, no
+   computer crew)? Or let players pick roles in Crew, where there is no mole?
+2. Go ahead and build R1a Crew first?

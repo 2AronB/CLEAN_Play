@@ -205,8 +205,9 @@ build, the permission prompt on a fresh install, real phones.
 4. Play Hearts (0.13.0-hearts) with real people: does the seat question work
    at the table, and does 25 feel like a short game?
 5. Crew and Deep (one real-time submarine; Deep adds a possible mole, Heist-
-   style): proposal R1 in docs/PLAN.md, 2026-11-27, not approved. Three
-   answers needed there: two tiles or one, what is shared, the mole's goal.
+   style): proposal R1 in docs/PLAN.md, 2026-11-27, not approved. Owner chose
+   two tiles, shared plus per-role detail, and the sneaky mole. Still needed:
+   the roles proposal, and go-ahead for Crew first.
 
 ## Notes for whoever works next
 - Security: rejoin keys private (D-027), join code (D-028, D-029). Since
