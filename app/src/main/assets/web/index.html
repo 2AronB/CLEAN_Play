@@ -520,6 +520,45 @@
   .crew-who { display: flex; flex-wrap: wrap; gap: 6px; }
   .crew-who span { background: var(--page); border-radius: 999px; padding: 5px 11px; font-size: 14px; }
   .crew-who span.me { background: var(--primary); color: var(--on-primary); font-weight: 700; }
+  /* Crew pictures (M1, D-056): depth as an up-and-down gauge, a sonar sweep, the leak on the boat. */
+  .crew-meters.with-gauge { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .crew-meters.with-gauge > .wide { grid-column: 1 / 3; }
+  .crew-meters.with-gauge > .crew-gauge { grid-column: 3; grid-row: 1 / span 3; }
+  .crew-gauge { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 52px; }
+  .crew-gauge > small { font-size: 13px; color: var(--soft); font-weight: 600; }
+  .crew-gauge[data-level=bad] > small { color: var(--bad); }
+  .crew-depth { position: relative; flex: 1; width: 26px; min-height: 64px; border-radius: 6px; overflow: visible;
+    background: var(--high); background: linear-gradient(var(--high), color-mix(in srgb, var(--primary) 30%, var(--high))); border-top: 3px solid var(--primary); }
+  .crew-depth .crew-band { left: 0; right: 0; top: 0; bottom: auto; transition: top 250ms linear, height 250ms linear; }
+  .crew-depth .crew-band.next { left: -4px; right: -4px; }
+  .crew-boat { position: absolute; left: 50%; width: 36px; height: 16px; margin: -8px 0 0 -18px; transition: top 250ms linear; fill: var(--ink); overflow: visible; }
+  .crew-gauge[data-level=warn] .crew-boat { fill: var(--warn); }
+  .crew-gauge[data-level=bad] .crew-boat { fill: var(--bad); }
+  .crew-gauge.tall { width: 64px; }
+  .crew-gauge.tall .crew-depth { min-height: 120px; width: 32px; }
+  .crew-chartrow { display: flex; gap: 14px; align-items: stretch; }
+  .crew-chartrow > .say { flex: 1; align-self: center; }
+  .crew-sonar { display: block; width: 112px; height: 112px; margin: 2px auto 0; }
+  .crew-sonar .disc { fill: var(--high); stroke: var(--line); stroke-width: 1.5; }
+  .crew-sonar .ring { fill: none; stroke: var(--line); stroke-width: 0.8; opacity: 0.7; }
+  .crew-sonar .sweep { transform-box: view-box; transform-origin: 50px 50px; animation: crew-sweep 2.8s linear infinite; }
+  .crew-sonar .sweep path { fill: var(--primary); opacity: 0.22; }
+  .crew-sonar .sweep line { stroke: var(--primary); stroke-width: 2; stroke-linecap: round; }
+  .crew-sonar.still .sweep { animation-play-state: paused; }
+  .crew-sonar .blip { fill: var(--warn); stroke: var(--page); stroke-width: 1.5; }
+  .crew-sonar .blip.bad { fill: var(--bad); }
+  .crew-sonar .me { fill: var(--ink); }
+  @keyframes crew-sweep { to { transform: rotate(360deg); } }
+  .crew-boatmap { display: block; width: 100%; max-width: 300px; height: auto; margin: 0 auto; }
+  .crew-boatmap .room, .crew-boatmap .sail { fill: var(--high); stroke: var(--line); stroke-width: 1.5; }
+  .crew-boatmap .room.leak { fill: var(--bad); stroke: var(--bad); animation: crew-leak 1.2s ease-in-out infinite; }
+  .crew-boatmap text { fill: var(--soft); font-size: 11px; font-weight: 600; }
+  @keyframes crew-leak { 50% { opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) {
+    .crew-sonar .sweep, .crew-boatmap .room.leak { animation: none; }
+    .crew-sonar .sweep path { display: none; }
+    .crew-depth .crew-band, .crew-boat { transition: none; }
+  }
 </style>
 </head>
 <body>
@@ -3129,23 +3168,34 @@ function crewMeter(label, value, level, opts = {}) {
     if (number) number.textContent = Math.round(x) + "%"; });
   return el;
 }
-/** Depth: the safe band shaded, the boat as a dot; shallow on the left, deep on the right. */
-function crewDepth(next) {
+/** An SVG element with [attrs] (pictures are drawn by the page, M1). */
+function crewSvg(tag, attrs) {
+  const el = document.createElementNS(SVG, tag);
+  Object.entries(attrs || {}).forEach(([k, val]) => el.setAttribute(k, val));
+  return el;
+}
+/** Depth as an up-and-down gauge: the surface on top, deep at the bottom, the safe band shaded,
+ *  the boat drawn at its depth; on the chart the next band is dashed. */
+function crewDepth(next, tall) {
   const band = h("span", { class: "crew-band" });
-  const dot = h("span", { class: "crew-dot" });
-  const track = h("div", { class: "crew-track" }, band);
+  const boat = crewSvg("svg", { class: "crew-boat", viewBox: "0 0 36 16", "aria-hidden": "true" });
+  boat.append(crewSvg("rect", { x: 2, y: 6, width: 32, height: 9, rx: 4.5 }), crewSvg("rect", { x: 13, y: 1, width: 9, height: 7, rx: 2 }));
+  const track = h("div", { class: "crew-depth" }, band);
   let ghost = null;
   if (next) { ghost = h("span", { class: "crew-band next" }); track.append(ghost); }
-  track.append(dot);
-  const el = h("div", { class: "crew-meter wide" }, h("small", null, h("span", null, "Depth"), h("span", null, "shallow ← → deep")), track);
+  track.append(boat);
+  const el = h("div", { class: "crew-gauge" + (tall ? " tall" : ""), role: "img" }, h("small", null, "Depth"), track, h("small", null, "deep"));
   crewOn(v => {
-    band.style.left = v.lo + "%"; band.style.width = (v.hi - v.lo) + "%"; dot.style.left = v.depth + "%";
-    el.dataset.level = v.depth < v.lo || v.depth > v.hi ? "bad" : v.depth < v.lo + 4 || v.depth > v.hi - 4 ? "warn" : "ok";
+    band.style.top = v.lo + "%"; band.style.height = (v.hi - v.lo) + "%"; boat.style.top = v.depth + "%";
+    const level = v.depth < v.lo || v.depth > v.hi ? "bad" : v.depth < v.lo + 4 || v.depth > v.hi - 4 ? "warn" : "ok";
+    el.dataset.level = level;
+    let label = `Depth: ${v.depth > v.hi ? "too deep" : v.depth < v.lo ? "too shallow" : level === "warn" ? "near the edge of the safe depth" : "inside the safe depth"}`;
     if (ghost) {
       const n = next(v);
       ghost.style.display = n ? "" : "none";
-      if (n) { ghost.style.left = n.lo + "%"; ghost.style.width = (n.hi - n.lo) + "%"; }
+      if (n) { ghost.style.top = n.lo + "%"; ghost.style.height = (n.hi - n.lo) + "%"; label += ". Next safe depth dashed"; }
     }
+    el.setAttribute("aria-label", label + ".");
   });
   return el;
 }
@@ -3155,12 +3205,12 @@ function crewTop() {
   return h("div", { class: "crew-top" },
     h("div", { class: "crew-leg" }, crewText("strong", null, v => `Leg ${v.leg} of 3`),
       crewMeter("", v => v.progress, () => "", {}).querySelector(".crew-track")),
-    h("div", { class: "crew-meters" },
+    h("div", { class: "crew-meters with-gauge" },
       crewMeter("Air", v => v.air, v => crewLevel(v.air)),
       crewMeter("Power", v => v.power, v => crewLevel(v.power)),
+      crewDepth(null),
       crewMeter("Hull", v => v.hull, v => crewLevel(v.hull)),
       crewMeter("Noise", v => v.noise, v => v.noise >= v.line ? "warn" : "ok", { line: v => v.line }),
-      crewDepth(null),
       h("div", { class: "crew-meter wide" }, h("small", null, h("span", null, "Detections"), h("span", null, "3 and the hunter finds you")),
         h("div", { class: "crew-pips", role: "img", "aria-label": "Detections" }, pips))));
 }
@@ -3267,7 +3317,29 @@ function crewSonar() {
   });
   const ping = h("button", { class: "tonal", disabled: crewPaused(), onclick: () => crewMove("G") });
   crewOn(v => { const cool = +d(v)[0]; ping.disabled = crewPaused() || cool > 0; ping.textContent = d(v)[1] === "1" ? "Pinging…" : cool > 0 ? `Ping again in ${Math.ceil(cool / 10)} s` : "Ping (very loud)"; });
-  return [crewOnly(contact), ping];
+  return [crewOnly(crewScope(d), contact), ping];
+}
+/** Sonar's screen: a sweep going round, the boat in the middle, the patrol as a blip at its distance. */
+const CREW_RANGE = { far: 40, near: 27, close: 14, over: 0 };
+function crewScope(d) {
+  const svg = crewSvg("svg", { class: "crew-sonar" + (crewPaused() ? " still" : ""), viewBox: "0 0 100 100", role: "img" });
+  const sweep = crewSvg("g", { class: "sweep" });
+  // The sweep line points up and a faint wedge trails behind it as it turns clockwise.
+  sweep.append(crewSvg("path", { d: "M50 50 L50 3 A47 47 0 0 0 26.5 9.3 Z" }), crewSvg("line", { x1: 50, y1: 50, x2: 50, y2: 4 }));
+  const blip = crewSvg("circle", { class: "blip", r: 6 });
+  svg.append(crewSvg("circle", { class: "disc", cx: 50, cy: 50, r: 47 }),
+    ...[14, 27, 40].map(r => crewSvg("circle", { class: "ring", cx: 50, cy: 50, r })),
+    sweep, crewSvg("circle", { class: "me", cx: 50, cy: 50, r: 3 }), blip);
+  crewOn(v => {
+    const word = (d(v)[2] || "-").split("~")[0];
+    const r = CREW_RANGE[word];
+    blip.style.display = r == null ? "none" : "";
+    // Always the same bearing: the view says how near, not from where.
+    if (r != null) { blip.setAttribute("cx", 50 + r * 0.6); blip.setAttribute("cy", 50 - r * 0.8); blip.setAttribute("r", word === "over" ? 9 : 6); }
+    blip.classList.toggle("bad", word === "close" || word === "over");
+    svg.setAttribute("aria-label", r == null ? "Sonar: nothing in range." : `Sonar: patrol ${word === "over" ? "overhead" : word}.`);
+  });
+  return svg;
 }
 function crewChart() {
   const d = v => v.detail.N || [];
@@ -3278,13 +3350,14 @@ function crewChart() {
   crewOn(v => { const on = d(v)[3] === "1"; gap.style.display = on ? "" : "none";
     const off = +d(v)[4]; me.style.left = (50 - off * 5 / 6) + "%"; gap.dataset.level = Math.abs(off) > 30 ? "bad" : Math.abs(off) > 18 ? "warn" : "ok"; });
   return [crewOnly(
-    crewDepth(v => { const secs = +d(v)[2]; return secs >= 0 ? { lo: +d(v)[0], hi: +d(v)[1] } : null; }),
-    crewSay(v => {
-      const secs = +d(v)[2];
-      if (secs < 0) return ["The safe depth stays where it is.", false];
-      const way = (+d(v)[0] + +d(v)[1]) / 2 > (v.lo + v.hi) / 2 ? "deeper" : "shallower";
-      return [secs > 0 ? `The safe depth moves ${way} in ${secs} s (dashed).` : `The safe depth is moving ${way} now.`, secs <= 4];
-    }),
+    h("div", { class: "crew-chartrow" },
+      crewDepth(v => { const secs = +d(v)[2]; return secs >= 0 ? { lo: +d(v)[0], hi: +d(v)[1] } : null; }, true),
+      crewSay(v => {
+        const secs = +d(v)[2];
+        if (secs < 0) return ["The safe depth stays where it is.", false];
+        const way = (+d(v)[0] + +d(v)[1]) / 2 > (v.lo + v.hi) / 2 ? "deeper" : "shallower";
+        return [secs > 0 ? `The safe depth moves ${way} in ${secs} s (dashed).` : `The safe depth is moving ${way} now.`, secs <= 4];
+      })),
     gap,
     crewSay(v => {
       if (d(v)[3] !== "1") return ["", false];
@@ -3297,12 +3370,34 @@ function crewDamage() {
   return [
     crewRow("Pumps (drain water, but loud)", crewSeg([["Off", 0], ["On", 1]], v => d(v)[0], "M", { loud: 1 })),
     crewOnly(
-      crewSay(v => +d(v)[3] >= 0 ? [`Leak in the ${CREW_LEAKS[+d(v)[3]]}! Pumps off, then hold Patch.`, true] 
+      crewBoatMap(d),
+      crewSay(v => +d(v)[3] >= 0 ? [`Leak in the ${CREW_LEAKS[+d(v)[3]]}! Pumps off, then hold Patch.`, true]
         : d(v)[0] !== "1" && +d(v)[2] > 0 ? ["No leaks. Pumps on to drain the water.", false] : ["No leaks.", false]),
       crewMeter("Water inside", v => +d(v)[2], v => +d(v)[2] > 40 ? "bad" : +d(v)[2] > 15 ? "warn" : "ok", {}),
       crewSay(v => d(v)[0] === "1" && +d(v)[1] < 100 ? [`Pumps only have ${d(v)[1]}% of their power. Ask Engineering.`, true] : ["", false])),
     crewHold("Hold to patch (3 s)", "H", v => +d(v)[5], v => +d(v)[3] >= 0),
   ];
+}
+/** Damage control's picture: the boat from the side, bow on the left, its five rooms; a leak is marked red. */
+function crewBoatMap(d) {
+  const svg = crewSvg("svg", { class: "crew-boatmap", viewBox: "0 0 200 66", role: "img" });
+  const rooms = [
+    crewSvg("path", { d: "M43 25 H21 A13 13 0 0 0 21 51 H43 Z" }),
+    crewSvg("rect", { x: 45, y: 25, width: 35, height: 26 }),
+    crewSvg("rect", { x: 82, y: 25, width: 36, height: 26 }),
+    crewSvg("rect", { x: 120, y: 25, width: 35, height: 26 }),
+    crewSvg("path", { d: "M157 25 H179 A13 13 0 0 1 179 51 H157 Z" }),
+  ];
+  rooms.forEach(r => r.setAttribute("class", "room"));
+  const bow = crewSvg("text", { x: 8, y: 64 }), stern = crewSvg("text", { x: 192, y: 64, "text-anchor": "end" });
+  bow.textContent = "bow"; stern.textContent = "stern";
+  svg.append(crewSvg("rect", { class: "sail", x: 86, y: 10, width: 26, height: 16, rx: 4 }), ...rooms, bow, stern);
+  crewOn(v => {
+    const at = +d(v)[3];
+    rooms.forEach((r, i) => r.classList.toggle("leak", i === at));
+    svg.setAttribute("aria-label", at >= 0 ? `The boat, bow to stern: leak in the ${CREW_LEAKS[at]}.` : "The boat, bow to stern: no leaks.");
+  });
+  return svg;
 }
 function crewDecoys() {
   const d = v => v.detail.Y || [];
