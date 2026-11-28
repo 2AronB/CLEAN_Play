@@ -191,8 +191,8 @@ lobby to a winner and back, with each phone showing only its own dice.
 - What each phone is sent: its own dice, how many dice everyone has, the bid,
   and — only after a call — the dice that round revealed.
 
-## Hearts (C1, D-049; rules and choices in docs/PLAN.md C1)
-Requirement **R-016** (*Owner*, D-049): Hearts for 3–8 players is playable from
+## Hearts (C1, D-050; rules and choices in docs/PLAN.md C1)
+Requirement **R-016** (*Owner*, D-050): Hearts for 3–8 players is playable from
 the lobby to a winner and back, with each phone showing only its own hand and
 the cards passed to it.
 - Everyone first names who sits on their left, so passing and turns follow the
@@ -234,6 +234,10 @@ the cards passed to it.
 | Deep | Submarine operation with possible betrayal |
 | Network | Distributed cybersecurity defense with an insider threat |
 | Case | Cooperative investigation with a hidden guilty participant |
+| Hearts | Traditional trick-taking with private hands, 3–8 players (built, C1 in PLAN, D-050) |
+| Treaty | Short negotiation game: private messages, secret orders revealed together (D-049) |
+| Herd | Match the room's most common answer (built, D-049) |
+| Categories | One letter, six categories, a clock; unique answers score (built, D-049) |
 
 Strongest long-term direction: cooperative games with asymmetric information
 and possible hidden adversaries. (*Owner*)

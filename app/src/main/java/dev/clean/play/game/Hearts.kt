@@ -3,7 +3,7 @@ package dev.clean.play.game
 import kotlin.random.Random
 
 /**
- * Hearts for 3–8 players (C1, D-049). Lowest score wins.
+ * Hearts for 3–8 players (C1, D-050). Lowest score wins.
  * - Seats first: everyone names who sits on their left, so passing and turns follow the real
  *   table. The circle is remembered on the host for the next game with the same players.
  * - One deck with just enough low cards taken out to deal evenly (never hearts, the Q♠ or

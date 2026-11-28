@@ -1,23 +1,24 @@
 # Continue here
 
-**State on 2026-11-27:** version **0.12.0-hearts**, wire protocol 7. Baseline
+**State on 2026-11-27:** version **0.13.0-hearts**, wire protocol 7. Baseline
 approved (D-022). **Browser only since D-047:** one phone hosts in the app
 (**Host a game** is the only button); everyone else scans the lobby's QR code
 and plays in the browser, and the host plays the same page inside the app.
 There is no **Join a game**, no Nearby library, no Bluetooth permission and no
 practice table any more. **The rest of S3 and anything later are not
-authorized.** Decisions: D-001…D-049.
+authorized.** Decisions: D-001…D-050.
 
 Standing rule from the owner: when a branch holds only the agent's own edits
 and all tests pass, merge it into `main` without asking (never push).
 
 ## What the app does now
-- Eleven games, all drawn by the page `app/src/main/assets/web/index.html`:
+- Thirteen games, all drawn by the page `app/src/main/assets/web/index.html`:
   Crazy Eights (2–8, was 2–5), Liar's Dice (2–8; Dice each Auto/3/4/5,
   D-048), CLEAN Defuse (2–8,
   Easy/Normal/Hard), Impostor (3–12), Vote (3–12), Telephone (4–12),
-  Charades (3–12), Bluff (3–10), Bid (2–10), Heist (3–10, Easy/Normal/Hard), Hearts (3–8, Play to 25/50/75/100,
-  D-049).
+  Charades (3–12), Bluff (3–10), Bid (2–10), Heist (3–10, Easy/Normal/Hard),
+  Herd (3–12), Categories (2–12; Time per round 90 s/2 min/3 min, D-049)
+  and Hearts (3–8; Play to 25/50/75/100, D-050).
 - Start screen: name, the game tiles (tap for rules), **Host a game**.
   Lobby: the "Everyone joins from their phone" card, open by default (QR code,
   address, join code with New code, "make a network from this phone"), players
@@ -39,6 +40,57 @@ and all tests pass, merge it into `main` without asking (never push).
 - After **End game**, guests tap I'm ready again before the next game;
   **Play again** needs no ready.
 - Crazy Eights with 7: five cards each, 17 left to draw.
+
+## D-050 — Hearts (built 2026-11-27, build 0.13.0-hearts)
+Hearts for 3–8 players, page-only, as in docs/PLAN.md C1 "As built": seat
+question first (clashes asked again), pass 3 (2 at 7–8) left/right/across/
+hold, the usual trick rules, moon, Play to 25/50/75/100, seats kept for Play
+again. Checks: `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug`
+passed, 219 tests after merging Herd and Categories, 0 failures (21 new in `HeartsTest`: deck sizes, seats and
+clashes, pass direction and secrecy, every play rule, scoring, moon, end and
+ties, removal, same seed, bot games at 3–8 for every target); lint 2
+warnings, unchanged. Page checked in the browser pane at phone size with
+three players (two tabs plus the host page through `tools/ServeForBrowser`):
+seat clash and fix, pass left, 2♣ lead with other cards dimmed, finished
+trick shown, round scores, pass right in round 2, hold in round 3, game
+end at 25, Play again kept the seats. Emulator: 0.13.0-hearts installed and
+the Hearts tile (Q♥ badge, wine palette, 3–8 players) shows on the start
+screen. **Not checked:** the lobby's Play to buttons in the app, and real
+people and phones. No new
+stored data, permission or dependency.
+
+## D-049 — Herd and Categories (built 2026-11-27, build 0.12.0-herd)
+Owner asked for Hearts, Categories, Herd and Treaty in the backlog and for
+Categories and Herd to be built. Files: `game/Herd.kt`, `game/HerdPrompts.kt`
+(90 prompts), `game/Categories.kt`, `game/CategoriesLists.kt` (70 categories),
+their tests, a section each in `assets/web/index.html`, palettes (sky blue,
+chartreuse) in `ui/Theme.kt` and the page, rules and badges in
+`ui/GameScreens.kt`, two entries in `Games.all`. No wire, session, dependency
+or permission change. Hearts and Treaty are backlog only (PRODUCT.md); Hearts has proposal C1 in PLAN.md.
+Rules as built: Herd — 8 prompts; answers match ignoring case, spaces,
+punctuation, a/an/the and plural s; anyone can join two groups by hand
+("J:p1:p3") or split a hand-joined group; the biggest group(s) score when
+everyone taps Next; no match, no points. Categories — 3 rounds, 6 categories,
+letters from ABCDEFGHJKLMNOPRSTW; answers are sent as typed (0.4 s pause), so
+time running out keeps them; Done by everyone ends early; 1 point unless wrong
+letter, same as another player's, or voted down by more than half the others.
+Checks run: `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug`
+passed, 198 tests (16 new), lint 0 errors (same 2 version warnings). Seen in
+this computer's browser through `ServeForBrowser`, host page plus two guest
+tabs, phone size, dark: Herd — answering, "Friday"/"fridays" grouped, a hand
+join and Split, scores, the next prompt; Categories — six boxes, typing over
+several clock updates kept, Done, the review (duplicate and wrong letter
+crossed out, a vote-down by two of two), a round ended by the clock with an
+un-submitted answer counted, the tie winner screen. Found and fixed on the way:
+Split showed on groups the game matched itself; vote hint wording.
+Not seen: the emulator or real phones, light theme, 5+ players, the app's
+lobby tile and the Time setting row on screen. Content: the owner chose not
+to read the lists (it would spoil the games); the agent did a second pass
+instead (2 Herd prompts and 8 categories swapped: too hard for children,
+no clear "herd" answer, or overlapping another category). Replace any that
+fall flat on game night. Note: port 8099 on this computer was
+being hit by a stale tab from another session (join code kept resetting);
+use `CLEAN_PORT` with another port for `ServeForBrowser`.
 
 ## D-048 — Liar's Dice "Dice each" (built 2026-11-27, build 0.11.1-dice)
 Checks run: `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug` passed,
@@ -150,7 +202,7 @@ build, the permission prompt on a fresh install, real phones.
    tested app joining and the practice table, which D-047 removed.
 2. Review the agent's choices when convenient: D-035–D-040, D-044, D-046, D-047.
 3. Agree or change the order in docs/PLAN.md "Next steps".
-4. Play Hearts (0.12.0-hearts) with real people: does the seat question work
+4. Play Hearts (0.13.0-hearts) with real people: does the seat question work
    at the table, and does 25 feel like a short game?
 
 ## Notes for whoever works next
@@ -339,24 +391,6 @@ checked:** on the emulator (it was in use) and with real people and phones.
 (Normal) after bot simulations showed the cop winning 53–82% under a flat 5;
 numbers in PLAN "As built". Checks re-run: 184 tests, build, lint (2
 warnings, unchanged) passed.
-
-## Hearts — 2026-11-27 (0.12.0-hearts, D-049)
-Hearts for 3–8 players, page-only, as in docs/PLAN.md C1 "As built": seat
-question first (clashes asked again), pass 3 (2 at 7–8) left/right/across/
-hold, the usual trick rules, moon, Play to 25/50/75/100, seats kept for Play
-again. Checks: `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug`
-passed, 203 tests, 0 failures (21 new in `HeartsTest`: deck sizes, seats and
-clashes, pass direction and secrecy, every play rule, scoring, moon, end and
-ties, removal, same seed, bot games at 3–8 for every target); lint 2
-warnings, unchanged. Page checked in the browser pane at phone size with
-three players (two tabs plus the host page through `tools/ServeForBrowser`):
-seat clash and fix, pass left, 2♣ lead with other cards dimmed, finished
-trick shown, round scores, pass right in round 2, hold in round 3, game
-end at 25, Play again kept the seats. Emulator: 0.12.0-hearts installed and
-the Hearts tile (Q♥ badge, wine palette, 3–8 players) shows on the start
-screen. **Not checked:** the lobby's Play to buttons in the app, and real
-people and phones. No new
-stored data, permission or dependency.
 
 ## Next action
 Owner (2026-11-28): install 0.11.0-browser on the host phone only and play

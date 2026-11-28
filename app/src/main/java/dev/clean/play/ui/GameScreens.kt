@@ -74,6 +74,8 @@ import dev.clean.play.game.Impostor
 import dev.clean.play.game.Charades
 import dev.clean.play.game.Heist
 import dev.clean.play.game.Hearts
+import dev.clean.play.game.Herd
+import dev.clean.play.game.Categories
 import dev.clean.play.game.Telephone
 import dev.clean.play.game.Vote
 import dev.clean.play.game.Bluff
@@ -173,6 +175,20 @@ internal fun howToPlay(gameId: String): List<String> = when (gameId) {
         "With 3 or 5 to 8 players a few low cards are taken out so everyone gets the same number.",
         "When someone reaches the target the host picked (25 to 100), the lowest score wins.",
     )
+    Herd.id -> listOf(
+        "Eight simple questions, like \"Name a pizza topping.\" Type the answer you think most people will give.",
+        "Answers stay secret until everyone has one in.",
+        "Matching answers are grouped. Everyone in the biggest group scores a point; a tie for biggest and they all score. Nobody matched? Nobody scores.",
+        "Spelled a bit differently? Anyone can tap two answers to put them together, or split them again, before everyone taps Next.",
+        "Most points after the last question wins.",
+    )
+    Categories.id -> listOf(
+        "Three rounds. Each round gives one letter and six categories, like \"A fruit\" or \"Something in a kitchen\".",
+        "Before the clock runs out, write one answer for each category starting with that letter. Tap Done if you finish early.",
+        "Then everyone's answers are shown. Each answer scores 1 point.",
+        "No point if it starts with the wrong letter, if someone else wrote the same thing, or if more than half the others vote it down.",
+        "Most points after three rounds wins. The host picks the time per round in the lobby.",
+    )
     else -> emptyList()
 }
 
@@ -211,6 +227,12 @@ internal fun GameBadge(gameId: String, size: Dp = 44.dp) {
             }
             Heist.id -> Surface(Modifier.size(size * 0.86f), shape = RoundedCornerShape(size * 0.2f), color = MaterialTheme.colorScheme.primary) {
                 Box(contentAlignment = Alignment.Center) { Glyph("$", size * 0.5f, MaterialTheme.colorScheme.onPrimary, bold = true) }
+            }
+            Herd.id -> Surface(Modifier.size(size * 0.86f), shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary) {
+                Box(contentAlignment = Alignment.Center) { Glyph("=", size * 0.5f, MaterialTheme.colorScheme.onPrimary, bold = true) }
+            }
+            Categories.id -> Surface(Modifier.size(size * 0.86f), shape = RoundedCornerShape(size * 0.2f), color = MaterialTheme.colorScheme.primary) {
+                Box(contentAlignment = Alignment.Center) { Glyph("A–Z", size * 0.32f, MaterialTheme.colorScheme.onPrimary, bold = true) }
             }
             Impostor.id -> Surface(Modifier.size(size * 0.86f), shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary) {
                 Box(contentAlignment = Alignment.Center) { Glyph("?", size * 0.5f, MaterialTheme.colorScheme.onPrimary, bold = true) }

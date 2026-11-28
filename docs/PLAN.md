@@ -575,7 +575,7 @@ Built as written above, with these details settled while building:
   Bots are not people: the first real games decide whether to move it again.
 
 
-## Proposal: Hearts (C1 — approved and built 2026-11-27, D-049)
+## Proposal: Hearts (C1 — approved and built 2026-11-27, D-050)
 
 **Owner's ask (2026-11-27):** a Hearts proposal for 3–8 players, shooting the
 moon in, played to a points total with the total as a lobby setting (lower
@@ -701,7 +701,7 @@ fill empty seats.
 - (Later the same day) Seat question: good. Pass 2 at 7–8: good. Targets:
   add 25 for short games. "Approved to build."
 
-### As built (2026-11-27, build 0.12.0-hearts)
+### As built (2026-11-27, build 0.13.0-hearts)
 Built as written above, with these details settled while building:
 - `game/Hearts.kt`, `HeartsTest`, a Hearts section in the page, a wine-red
   palette, a Q♥ badge. No lobby, network or wire change.
