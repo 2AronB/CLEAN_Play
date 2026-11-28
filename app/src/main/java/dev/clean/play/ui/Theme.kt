@@ -161,6 +161,32 @@ class Mood(val light: ColorScheme, val dark: ColorScheme) {
             ),
         )
 
+        val Herd = Mood(
+            light = tones(
+                false, primary = 0xFF00658E, onPrimary = 0xFFFFFFFF, container = 0xFFC7E7FF, onContainer = 0xFF001E2E,
+                accent = 0xFF4C662B, onAccent = 0xFFFFFFFF, accentContainer = 0xFFCDEDA3, onAccentContainer = 0xFF102000,
+                page = 0xFFF6FAFE, raised = 0xFFE8EFF5, high = 0xFFDBE3EA, ink = 0xFF171C1F, soft = 0xFF41484D, line = 0xFF71787E,
+            ),
+            dark = tones(
+                true, primary = 0xFF84CFFF, onPrimary = 0xFF00344C, container = 0xFF004C6C, onContainer = 0xFFC7E7FF,
+                accent = 0xFFB1D18A, onAccent = 0xFF1F3701, accentContainer = 0xFF354E16, onAccentContainer = 0xFFCDEDA3,
+                page = 0xFF0F1417, raised = 0xFF1B2023, high = 0xFF252B2E, ink = 0xFFDFE3E7, soft = 0xFFC1C7CE, line = 0xFF8B9198,
+            ),
+        )
+
+        val Categories = Mood(
+            light = tones(
+                false, primary = 0xFF5A6400, onPrimary = 0xFFFFFFFF, container = 0xFFDDEC7A, onContainer = 0xFF1A1E00,
+                accent = 0xFF8A5300, onAccent = 0xFFFFFFFF, accentContainer = 0xFFFFDDB5, onAccentContainer = 0xFF2C1700,
+                page = 0xFFFBFAEE, raised = 0xFFEFEFE0, high = 0xFFE3E3D4, ink = 0xFF1B1C14, soft = 0xFF46483A, line = 0xFF777868,
+            ),
+            dark = tones(
+                true, primary = 0xFFC1D061, onPrimary = 0xFF2E3300, container = 0xFF434B00, onContainer = 0xFFDDEC7A,
+                accent = 0xFFFFB95C, onAccent = 0xFF4A2800, accentContainer = 0xFF693C00, onAccentContainer = 0xFFFFDDB5,
+                page = 0xFF13140C, raised = 0xFF1F2017, high = 0xFF2A2B21, ink = 0xFFE4E3D5, soft = 0xFFC7C7B5, line = 0xFF919282,
+            ),
+        )
+
         fun of(gameId: String?): Mood = when (gameId) {
             CrazyEights.id -> Eights
             LiarsDice.id -> Dice
@@ -172,6 +198,8 @@ class Mood(val light: ColorScheme, val dark: ColorScheme) {
             dev.clean.play.game.Bluff.id -> Bluff
             dev.clean.play.game.Telephone.id -> Telephone
             dev.clean.play.game.Heist.id -> Heist
+            dev.clean.play.game.Herd.id -> Herd
+            dev.clean.play.game.Categories.id -> Categories
             else -> Shell
         }
     }

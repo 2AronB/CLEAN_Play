@@ -50,12 +50,28 @@
     --page: #FFF8F9; --raised: #F6E8EC; --high: #EBD8DE; --ink: #22191C; --soft: #574148; --line: #8A7178;
     --primary: #A2316B; --on-primary: #FFFFFF; --container: #FFD8E7; --on-container: #3E0021;
   }
+  body.herd {
+    --page: #F6FAFE; --raised: #E8EFF5; --high: #DBE3EA; --ink: #171C1F; --soft: #41484D; --line: #71787E;
+    --primary: #00658E; --on-primary: #FFFFFF; --container: #C7E7FF; --on-container: #001E2E;
+  }
+  body.categories {
+    --page: #FBFAEE; --raised: #EFEFE0; --high: #E3E3D4; --ink: #1B1C14; --soft: #46483A; --line: #777868;
+    --primary: #5A6400; --on-primary: #FFFFFF; --container: #DDEC7A; --on-container: #1A1E00;
+  }
   body.heist {
     --page: #F9FAEF; --raised: #EEEFE3; --high: #E2E3D8; --ink: #1A1C16; --soft: #44483D; --line: #75796C;
     --primary: #4C662B; --on-primary: #FFFFFF; --container: #CDEDA3; --on-container: #102000;
     --alert: #FFDAD6; --on-alert: #410002;
   }
   @media (prefers-color-scheme: dark) {
+    body.herd {
+      --page: #0F1417; --raised: #1B2023; --high: #252B2E; --ink: #DFE3E7; --soft: #C1C7CE; --line: #8B9198;
+      --primary: #84CFFF; --on-primary: #00344C; --container: #004C6C; --on-container: #C7E7FF;
+    }
+    body.categories {
+      --page: #13140C; --raised: #1F2017; --high: #2A2B21; --ink: #E4E3D5; --soft: #C7C7B5; --line: #919282;
+      --primary: #C1D061; --on-primary: #2E3300; --container: #434B00; --on-container: #DDEC7A;
+    }
     body.heist {
       --page: #12140E; --raised: #1E201A; --high: #282B24; --ink: #E2E3D8; --soft: #C5C8BA; --line: #8F9285;
       --primary: #B1D18A; --on-primary: #1F3701; --container: #354E16; --on-container: #CDEDA3;
@@ -349,6 +365,27 @@
   .heist-events div + div { border-top: 1px solid var(--high); }
   .heist-plus { flex: none; min-width: 2em; font-weight: 800; color: var(--error); }
   .secret.heist-cop { background: var(--alert); color: var(--on-alert); }
+  .herd-group { display: flex; align-items: center; gap: 4px; border-radius: 22px; }
+  .herd-group.top { background: var(--container); }
+  .herd-pick { flex: 1; display: flex; align-items: center; gap: 12px; }
+  .herd-pick .grow { flex: 1; min-width: 0; }
+  .herd-pick small { display: block; font-weight: 400; color: var(--soft); font-size: 14px; }
+  .herd-pick.on small { color: inherit; }
+  .herd-count { min-width: 2em; height: 2em; border-radius: 999px; background: var(--primary); color: var(--on-primary);
+    display: inline-flex; align-items: center; justify-content: center; font-weight: 800; }
+  .cat-top { position: sticky; top: 0; z-index: 1; background: var(--page); display: flex; align-items: center; gap: 12px; padding: 4px 0 8px; }
+  .cat-top .grow { flex: 1; }
+  .cat-letter { width: 64px; height: 64px; border-radius: 18px; background: var(--primary); color: var(--on-primary);
+    display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 800; }
+  .cat-clock { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .cat-clock.low { color: var(--error); }
+  .cat-field { display: flex; flex-direction: column; gap: 4px; }
+  .cat-row { align-items: center; }
+  .cat-row .grow { min-width: 0; display: block; padding: 0; }
+  .cat-row small { display: block; font-weight: 400; color: var(--soft); font-size: 14px; }
+  .cat-row.out strong { text-decoration: line-through; opacity: 0.6; }
+  .cat-row.ok .cat-mark { color: var(--primary); font-weight: 800; }
+  .cat-mark { font-size: 14px; color: var(--soft); white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -360,8 +397,8 @@
 const SEP = "\u001F";
 const PROTOCOL_VERSION = 7;
 const MAX_NAME = 20;
-const GAME_TITLES = { eights: "Crazy Eights", dice: "Liar's Dice", defuse: "CLEAN Defuse", impostor: "Impostor", vote: "Vote", telephone: "Telephone", bluff: "Bluff", bid: "Bid", charades: "Charades", heist: "Heist" };
-const PLAYABLE = new Set(["dice", "eights", "impostor", "vote", "telephone", "bluff", "bid", "charades", "defuse", "heist"]); // games this page can draw
+const GAME_TITLES = { eights: "Crazy Eights", dice: "Liar's Dice", defuse: "CLEAN Defuse", impostor: "Impostor", vote: "Vote", telephone: "Telephone", bluff: "Bluff", bid: "Bid", charades: "Charades", heist: "Heist", herd: "Herd", categories: "Categories" };
+const PLAYABLE = new Set(["dice", "eights", "impostor", "vote", "telephone", "bluff", "bid", "charades", "defuse", "heist", "herd", "categories"]); // games this page can draw
 const REJECTED = {
   FULL: "This game is full.",
   VERSION: "This game is on a different version of CLEAN Play.",
@@ -443,6 +480,20 @@ const RULES = {
     "Eights are wild. Play one on anything and name the suit to follow.",
     "Nothing fits? Draw one card. If it fits you may play it; if not, your turn is over.",
     "First to run out of cards wins.",
+  ],
+  herd: [
+    "Eight simple questions, like “Name a pizza topping.” Type the answer you think most people will give.",
+    "Answers stay secret until everyone has one in.",
+    "Matching answers are grouped. Everyone in the biggest group scores a point; a tie for biggest and they all score. Nobody matched? Nobody scores.",
+    "Spelled a bit differently? Anyone can tap two answers to put them together, or split them again, before everyone taps Next.",
+    "Most points after the last question wins.",
+  ],
+  categories: [
+    "Three rounds. Each round gives one letter and six categories, like “A fruit” or “Something in a kitchen”.",
+    "Before the clock runs out, write one answer for each category starting with that letter. Tap Done if you finish early.",
+    "Then everyone's answers are shown. Each answer scores 1 point.",
+    "No point if it starts with the wrong letter, if someone else wrote the same thing, or if more than half the others vote it down.",
+    "Most points after three rounds wins. The host picks the time per round in the lobby.",
   ],
 };
 
@@ -604,6 +655,7 @@ function setGameLook(game) { document.body.className = (PLAYABLE.has(game) ? gam
 function render() {
   // While someone is typing or drawing, other players handing in must not wipe it.
   if (s.screen === "game" && s.game === "telephone" && telephoneKeepWork()) return;
+  if (s.screen === "game" && s.game === "categories" && categoriesKeepWork()) return;
   const app = document.getElementById("app");
   const screen = { join: joinScreen, connecting: connectingScreen, lobby: lobbyScreen, game: gameScreen }[s.screen]();
   app.replaceChildren(...screen);
@@ -719,6 +771,8 @@ function gameScreen() {
   if (s.game === "defuse") return defuseScreen();
   if (s.game === "charades") return charadesScreen();
   if (s.game === "heist") return heistScreen();
+  if (s.game === "herd") return herdScreen();
+  if (s.game === "categories") return categoriesScreen();
   if (s.game === "bid") return bidScreen();
   if (s.game === "bluff") return bluffScreen();
   if (s.game === "impostor") return impostorScreen();
@@ -2036,6 +2090,224 @@ function heistScreen() {
       away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
       v.phase !== "E" && v.phase !== "B" ? heTop(v) : null,
       body),
+    footer.length ? h("footer", null, footer) : null,
+  ].filter(Boolean);
+}
+
+// ---- Herd and Categories: shared text cleaning ----
+/** As the host's clean(): accents and curly quotes made plain, then printable ASCII without separators, capped. */
+function wireText(text, max) {
+  return text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, "\"")
+    .replace(/[\u2013\u2014]/g, "-").replace(/[^ -~]|[;,=|]/g, "").replace(/ +/g, " ").trim().slice(0, max).trim();
+}
+function winnerLine(scores) {
+  const top = Math.max(...scores.map(x => x.points));
+  const winners = scores.filter(x => x.points === top).map(x => x.id);
+  return h("p", { class: "headline" + (winners.includes(s.myId) ? " mine" : "") },
+    winners.length > 1 ? `A tie: ${winners.map(nameOf).join(" and ")}!` : winners[0] === s.myId ? "You win!" : `${nameOf(winners[0])} wins!`);
+}
+function pausedBanner(away) {
+  return away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`);
+}
+
+// ---- Herd (game/Herd.kt HerdView) ----
+const HERD_MAX = 30;
+function decodeHerd(text) {
+  const f = text.split(";");
+  if (f.length !== 12 || !"ARD".includes(f[0])) return null;
+  const list = t => (t ? t.split(",") : []);
+  const pair = p => { const i = p.indexOf("="); return [p.slice(0, i), p.slice(i + 1)]; };
+  return { phase: f[0], round: +f[1], rounds: +f[2], prompt: f[3], order: list(f[4]), answered: list(f[5]), myAnswer: f[6],
+    groups: f[7] ? f[7].split("|").map(g => list(g).map(pair).map(([id, text]) => ({ id, text }))) : [],
+    joined: list(f[8]).map(Number), scoring: list(f[9]), scores: list(f[10]).map(pair).map(([id, n]) => ({ id, points: +n })), next: list(f[11]) };
+}
+
+function herdScreen() {
+  setGameLook("herd");
+  const v = decodeHerd(s.view || "");
+  if (!v) return [h("main", null, h("p", null, "Something went wrong reading the game."))];
+  const away = s.players.filter(p => !p.connected);
+  const paused = away.length > 0 || s.lost;
+  const body = [], footer = [];
+  if (v.phase !== "A") s.herdRound = null;
+  else if (s.herdRound !== v.round) { s.herdRound = v.round; s.herdDraft = v.myAnswer; s.herdError = null; }
+  if (v.phase !== "R") s.herdPick = null;
+
+  if (v.phase === "D") {
+    body.push(winnerLine(v.scores));
+    body.push(h("p", { class: "soft center" }, "Best at thinking like everyone else."));
+    body.push(scoreboard(v, true));
+    body.push(afterGameLine());
+  } else if (v.phase === "A") {
+    body.push(h("p", { class: "soft center" }, `Question ${v.round + 1} of ${v.rounds}`));
+    body.push(h("div", { class: "prompt" }, v.prompt));
+    const submit = () => {
+      const answer = wireText(s.herdDraft || "", HERD_MAX);
+      if (!/[A-Za-z0-9]/.test(answer)) { s.herdError = "Type an answer first."; return render(); }
+      s.herdError = null; s.herdDraft = answer;
+      send("M", `A:${answer}`);
+    };
+    const input = h("input", { id: "herd-answer", maxlength: HERD_MAX, autocomplete: "off", spellcheck: "false",
+      placeholder: "What will most people say?", value: s.herdDraft || "", disabled: paused,
+      oninput: e => { s.herdDraft = e.target.value; }, onkeydown: e => { if (e.key === "Enter") submit(); } });
+    body.push(h("div", { class: "tile" }, h("label", { for: "herd-answer" }, v.myAnswer ? "Change it if you like" : "Your answer"), input));
+    if (s.herdError) body.push(h("p", { class: "error" }, s.herdError));
+    if (v.myAnswer) body.push(h("div", { class: "bluff-mine" }, h("span", { class: "soft" }, "You said: "), h("strong", null, v.myAnswer)));
+    body.push(h("p", { class: "soft center" }, "Don't be clever: give the answer you think the most people will give."));
+    footer.push(h("p", { class: "soft center" }, `${v.answered.length} of ${v.order.length} answers in`));
+    footer.push(h("button", { disabled: paused, onclick: submit }, v.myAnswer ? "Change my answer" : "Send my answer"));
+    if (document.activeElement && document.activeElement.id === "herd-answer") {
+      queueMicrotask(() => { input.focus(); const n = input.value.length; input.setSelectionRange(n, n); });
+    }
+  } else {
+    body.push(h("p", { class: "soft center" }, `Question ${v.round + 1} of ${v.rounds}`));
+    body.push(h("div", { class: "prompt" }, v.prompt));
+    const pick = s.herdPick && v.groups.find(g => g.some(m => m.id === s.herdPick)) ? s.herdPick : null;
+    body.push(h("p", { class: "headline" }, v.scoring.length ? (v.scoring.includes(s.myId) ? "You're with the herd!" : "The herd went another way") : "Nobody matched!"));
+    body.push(h("p", { class: "soft center" }, pick ? "Now tap the answer it matches." : "Same answer spelled differently? Tap one, then the other, to put them together."));
+    body.push(h("div", { class: "choices" }, v.groups.map((g, gi) => {
+      const label = [...new Map(g.map(m => [m.text.toLowerCase(), m.text])).values()].join(" / ");
+      const on = g.some(m => m.id === pick);
+      const scores = g.some(m => v.scoring.includes(m.id));
+      const tap = () => {
+        if (on) s.herdPick = null;
+        else if (pick) { send("M", `J:${pick}:${g[0].id}`); s.herdPick = null; }
+        else s.herdPick = g[0].id;
+        render();
+      };
+      return h("div", { class: "herd-group" + (scores ? " top" : "") },
+        h("button", { class: "choice herd-pick" + (on ? " on" : ""), disabled: paused, onclick: tap },
+          h("span", { class: "herd-count" }, String(g.length)),
+          h("span", { class: "grow" }, h("strong", null, label), h("small", null, g.map(m => nameOf(m.id)).join(", ") + (scores ? " · +1" : "")))),
+        v.joined.includes(gi) && h("button", { class: "text", disabled: paused, onclick: () => send("M", `S:${g[0].id}`) }, "Split"));
+    })));
+    body.push(h("h2", null, "Scores"));
+    body.push(scoreboard(v, false));
+    const waiting = v.next.includes(s.myId);
+    footer.push(h("p", { class: "soft center" }, `${v.next.length} of ${v.order.length} ready · points are counted when everyone taps Next`));
+    footer.push(h("button", { disabled: paused || waiting, onclick: () => send("M", "N") },
+      waiting ? "Waiting for the others…" : v.round + 1 >= v.rounds ? "See the winner" : "Next question"));
+  }
+
+  return [
+    h("main", null, gameBar("herd"), lostBanner(), pausedBanner(away), body),
+    footer.length ? h("footer", null, footer) : null,
+  ].filter(Boolean);
+}
+
+// ---- Categories (game/Categories.kt CategoriesView) ----
+const CAT_MAX = 30;
+const cat = { key: null, round: null, drafts: [], timers: [], clockEl: null, doneEl: null };
+function decodeCategories(text) {
+  const f = text.split(";");
+  if (f.length !== 15 || !"WRD".includes(f[0])) return null;
+  const list = t => (t ? t.split(",") : []);
+  const pairs = t => list(t).map(p => { const [a, b] = p.split("="); return { id: a, points: +b }; });
+  return { phase: f[0], round: +f[1], rounds: +f[2], letter: f[3], categories: f[4].split("|"), order: list(f[5]),
+    secondsLeft: +f[6], seconds: +f[7], done: list(f[8]), mine: f[9].split("|"),
+    board: f[10] ? f[10].split("|").map(row => list(row).map(e => { const p = e.split("="); return { id: p[0], text: p[1], mark: p[2], votes: +p[3] }; })) : [],
+    myVotes: list(f[11]), gained: pairs(f[12]), scores: pairs(f[13]), next: list(f[14]) };
+}
+function catClock(sec) { return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; }
+function catDoneText(v) { return `${v.done.length} of ${v.order.length} done`; }
+function catKey(v) {
+  if (!v || v.phase !== "W") return null;
+  return `${v.round}|${v.done.includes(s.myId)}|${s.lost || s.players.some(p => !p.connected)}`;
+}
+/** While writing, a new view (the clock, someone's Done) only updates the clock and count, so typing is never lost. */
+function categoriesKeepWork() {
+  const v = decodeCategories(s.view || "");
+  const key = catKey(v);
+  if (!key || key !== cat.key || !cat.clockEl || !cat.clockEl.isConnected) return false;
+  cat.clockEl.textContent = catClock(v.secondsLeft);
+  cat.clockEl.classList.toggle("low", v.secondsLeft <= 10);
+  cat.doneEl.textContent = catDoneText(v);
+  return true;
+}
+function catSend(i) {
+  clearTimeout(cat.timers[i]);
+  cat.timers[i] = null;
+  send("M", `A:${i}:${wireText(cat.drafts[i] || "", CAT_MAX)}`);
+}
+
+function categoriesScreen() {
+  setGameLook("categories");
+  const v = decodeCategories(s.view || "");
+  if (!v) return [h("main", null, h("p", null, "Something went wrong reading the game."))];
+  const away = s.players.filter(p => !p.connected);
+  const paused = away.length > 0 || s.lost;
+  const body = [], footer = [];
+  cat.key = catKey(v);
+  if (v.phase !== "W") { cat.round = null; cat.timers.forEach(clearTimeout); cat.timers = []; }
+  else if (cat.round !== v.round) { cat.round = v.round; cat.drafts = v.mine.slice(); }
+
+  if (v.phase === "D") {
+    body.push(winnerLine(v.scores));
+    body.push(h("p", { class: "soft center" }, "Quickest thinker with the rarest answers."));
+    body.push(scoreboard(v, true));
+    body.push(afterGameLine());
+  } else if (v.phase === "W") {
+    const done = v.done.includes(s.myId);
+    cat.clockEl = h("span", { class: "cat-clock" + (v.secondsLeft <= 10 ? " low" : "") }, catClock(v.secondsLeft));
+    body.push(h("div", { class: "cat-top" },
+      h("div", { class: "cat-letter" }, v.letter),
+      h("div", { class: "grow" }, h("div", { class: "soft" }, `Round ${v.round + 1} of ${v.rounds}`), h("strong", null, `Everything starts with ${v.letter}`)),
+      cat.clockEl));
+    const focused = document.activeElement && document.activeElement.id;
+    let refocus = null;
+    v.categories.forEach((c, i) => {
+      const input = h("input", { id: `cat-${i}`, maxlength: CAT_MAX, autocomplete: "off", spellcheck: "false", enterkeyhint: "next",
+        placeholder: `${v.letter}…`, value: cat.drafts[i] || "", disabled: paused,
+        oninput: e => {
+          cat.drafts[i] = e.target.value;
+          clearTimeout(cat.timers[i]);
+          cat.timers[i] = setTimeout(() => catSend(i), 400);
+        },
+        onblur: () => { if (cat.timers[i]) catSend(i); },
+        onkeydown: e => { if (e.key === "Enter") { const n = document.getElementById(`cat-${i + 1}`); if (n) n.focus(); else e.target.blur(); } } });
+      if (focused === `cat-${i}`) refocus = input;
+      body.push(h("div", { class: "cat-field" }, h("label", { for: `cat-${i}` }, c), input));
+    });
+    if (refocus) queueMicrotask(() => { refocus.focus(); const n = refocus.value.length; refocus.setSelectionRange(n, n); });
+    cat.doneEl = h("p", { class: "soft center" }, catDoneText(v));
+    footer.push(cat.doneEl);
+    footer.push(h("button", { class: done ? "tonal" : "", disabled: paused || done, onclick: () => {
+      cat.drafts.forEach((_, i) => { if (cat.timers[i]) catSend(i); });
+      send("M", "F");
+    } }, done ? "✓ Done · edit an answer to keep going" : "Done"));
+  } else {
+    body.push(h("div", { class: "cat-top" },
+      h("div", { class: "cat-letter" }, v.letter),
+      h("div", { class: "grow" }, h("div", { class: "soft" }, `Round ${v.round + 1} of ${v.rounds}`), h("strong", null, "Check the answers"))));
+    body.push(h("p", { class: "soft center" }, "Not a real answer? Tap ✗ to vote it down. It's out if more than half of the others agree."));
+    const half = Math.floor((v.order.length - 1) / 2) + 1;
+    v.categories.forEach((c, i) => {
+      const row = v.board[i] || [];
+      body.push(h("h2", null, c));
+      if (!row.length) { body.push(h("p", { class: "soft" }, "No answers.")); return; }
+      body.push(h("div", { class: "tally" }, row.map(e => {
+        const mine = e.id === s.myId;
+        const iVoted = v.myVotes.includes(`${i}:${e.id}`);
+        const note = { O: "+1", S: "same as someone", L: `not ${v.letter}`, X: "voted down" }[e.mark];
+        const canVote = !mine && e.mark !== "L";
+        return h("div", { class: "cat-row" + (e.mark === "O" ? " ok" : " out") },
+          h("span", { class: "grow" }, h("strong", null, e.text), h("small", null, nameOf(e.id) + (e.votes ? ` · ${e.votes} of ${half} votes to drop` : ""))),
+          h("span", { class: "cat-mark" }, note),
+          canVote && h("button", { class: "text", disabled: paused, onclick: () => send("M", `X:${i}:${e.id}`) }, iVoted ? "Undo" : "✗"));
+      })));
+    });
+    const mineNow = (v.gained.find(x => x.id === s.myId) || { points: 0 }).points;
+    body.push(h("p", { class: "headline" + (mineNow ? " mine" : "") }, `+${mineNow} for you this round`));
+    body.push(h("h2", null, "Scores before this round"));
+    body.push(scoreboard(v, false));
+    const waiting = v.next.includes(s.myId);
+    footer.push(h("p", { class: "soft center" }, `${v.next.length} of ${v.order.length} ready · points are added when everyone taps Next`));
+    footer.push(h("button", { disabled: paused || waiting, onclick: () => send("M", "N") },
+      waiting ? "Waiting for the others…" : v.round + 1 >= v.rounds ? "See the winner" : "Next round"));
+  }
+
+  return [
+    h("main", null, gameBar("categories"), lostBanner(), pausedBanner(away), body),
     footer.length ? h("footer", null, footer) : null,
   ].filter(Boolean);
 }

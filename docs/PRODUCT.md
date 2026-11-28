@@ -222,6 +222,10 @@ lobby to a winner and back, with each phone showing only its own dice.
 | Deep | Submarine operation with possible betrayal |
 | Network | Distributed cybersecurity defense with an insider threat |
 | Case | Cooperative investigation with a hidden guilty participant |
+| Hearts | Traditional trick-taking with private hands; up to 8 players with two decks (D-049) |
+| Treaty | Short negotiation game: private messages, secret orders revealed together (D-049) |
+| Herd | Match the room's most common answer (built, D-049) |
+| Categories | One letter, six categories, a clock; unique answers score (built, D-049) |
 
 Strongest long-term direction: cooperative games with asymmetric information
 and possible hidden adversaries. (*Owner*)
