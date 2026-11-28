@@ -47,7 +47,7 @@ Categories and Herd to be built. Files: `game/Herd.kt`, `game/HerdPrompts.kt`
 their tests, a section each in `assets/web/index.html`, palettes (sky blue,
 chartreuse) in `ui/Theme.kt` and the page, rules and badges in
 `ui/GameScreens.kt`, two entries in `Games.all`. No wire, session, dependency
-or permission change. Hearts and Treaty are backlog only (PRODUCT.md).
+or permission change. Hearts and Treaty are backlog only (PRODUCT.md); Hearts has proposal C1 in PLAN.md.
 Rules as built: Herd — 8 prompts; answers match ignoring case, spaces,
 punctuation, a/an/the and plural s; anyone can join two groups by hand
 ("J:p1:p3") or split a hand-joined group; the biggest group(s) score when
