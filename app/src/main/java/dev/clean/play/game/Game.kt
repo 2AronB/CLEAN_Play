@@ -58,4 +58,15 @@ interface GameState {
 object Games {
     val all: List<GameType> = listOf(CrazyEights, LiarsDice, Defuse, Impostor, Vote, Telephone, Bluff, BidGame, Charades, Heist, Herd, Categories, Hearts, Crew)
     fun byId(id: String): GameType? = all.firstOrNull { it.id == id }
+
+    /**
+     * How Home and the lobby group the games, by what kind of evening they make. Every game
+     * is on exactly one shelf (a test checks); a new game needs a place here too.
+     */
+    val shelves: List<Pair<String, List<GameType>>> = listOf(
+        "Work together" to listOf(Defuse, Crew),
+        "Secret roles" to listOf(Impostor, Heist),
+        "Party games" to listOf(Charades, Telephone, Bluff, Categories, Vote, Herd),
+        "Cards and dice" to listOf(CrazyEights, Hearts, LiarsDice, BidGame),
+    )
 }

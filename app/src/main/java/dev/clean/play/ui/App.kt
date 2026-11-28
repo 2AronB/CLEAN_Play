@@ -53,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -172,6 +173,21 @@ private fun GameTile(game: GameType, selected: Boolean? = null, onClick: (() -> 
     else Surface(modifier = modifier, shape = shape, color = colors.primaryContainer, contentColor = colors.onPrimaryContainer, border = border, content = body)
 }
 
+/** The games in their shelves ([Games.shelves]), each under a small name. */
+@Composable
+private fun GameShelves(tile: @Composable (GameType) -> Unit) {
+    Games.shelves.forEach { (name, games) ->
+        Text(
+            name.uppercase(),
+            Modifier.padding(top = 6.dp).semantics { heading() },
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        games.forEach { tile(it) }
+    }
+}
+
 @Composable
 private fun HowToDialog(gameId: String, onClose: () -> Unit) {
     AlertDialog(
@@ -235,7 +251,7 @@ private fun Home(vm: PlayViewModel) {
             }
         }
         Heading("The games")
-        Games.all.forEach { game -> GameTile(game, onClick = { rules = game.id }) }
+        GameShelves { game -> GameTile(game, onClick = { rules = game.id }) }
         Soft("Tap a game for its rules. The host picks one in the lobby.")
 
         Text(
@@ -294,7 +310,7 @@ private fun Lobby(ui: Ui.Lobby, vm: PlayViewModel, onLeave: () -> Unit) {
         }
 
         Heading("Pick a game")
-        Games.all.forEach { g -> GameTile(g, selected = g.id == ui.gameId, onClick = { vm.selectGame(g.id) }) }
+        GameShelves { g -> GameTile(g, selected = g.id == ui.gameId, onClick = { vm.selectGame(g.id) }) }
         val options = game?.options.orEmpty()
         if (options.isNotEmpty()) {
             // The label sits above the buttons so four of them still fit on a phone.

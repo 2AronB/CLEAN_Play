@@ -1,12 +1,12 @@
 # Continue here
 
-**State on 2026-11-28:** version **0.15.0-cues**, wire protocol 7. Baseline
+**State on 2026-11-28:** version **0.15.1-shelves**, wire protocol 7. Baseline
 approved (D-022). **Browser only since D-047:** one phone hosts in the app
 (**Host a game** is the only button); everyone else scans the lobby's QR code
 and plays in the browser, and the host plays the same page inside the app.
 There is no **Join a game**, no Nearby library, no Bluetooth permission and no
 practice table any more. **The rest of S3 and anything later are not
-authorized.** Decisions: D-001…D-054.
+authorized.** Decisions: D-001…D-055.
 
 Standing rule from the owner: when a branch holds only the agent's own edits
 and all tests pass, merge it into `main` without asking (never push).
@@ -31,6 +31,14 @@ and all tests pass, merge it into `main` without asking (never push).
   locked or another app open (D-042). Permissions: INTERNET, nearby Wi-Fi
   devices (asked at Host; for the host's own network), local network
   (Android 17), Wi-Fi/network state, foreground service, vibrate (D-054). No location.
+
+## Game shelves (2026-11-28, build 0.15.1-shelves, D-055)
+Home and the lobby show the games under four small headings: Work together,
+Secret roles, Party games, Cards and dice (`Games.shelves`; `ShelvesTest` checks
+every game is on exactly one). Checks: 259 tests (1 skipped), 0 failures; lint 0
+errors, 2 warnings as before; Home seen on the emulator (dark theme). The lobby
+uses the same code but was not opened on screen. Owner: say if the shelves or
+their order should change.
 
 ## Sound and vibration cues (2026-11-28, build 0.15.0-cues, D-054)
 Owner: "Cues on, VIBRATE yes". On by default; each phone can turn them off.
