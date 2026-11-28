@@ -61,7 +61,7 @@ least surprising). Answers 1–3 words. Worth a second look before family night:
   real but old-fashioned; nobody uses them in daily life.
 
 ## Content review (2026-11-27)
-All 84 facts were re-checked. The main risk found was a fact where a *fake*
+All 84 facts were re-checked, then 70 more were added (154 in all), held to the same rule. The main risk found was a fact where a *fake*
 answer is also true (e.g. "Sharks have been around longer than ___": "dinosaurs"
 is true too), which ruins the round. 17 facts were replaced and 2 reworded; the
 commit message lists each one and why. The doubtful ones above (sharks, Oxford,
