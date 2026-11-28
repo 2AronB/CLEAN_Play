@@ -867,6 +867,61 @@ knows they can trust. With fewer people the jobs are doubled up instead.
 Not in R1: an "autopilot" for an empty seat that only holds things steady
 (tried only if small Crew games feel crowded).
 
+### Balancing for 2 players and for 8 (owner's worry, 2026-11-27)
+The owner's worry: too much for each person in a small group, too easy in a
+big one. The rule that answers it: **keep each person's work about the same
+at every size, not the ship.** The ship grows and shrinks with the crew.
+
+**Small groups (2–4): a simpler ship, not doubled-up stations.**
+- When two roles sit on one phone, they become **one smaller station**, not
+  both full stations side by side. For example Helm + Ballast is a speed lever
+  and one up/down lever; Engineering + Life support is two power sliders and
+  no separate scrubbers.
+- Some systems are left out until there are people for them. At 2–3 there
+  is no chart (the safe depth band moves less), no decoys and at most one
+  leak at a time.
+- Fewer things happen: events per minute go up with the number of players.
+
+**Big groups (6–8): more to do, more to pass on.**
+- More events, and **two at once** more often (a leak during a patrol), so
+  the crew must split its attention instead of everyone watching one thing.
+- More "together" moments, needing three or four stations instead of two.
+- Splitting roles puts information on a different phone from the control
+  that needs it (only the Navigator sees where the band moves; Helm has to
+  hear it). Every handoff is a chance to slip, and eight people talking in
+  one room is harder than three.
+- **Every role always has something to do:** each has a small ongoing chore
+  (air that must be topped up, decoys to reload, a tank to trim), so nobody
+  stands idle while others play.
+
+**One number per size, set by testing.** Each player count gets its own
+settings (events per minute, how many at once, the depth band's width, the
+air drain, how many controls a station has). They live in one table in the
+rules, like Heist's heat limit by size. Bot trips at every size measure:
+
+| Measure | Target at every size (Normal; first guesses) |
+|---|---|
+| Crew trips won | about 60–75% |
+| Actions each person must make per minute | about the same at 2 and at 8 |
+| Longest time a role has nothing to do | under about 10 s |
+| Times two things need the same person at once | rare at 2–3, common at 7–8 |
+
+Then the host's Easy / Normal / Hard moves everything up or down from there.
+
+**Deep only:** at 4 players the mole is a quarter of the crew, at 8 an
+eighth. The number of Detections the mole needs, and how much the log
+reveals, are set per size too, tuned so the mole wins about a third to a
+half of the time at each size (as Heist was).
+
+**Adjusting during a trip:** not recommended. If leg 2 got easier after a bad
+leg 1, a good crew would feel cheated, and in Deep it would hide the mole's
+work. The difficulty is fixed when the trip starts.
+
+**What testing can and cannot show:** bots measure workload and win rates.
+Only real groups show whether 2 feels frantic and 8 feels dull. The owner's
+first tests are best at 3 players (the smallest Deep is 4) and at the
+largest group available.
+
 ### Deep: the mole (R1b)
 Built on the Heist rules (D-046) so the two feel related, with the ship in
 place of the heist:
@@ -956,6 +1011,9 @@ another skin of the same engine.
 - Owner asked whether roles are a core set plus more with more players, or
   picked with the computer playing the rest. Proposed above: four core
   roles, splits from 5 players, random deal, no computer crew.
+- Owner's worry: too much in small groups, too easy in big ones. Proposed
+  in "Balancing": the ship scales with the crew, settings per size set by
+  bot trips, nothing adjusted mid-trip.
 
 ### Owner's decisions still needed
 1. Roles as in "Roles" (four core, split from 5, dealt at random, no
