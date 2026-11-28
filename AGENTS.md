@@ -120,6 +120,10 @@ and all tests pass, merge it into main without asking.
   and open one browser tab per player; an emulator shows the host's app.
   Real-phone results come only from the owner (docs/TEST-W1.md).
 - Commit locally; push to `origin` (public) only when the owner asks.
+- `game/FuzzTest.kt` plays every game and whole sessions with random players and
+  checks crashes, stale or leaked views and secret choices; a new game needs a
+  `Spec` there. `app/src/test/js/page-check.mjs` draws its saved views with the
+  real page in Node (instructions in the file).
 - Rule/generator tests, real UI navigation, multi-device connection checks and
   human playtesting are separate; report each separately.
 - Device tests run on emulators or devices the owner designates, never by

@@ -1,12 +1,12 @@
 # Continue here
 
-**State on 2026-11-28:** version **0.14.2-polish**, wire protocol 7. Baseline
+**State on 2026-11-28:** version **0.14.3-sweep**, wire protocol 7. Baseline
 approved (D-022). **Browser only since D-047:** one phone hosts in the app
 (**Host a game** is the only button); everyone else scans the lobby's QR code
 and plays in the browser, and the host plays the same page inside the app.
 There is no **Join a game**, no Nearby library, no Bluetooth permission and no
 practice table any more. **The rest of S3 and anything later are not
-authorized.** Decisions: D-001…D-052.
+authorized.** Decisions: D-001…D-053.
 
 Standing rule from the owner: when a branch holds only the agent's own edits
 and all tests pass, merge it into `main` without asking (never push).
@@ -31,6 +31,48 @@ and all tests pass, merge it into `main` without asking (never push).
   locked or another app open (D-042). Permissions: INTERNET, nearby Wi-Fi
   devices (asked at Host; for the host's own network), local network
   (Android 17), Wi-Fi/network state, foreground service. No location.
+
+## Fuzz tests and screen sweep (2026-11-28, build 0.14.3-sweep, D-053)
+Owner asked for long, testable work: (1) stress and secrecy tests for every
+game, then (2) an on-screen check of what nobody had seen.
+**New checks (tests only, no new library):**
+- `game/FuzzTest.kt` plays every game at every table size and setting with
+  sensible players, near misses and junk, clock ticks and removals, and checks
+  after every step: no crash; a refused move or a quiet tick changes no phone's
+  view; views fit the wire (printable ASCII, 16000 chars) and read back as the
+  page reads them; finished stays finished; same seed, same game; secret
+  choices (bids, votes, fakes, passes, Herd/Categories answers, arrest votes)
+  look identical to every other phone; roles and hands reach only their owner
+  (Impostor, Heist officer, Charades word, Defuse rules, Crew stations, hands).
+  `sessions` does the same through HostSession and phones over LocalNetwork
+  with drops, rejoins, removals, End game and restarts: no stale screen ever,
+  nothing moves while paused. Each check was shown to fail on a planted bug.
+- `app/src/test/js/page-check.mjs` (plain Node): with `CLEAN_PAGE_CORPUS`
+  set, FuzzTest saves views; the script runs the real page script in a fake
+  browser on them (31879 views, ~10500 random taps, typing and presses) and
+  flags script errors and screens showing undefined/NaN/null/[object].
+**Fixed:** Hearts let a removed player still move; Hearts kept its seat circle
+across lobbies although seat ids restart at p1 (new `GameType.newTable()`,
+called when a lobby opens); Crew sent every phone the trip log while sailing,
+which named the leak and the faulted channel (now only between legs and at
+the end, which is all the page shows). Page: Herd's scoring group is a whole
+highlighted card; Heist's arrest ballot comes before the heat list; ties read
+"A, B and C"; Telephone names only the last 1–3 still writing; Liar's Dice
+faces fit 320 px; Crew's power rows keep − and + on screen with large text.
+**Seen:** every game at its biggest table (8–12) in dark and light, at 375 px,
+320 px and 375 px with text at 130% (views from the fuzz runs fed to the real
+page); a live 5-player Crew trip won with 3 stars (Ballast, Sonar with the
+chart, a leak patched, a power fault, the leg log between legs); live
+8-player Crew stations (Navigator, Life support, Decoys load and launch);
+emulator: 0.14.3-sweep installed, Herd hosted with two browser players, the
+reveal drawn inside the app. Checks: `:app:testDebugUnitTest :app:assembleDebug
+:app:lintDebug` passed, 256 tests (1 skipped), 0 failures, lint 2 warnings
+(unchanged). **Not seen / known:** real phones; the narrows live; a 320 px
+phone with 130% text still pushes Liar's Dice's bid row slightly wide; one
+brief tab drop during the live Crew trip while the browser pane was hidden
+(rejoined by itself; most likely the pane throttling background tabs).
+Next: vibration and sound cues (PLAN), when the owner chooses on/off by
+default and whether to allow VIBRATE.
 
 ## Game-night polish (2026-11-28, build 0.14.1-polish, page only)
 Owner asked for the games "as cleaned up as you can get" before hosting, no
