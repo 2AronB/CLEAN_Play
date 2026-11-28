@@ -120,7 +120,23 @@ class CrewTest {
         g.run(14.0 + g.tuning.overheadSeconds + 1)
         assertEquals(0, g.detectionsNow)
         assertEquals(-1L, g.patrolAt)
+        // The log is history: not sent while sailing (it would name leaks and faults), shown between legs.
+        assertTrue(g.seen("p0").log.isEmpty())
+        g.setProgress(100.0)
+        g.run(0.25)
+        assertEquals(CrewPhase.BREAK, g.phaseNow)
         assertTrue(g.seen("p0").log.any { it.split('~')[2] == "P" })
+    }
+
+    @Test fun noPhoneIsSentTheLogWhileSailing() {
+        val g = game(5)
+        g.go(5); g.quiet()
+        g.forceLeak()
+        g.run(3.0)
+        g.move(g.owner(Station.DAMAGE), "H:1")
+        g.run(3.5)
+        assertEquals(-1, g.leakNow)
+        ids(5).forEach { assertTrue("$it gets no log mid-leg", g.seen(it).log.isEmpty()) }
     }
 
     @Test fun aLoudCrewIsHeard_andThreeDetectionsLose() {

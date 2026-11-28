@@ -295,6 +295,7 @@ class FuzzTest {
             val parts = if (f[6].isEmpty()) emptyList() else f[6].split('|')
             val allowed = mine + if ('S' in mine) "N" else ""
             parts.firstOrNull { it[0] !in allowed }?.let { "sees ${it.take(12)} without that station (holds $mine)" }
+                ?: if (f[0] == "P" && f[9].isNotEmpty()) "is sent the log while sailing (it names leaks and faults)" else null
         }, stage = { it.take(1) }, steps = 400, seeds = 4),
     )
 

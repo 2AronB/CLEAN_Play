@@ -469,7 +469,9 @@ class CrewState(
         val end = phase == CrewPhase.END
         fun i(x: Double) = x.roundToInt()
         val detail = if (phase == CrewPhase.BRIEF || play) mine.sortedBy { it.ordinal }.mapNotNull { detailOf(it) } else emptyList()
-        val shownLog = if (end) log else log.filter { it.leg == leg }
+        // Not while sailing: the log names the leaking compartment and the faulted channel,
+        // which only Damage control and Engineering see then (R-004). Between legs it is history.
+        val shownLog = if (end) log else if (play) emptyList() else log.filter { it.leg == leg }
         return listOf(
             phase.code.toString(),
             (leg + 1).toString(),
