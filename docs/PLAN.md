@@ -1148,12 +1148,12 @@ turn, timers and alerts, but not what just happened on the table.
   Categories letter spin would be decoration only.)
 - **Herd:** joined answer groups slide together.
 
-### Found along the way: a role tell in Heist (fix recommended now)
+### Found along the way: a role tell in Heist (fixed 2026-11-28, build 0.15.3-roles)
 The undercover cop's role card is drawn in the alert colour
 (`.secret.heist-cop`), while crew cards use the normal colour, so a
 neighbour can tell the cop at a glance when it is open. Impostor's two cards
-already look the same. Recommended: draw every Heist role card the same
-colour. It is a one-line style change and independent of M1.
+already look the same. Owner approved the fix on its own; now every Heist
+role card has the same colour and size (the cop's card was also taller).
 
 ### Building it
 - One shared helper in `index.html` that, given the previous and the new view,
@@ -1168,5 +1168,4 @@ colour. It is a one-line style change and independent of M1.
 
 ### Owner's decisions needed
 1. Approve M1, all six recommended games or only some (which first)?
-2. Fix the Heist role-card colour now, separately?
-3. Include the smaller gains after the six, or leave them out?
+2. Include the smaller gains after the six, or leave them out?

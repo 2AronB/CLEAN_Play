@@ -376,7 +376,9 @@
   .heist-events div { display: flex; gap: 10px; padding: 10px 14px; align-items: baseline; }
   .heist-events div + div { border-top: 1px solid var(--high); }
   .heist-plus { flex: none; min-width: 2em; font-weight: 800; color: var(--error); }
-  .secret.heist-cop { background: var(--alert); color: var(--on-alert); }
+  .secret.heist-role { display: grid; justify-items: center; }
+  .heist-face { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+  .heist-face.ghost { visibility: hidden; }
   .herd-group { display: flex; align-items: center; gap: 4px; border-radius: 22px; }
   .herd-group.top .herd-pick { background: var(--container); color: var(--on-container); }
   .herd-group.top .herd-pick small { color: inherit; }
@@ -2398,14 +2400,18 @@ function heRole(v) {
   const job = v.jobs[s.myId];
   if (!shown) return h("button", { class: "secret hidden", onclick: toggle },
     h("span", { class: "big" }, "• • •"), h("span", null, "Tap to see your role. Keep your screen to yourself."));
-  if (v.cop) return h("button", { class: "secret heist-cop", onclick: toggle },
-    h("span", null, `${job}, and secretly`), h("span", { class: "big" }, "the undercover cop"),
-    h("span", null, `Collect evidence by making the heist sloppy: ${v.target} failed tasks that you set or read the rule for. So far: ${v.evidence}.`),
+  // Every role card has the same colour and size, so a glance from the next seat tells
+  // nothing: the other role's text sits invisibly in the same spot. It is the public
+  // rule text only; a crew phone never has the cop's numbers, so it uses stand-ins.
+  const copFace = [h("span", null, `${job}, and secretly`), h("span", { class: "big" }, "the undercover cop"),
+    h("span", null, `Collect evidence by making the heist sloppy: ${v.target || "3"} failed tasks that you set or read the rule for. So far: ${v.evidence || "0"}.`),
     h("span", null, "Or let the heat hit the limit. Don't get named at the end."),
-    h("span", { class: "soft" }, "Tap to hide."));
-  return h("button", { class: "secret", onclick: toggle },
-    h("span", null, "You are the"), h("span", { class: "big" }, job), h("span", null, "Crew. Pull off the job, and watch for a cop."),
-    h("span", { class: "soft" }, "Tap to hide."));
+    h("span", { class: "soft" }, "Tap to hide.")];
+  const crewFace = [h("span", null, "You are the"), h("span", { class: "big" }, job), h("span", null, "Crew. Pull off the job, and watch for a cop."),
+    h("span", { class: "soft" }, "Tap to hide.")];
+  return h("button", { class: "secret heist-role", onclick: toggle },
+    h("span", { class: "heist-face" }, v.cop ? copFace : crewFace),
+    h("span", { class: "heist-face ghost", "aria-hidden": "true" }, v.cop ? crewFace : copFace));
 }
 function heEvents(v, empty) {
   if (!v.events.length) return h("p", { class: "soft" }, empty);

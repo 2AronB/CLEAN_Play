@@ -1,6 +1,6 @@
 # Continue here
 
-**State on 2026-11-28:** version **0.15.2-options**, wire protocol 7. Baseline
+**State on 2026-11-28:** version **0.15.3-roles**, wire protocol 7. Baseline
 approved (D-022). **Browser only since D-047:** one phone hosts in the app
 (**Host a game** is the only button); everyone else scans the lobby's QR code
 and plays in the browser, and the host plays the same page inside the app.
@@ -31,6 +31,16 @@ and all tests pass, merge it into `main` without asking (never push).
   locked or another app open (D-042). Permissions: INTERNET, nearby Wi-Fi
   devices (asked at Host; for the host's own network), local network
   (Android 17), Wi-Fi/network state, foreground service, vibrate (D-054). No location.
+
+## Heist role cards look alike (2026-11-28, build 0.15.3-roles, page only)
+The cop's open role card was drawn in the alert colour and had more text, so
+a neighbour could spot the cop. Now every Heist role card has the same colour
+and the same size: the other role's public text sits invisibly behind it
+(crew phones use stand-in numbers; they are still never sent the cop's).
+Checks: 259 tests (1 skipped), 0 failures; lint 0 errors, 2 warnings; page
+check over the fuzz views (448 phones, 31,879 views) no problems; in the
+browser pane, cop and crew cards measured equal height and colour at 375 and
+320 px wide. Not checked on a phone. No rule, wire or permission change.
 
 ## Game shelves (2026-11-28, build 0.15.1-shelves, D-055)
 Home and the lobby show the games under four small headings: Work together,
@@ -387,8 +397,7 @@ build, the permission prompt on a fresh install, real phones.
    the biggest group: too frantic, too easy, too quiet? Does real Wi-Fi keep
    up? Then decide on Deep (R1b in docs/PLAN.md, the same ship with a mole).
 6. Decide on M1, pictures and motion that help play (end of docs/PLAN.md,
-   proposed 2026-11-28): which games, and whether to fix the Heist role tell
-   (the cop's role card is a different colour from the crew's) on its own now.
+   proposed 2026-11-28): which games, and whether to add the smaller gains.
 
 ## Notes for whoever works next
 - Security: rejoin keys private (D-027), join code (D-028, D-029). Since
