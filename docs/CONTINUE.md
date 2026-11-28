@@ -65,8 +65,11 @@ crossed out, a vote-down by two of two), a round ended by the clock with an
 un-submitted answer counted, the tie winner screen. Found and fixed on the way:
 Split showed on groups the game matched itself; vote hint wording.
 Not seen: the emulator or real phones, light theme, 5+ players, the app's
-lobby tile and the Time setting row on screen. Content to skim:
-`HerdPrompts.kt`, `CategoriesLists.kt`. Note: port 8099 on this computer was
+lobby tile and the Time setting row on screen. Content: the owner chose not
+to read the lists (it would spoil the games); the agent did a second pass
+instead (2 Herd prompts and 8 categories swapped: too hard for children,
+no clear "herd" answer, or overlapping another category). Replace any that
+fall flat on game night. Note: port 8099 on this computer was
 being hit by a stale tab from another session (join code kept resetting);
 use `CLEAN_PORT` with another port for `ServeForBrowser`.
 
