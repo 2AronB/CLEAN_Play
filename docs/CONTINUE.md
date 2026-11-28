@@ -1,12 +1,12 @@
 # Continue here
 
-**State on 2026-11-28:** version **0.16.5-less-text**, wire protocol 7. Baseline
+**State on 2026-11-28:** version **0.16.6-new-scores**, wire protocol 7. Baseline
 approved (D-022). **Browser only since D-047:** one phone hosts in the app
 (**Host a game** is the only button); everyone else scans the lobby's QR code
 and plays in the browser, and the host plays the same page inside the app.
 There is no **Join a game**, no Nearby library, no Bluetooth permission and no
 practice table any more. **The rest of S3 and anything later are not
-authorized.** Decisions: D-001…D-058.
+authorized.** Decisions: D-001…D-059.
 
 Standing rule from the owner: when a branch holds only the agent's own edits
 and all tests pass, merge it into `main` without asking (never push).
@@ -36,6 +36,22 @@ and all tests pass, merge it into `main` without asking (never push).
 docs/LOOK.md describes the look and lists what a new game must have to be
 accepted (palette, layout, pictures, motion, alike secret screens, checks).
 AGENTS.md points to it. Owner: read it and change any rule you disagree with.
+
+## New scores after each round; who Vote is waiting for (2026-11-28, build 0.16.6-new-scores, D-059)
+Owner: every score screen between rounds shows the totals with this round's
+points already in, and Vote shows who still has to answer or tap Next.
+- Shared `scoreboard()` in the page now shows "+n" beside each player who
+  scored this round. Herd and Categories count points only when everyone taps
+  Next (joins and drop-votes can still change them), so the page adds the
+  pending points to the totals it shows ("Scores before this round" is gone).
+  Vote and Bluff already counted at the reveal; they gain the "+n".
+  Hearts already showed +taken and totals. Page only: no rules or wire change.
+- Vote's answer and Next lines use `waitLine` (names who is missing).
+  `waitLine` now names the missing players while they are at most half the
+  table (or 3), not only up to 3, in every game.
+- Checks run: unit tests, assembleDebug, lintDebug all pass; FuzzTest corpus
+  through page-check.mjs (448 phones, 31,879 views): no problems. Not yet
+  looked at on a phone or emulator.
 
 ## Less text on every screen (2026-11-28, build 0.16.5-less-text, D-058)
 Owner asked to cut every line that doesn't earn its place. Removed or
