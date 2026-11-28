@@ -301,6 +301,8 @@
   dialog::backdrop { background: rgba(0,0,0,0.4); }
   dialog ul { padding-left: 20px; margin: 8px 0 16px; }
   dialog li { margin-bottom: 8px; }
+  .points { padding-left: 20px; margin: 0; }
+  .points li { margin-bottom: 4px; }
   body.defuse {
     --page: #EFF3F7; --raised: #E0E7EE; --high: #D0DAE4; --ink: #151C23; --soft: #47535F; --line: #76838F;
     --primary: #25608F; --on-primary: #FFFFFF; --container: #CDE5FF; --on-container: #001D33;
@@ -1027,9 +1029,8 @@ function joinScreen() {
   return [
     h("main", null,
       h("h1", null, "CLEAN Play"),
-      h("p", { class: "soft" }, "You're joining from the browser. Keep this page open while you play."),
       h("div", { class: "tile" }, h("label", { for: "name" }, "Your name"), name),
-      h("div", { class: "tile" }, h("label", { for: "code" }, "Join code from the host's screen"), code),
+      h("div", { class: "tile" }, h("label", { for: "code" }, "Join code"), code),
       s.message && h("p", { class: "error" }, s.message)),
     h("footer", null, h("button", { onclick: go }, "Join the game")),
   ];
@@ -1050,11 +1051,11 @@ function gameBar(game) {
       onclick: () => { if (s.view == null || s.lost || confirm("Leave? The game pauses for everyone until you come back.")) leave(); } }, "Leave"));
 }
 function afterGameLine() {
-  return HOST_KEY ? null : h("p", { class: "soft center" }, "The host can start another game from their phone.");
+  return HOST_KEY ? null : h("p", { class: "soft center" }, "The host can start another game.");
 }
 
 function lostBanner() {
-  return s.lost && h("div", { class: "banner" }, "Can't reach the host. Ask them to open CLEAN Play on their phone. Reconnecting…");
+  return s.lost && h("div", { class: "banner" }, "Can't reach the host. Reconnecting…");
 }
 
 function lobbyScreen() {
@@ -1070,7 +1071,7 @@ function lobbyScreen() {
       h("div", { class: "players" }, s.players.map(p =>
         h("div", { class: "player" + (p.connected ? "" : " away") },
           h("span", { class: "name" }, p.name + (p.id === s.myId ? " (you)" : "") + (p.host ? " · host" : "")),
-          !p.connected ? h("span", { class: "soft" }, "away") : p.host ? h("span", { class: "soft" }, "starts the game") : p.ready ? h("span", { class: "tick" }, "✓ ready") : h("span", { class: "soft" }, "…")))),
+          !p.connected ? h("span", { class: "soft" }, "away") : p.host ? null : p.ready ? h("span", { class: "tick" }, "✓ ready") : h("span", { class: "soft" }, "…")))),
       h("h2", null, "Tonight's game"),
       h("div", { class: "callout" },
         h("strong", null, title),
@@ -1079,7 +1080,7 @@ function lobbyScreen() {
           : h("span", null, `This page can't show ${title}. Ask the host to pick another game.`)),
       cuesButton()),
     h("footer", null,
-      h("p", { class: "soft center" }, "The host starts the game when everyone is ready."),
+      me && me.ready && h("p", { class: "soft center" }, "Waiting for the host to start"),
       h("button", { class: me && me.ready ? "tonal" : "", onclick: () => send("R", me && me.ready ? "0" : "1") },
         me && me.ready ? "✓ Ready (tap to undo)" : "I'm ready")),
   ];
@@ -1414,25 +1415,25 @@ function impostorScreen() {
     if (v.youAreImpostor) {
       return h("button", { class: "secret" + (shown ? "" : " hidden"), onclick: toggle },
         shown ? [h("span", null, "You are"), h("span", { class: "big" }, "the impostor"), h("span", null, `Category: ${v.category}`),
-          h("span", { class: "soft" }, "Blend in: listen, then say something that fits. Tap to hide.")]
-          : [h("span", { class: "big" }, "• • •"), h("span", null, "Tap to see your word. Keep your screen to yourself.")]);
+          h("span", { class: "soft" }, "Blend in. Tap to hide.")]
+          : [h("span", { class: "big" }, "• • •"), h("span", null, "Tap to see your word")]);
     }
     return h("button", { class: "secret" + (shown ? "" : " hidden"), onclick: toggle },
       shown ? [h("span", null, `${v.category} · the secret word is`), h("span", { class: "big" }, v.word), h("span", { class: "soft" }, "Tap to hide.")]
-        : [h("span", { class: "big" }, "• • •"), h("span", null, "Tap to see your word. Keep your screen to yourself.")]);
+        : [h("span", { class: "big" }, "• • •"), h("span", null, "Tap to see your word")]);
   };
 
   if (v.phase === "C") {
     const imReady = v.ready.includes(s.myId);
     body.push(secret());
-    body.push(h("h2", null, "Say one word each, in this order. Go round twice."));
+    body.push(h("h2", null, "One word each, in order · go round twice"));
     body.push(h("div", { class: "order" }, v.order.map((id, i) => h("div", { class: i === 0 ? "first" : "" }, nameOf(id)))));
     footer.push(h("p", { class: "soft center" }, `${v.ready.length} of ${v.order.length} ready to vote`));
     footer.push(h("button", { class: imReady ? "tonal" : "", disabled: paused, onclick: () => send("M", imReady ? "R:0" : "R:1") },
       imReady ? "✓ Ready to vote (tap to undo)" : "Ready to vote"));
   } else if (v.phase === "V") {
     body.push(h("p", { class: "headline" }, "Who is the impostor?"));
-    body.push(h("p", { class: "soft center" }, v.myVote ? "You can change your vote until everyone has voted." : "Tap a name. Nobody sees votes until all are in."));
+    body.push(h("p", { class: "soft center" }, v.myVote ? "You can still change it" : "Votes stay secret until all are in"));
     body.push(h("div", { class: "choices" }, v.order.filter(id => id !== s.myId).map(id =>
       h("button", { class: "choice" + (v.myVote === id ? " on" : ""), disabled: paused, onclick: () => send("M", `V:${id}`) },
         (v.myVote === id ? "✓ " : "") + nameOf(id)))));
@@ -1717,8 +1718,8 @@ function telephoneScreen() {
       } }, "Hand in my drawing"));
     } else {
       const first = v.step === 0;
-      if (first) body.push(h("p", { class: "center" }, "Write a short phrase for someone to draw: “a cat riding a bicycle”."));
-      else { body.push(h("p", { class: "center" }, "What is this? Describe the drawing in a few words.")); body.push(picture(v.prompt.replace(/^D:/, ""), "The drawing to describe")); }
+      if (first) body.push(h("p", { class: "center" }, "Something to draw, like “a cat on a bike”"));
+      else { body.push(h("p", { class: "center" }, "What is this?")); body.push(picture(v.prompt.replace(/^D:/, ""), "The drawing to describe")); }
       const input = h("input", { maxlength: T_MAX_TEXT, placeholder: first ? "Your phrase" : "It's…", value: tp.text, autocomplete: "off",
         oninput: e => { tp.text = e.target.value; }, onkeydown: e => { if (e.key === "Enter") handIn(); } });
       // Phone keyboards type ’ and accents: turn them into plain letters rather than dropping them.
@@ -1843,13 +1844,13 @@ function bluffScreen() {
       s.bluffError = null; s.bluffDraft = fake;
       send("M", `F:${fake}`);
     };
-    body.push(h("div", { class: "tile" }, h("label", { for: "bluff-fake" }, v.myFake ? "Change your fake if you like" : "Your fake answer"), input));
+    body.push(h("div", { class: "tile" }, h("label", { for: "bluff-fake" }, "Your fake answer"), input));
     const error = s.bluffError
       || (v.notice === "T" ? "That's the real answer! Keep it to yourself and try another." : "")
       || (v.notice === "D" ? "Someone already wrote that one. Try another." : "");
     if (error) body.push(h("p", { class: "error" }, error));
     if (v.myFake) body.push(h("div", { class: "bluff-mine" }, h("span", { class: "soft" }, "Your fake: "), h("strong", null, v.myFake)));
-    if (v.round === 0) body.push(h("p", { class: "soft center" }, "Write a fake the others will believe. +1 for each player it fools; +2 for spotting the truth later."));
+    if (v.round === 0) body.push(h("p", { class: "soft center" }, "+1 for each player your fake fools · +2 for picking the truth"));
     s.bluffKey = bluffKey(v);
     footer.push(h("p", { id: "bluff-count", class: "soft center" }, waitLine(v.written, v.order, "fakes in")));
     footer.push(h("button", { disabled: paused, onclick: submit }, v.myFake ? "Change my fake" : "Send my fake"));
@@ -1957,7 +1958,7 @@ function bidScreen() {
     body.push(h("p", { class: "soft center" }, `Round ${v.round + 1} of ${v.rounds}`));
     body.push(bidPrize(v));
     body.push(h("p", { class: "headline" + (v.myBid ? "" : " mine") }, v.myBid ? `You bid ${v.myBid}` : "Pick a card to bid"));
-    if (v.round === 0) body.push(h("p", { class: "soft center" }, "The highest card that nobody else picked wins the prize. Each card is used once."));
+    if (v.round === 0) body.push(h("p", { class: "soft center" }, "Highest card nobody else picked wins. Each card is used once."));
     body.push(h("div", { class: "bid-hand" }, v.hand.map(c =>
       h("button", { class: "bid-card" + (v.myBid === c ? " on" : ""), disabled: paused, "aria-pressed": v.myBid === c ? "true" : "false",
         onclick: () => send("M", `B:${c}`) }, String(c)))));
@@ -2148,7 +2149,6 @@ function heartsScreen() {
 
   if (v.phase === "S") {
     body.push(h("p", { class: "headline mine" }, "Who is sitting on your left?"));
-    body.push(h("p", { class: "soft center" }, "Passing and turns follow the real table."));
     if (v.seatNote === "C") body.push(h("div", { class: "banner" }, "Those answers made more than one circle. Everyone, answer again."));
     else if (v.seatNote.startsWith("D:")) {
       const [, named, by] = v.seatNote.split(":");
@@ -2334,7 +2334,7 @@ function charadesScreen() {
       body.push(h("button", { class: "text", style: "align-self:center", disabled: paused, onclick: () => send("M", "B") }, "Oops, not guessed yet"));
     } else {
       body.push(h("div", { class: "secret" }, h("span", null, `${v.category} · act this out`), h("span", { class: "big" }, v.word),
-        h("span", { class: "soft" }, "No talking. Keep your screen to yourself.")));
+        h("span", { class: "soft" }, "No talking!")));
       footer.push(h("div", { class: "row" },
         h("button", { class: "tonal grow", disabled: paused, onclick: () => send("M", "K") }, "Skip"),
         h("button", { class: "grow", disabled: paused, onclick: () => send("M", "Y") }, "Got it")));
@@ -2685,15 +2685,15 @@ function heRole(v) {
   const toggle = () => { s.showWord = !s.showWord; render(); };
   const job = v.jobs[s.myId];
   if (!shown) return h("button", { class: "secret hidden", onclick: toggle },
-    h("span", { class: "big" }, "• • •"), h("span", null, "Tap to see your role. Keep your screen to yourself."));
+    h("span", { class: "big" }, "• • •"), h("span", null, "Tap to see your role"));
   // Every role card has the same colour and size, so a glance from the next seat tells
   // nothing: the other role's text sits invisibly in the same spot. It is the public
   // rule text only; a crew phone never has the cop's numbers, so it uses stand-ins.
   const copFace = [h("span", null, `${job}, and secretly`), h("span", { class: "big" }, "the undercover cop"),
-    h("span", null, `Collect evidence by making the heist sloppy: ${v.target || "3"} failed tasks that you set or read the rule for. So far: ${v.evidence || "0"}.`),
-    h("span", null, "Or let the heat hit the limit. Don't get named at the end."),
+    h("span", null, `Make ${v.target || "3"} tasks fail, yours or ones you read the rule for. So far: ${v.evidence || "0"}.`),
+    h("span", null, "Or max out the heat. Don't get named at the end."),
     h("span", { class: "soft" }, "Tap to hide.")];
-  const crewFace = [h("span", null, "You are the"), h("span", { class: "big" }, job), h("span", null, "Crew. Pull off the job, and watch for a cop."),
+  const crewFace = [h("span", null, "You are the"), h("span", { class: "big" }, job), h("span", null, "Pull off the job. Watch for a cop."),
     h("span", { class: "soft" }, "Tap to hide.")];
   return h("button", { class: "secret heist-role", onclick: toggle },
     h("span", { class: "heist-face" }, v.cop ? copFace : crewFace),
@@ -2738,16 +2738,18 @@ function heistScreen() {
     body.push(heRole(v));
     body.push(h("div", { class: "tile" },
       h("strong", null, "How it goes"),
-      h("span", null, "Three stages. In each, your phone shows a task with a light and a number. The rule for it is on someone else's phone: tell them what you see, then set what they say."),
-      h("span", null, `Mistakes and faults add heat. ${v.limit} heat and the police arrive.`),
-      h("span", null, "There may be an undercover cop among you. Or not.")));
+      h("ul", { class: "points" },
+        h("li", null, "Three stages. Each gives you a task, a light and a number."),
+        h("li", null, "Your task's rule is on someone else's phone: tell them what you see, set what they say."),
+        h("li", null, `Mistakes add heat. ${v.limit} heat and the police arrive.`),
+        h("li", null, "Maybe there's an undercover cop. Maybe not."))));
     const imReady = v.ready.includes(s.myId);
     footer.push(h("p", { class: "soft center" }, `${v.ready.length} of ${active.length} ready`));
     footer.push(h("button", { class: imReady ? "tonal" : "", disabled: paused, onclick: () => send("M", imReady ? "R:0" : "R:1") },
       imReady ? "✓ Ready (tap to undo)" : "Ready: start the clock"));
   } else if (v.phase === "P") {
     if (out) {
-      body.push(h("div", { class: "callout" }, h("strong", null, "You've been arrested."), "The crew covers your task. Watch, and keep your thoughts to yourself."));
+      body.push(h("div", { class: "callout" }, h("strong", null, "You've been arrested."), "The crew covers your task. Watch quietly."));
     } else if (v.task) {
       const t = v.task;
       const light = HE_LIGHTS[t.light];
@@ -2758,7 +2760,7 @@ function heistScreen() {
           h("span", { class: "heist-light", style: `background:${light ? light[1] : "#999"}` }),
           h("span", null, light ? light[0] : ""), h("strong", null, t.number)),
         done ? h("p", { class: t.state === "y" ? "tick" : "error" }, t.state === "y" ? "✓ Set. Nice work." : t.state === "n" ? `✗ Wrong. Heat +1.` : "✗ Out of time. Heat +1.")
-          : h("p", { class: "soft" }, "Say your task out loud. Whoever holds its rule asks for your light and number, then tells you the setting."),
+          : h("p", { class: "soft" }, "Say your task out loud. Whoever holds its rule tells you the setting."),
         h("div", { class: "heist-options" }, t.options.map((o, i) => h("button", {
           class: "choice" + (t.set === i ? " on" : ""), disabled: paused || done, onclick: () => send("M", `S:${i}`) }, o)))));
     }
@@ -2768,7 +2770,7 @@ function heistScreen() {
       body.push(h("div", { class: "tile heist-rule" },
         h("small", null, `The rule you hold · for ${nameOf(r.owner)} (${v.jobs[r.owner]})`),
         h("h2", null, `${r.task} · ${r.tool}`),
-        h("p", { class: "soft" }, st === "w" ? "Ask them for their light and number. The first line that fits is the answer." : st === "y" ? "✓ They set it." : "✗ That one went wrong."),
+        h("p", { class: "soft" }, st === "w" ? "Ask for their light and number. The first line that fits is the answer." : st === "y" ? "✓ They set it." : "✗ That one went wrong."),
         h("div", { class: "heist-lines" }, r.lines.map(l => h("div", null, h("span", null, heCond(l.cond)), h("strong", null, l.set))))));
     }
     body.push(h("h2", null, "The crew"));
@@ -2791,7 +2793,7 @@ function heistScreen() {
       body.push(h("p", { class: "headline" }, `${nameOf(v.vote.caller)} called a vote`));
       if (out) body.push(h("p", { class: "soft center" }, "You're out: you don't vote."));
       else {
-        body.push(h("p", { class: "soft center" }, "More than half on one person arrests them. You can change your vote until everyone has voted."));
+        body.push(h("p", { class: "soft center" }, "More than half on one person arrests them."));
         body.push(h("div", { class: "choices" },
           h("button", { class: "choice" + (v.myVote === "-" ? " on" : ""), disabled: paused, onclick: () => send("M", "A:-") }, (v.myVote === "-" ? "✓ " : "") + "I trust my team"),
           active.filter(id => id !== s.myId).map(id => h("button", { class: "choice" + (v.myVote === id ? " on" : ""), disabled: paused,
@@ -2819,7 +2821,7 @@ function heistScreen() {
     body.push(h("p", { class: "headline" }, "Was there a cop?"));
     if (out) body.push(h("p", { class: "soft center" }, "You're out: you don't vote."));
     else {
-      body.push(h("p", { class: "soft center" }, "Most votes decide; a tie means “no cop”. Name the cop and the crew wins. Name someone innocent and everyone goes down."));
+      body.push(h("p", { class: "soft center" }, "A tie means “no cop”. Name someone innocent and everyone goes down."));
       body.push(h("div", { class: "choices" },
         h("button", { class: "choice" + (v.myVote === "-" ? " on" : ""), disabled: paused, onclick: () => send("M", "F:-") }, (v.myVote === "-" ? "✓ " : "") + "There was no cop"),
         v.order.filter(id => id !== s.myId).map(id => h("button", { class: "choice" + (v.myVote === id ? " on" : ""), disabled: paused,
@@ -2949,10 +2951,10 @@ function herdScreen() {
     const input = h("input", { id: "herd-answer", maxlength: HERD_MAX, autocomplete: "off", spellcheck: "false",
       placeholder: "What will most people say?", value: s.herdDraft || "", disabled: paused,
       oninput: e => { s.herdDraft = e.target.value; }, onkeydown: e => { if (e.key === "Enter") submit(); } });
-    body.push(h("div", { class: "tile" }, h("label", { for: "herd-answer" }, v.myAnswer ? "Change it if you like" : "Your answer"), input));
+    body.push(h("div", { class: "tile" }, h("label", { for: "herd-answer" }, "Your answer"), input));
     if (s.herdError) body.push(h("p", { class: "error" }, s.herdError));
     if (v.myAnswer) body.push(h("div", { class: "bluff-mine" }, h("span", { class: "soft" }, "You said: "), h("strong", null, v.myAnswer)));
-    if (v.round === 0) body.push(h("p", { class: "soft center" }, "Don't be clever: give the answer you think the most people will give."));
+    if (v.round === 0) body.push(h("p", { class: "soft center" }, "Don't be clever: say what most people will."));
     s.herdKey = herdKey(v);
     footer.push(h("p", { id: "herd-count", class: "soft center" }, waitLine(v.answered, v.order, "answers in")));
     footer.push(h("button", { disabled: paused, onclick: submit }, v.myAnswer ? "Change my answer" : "Send my answer"));
@@ -2964,7 +2966,7 @@ function herdScreen() {
     body.push(h("div", { class: "prompt" }, v.prompt));
     const pick = s.herdPick && v.groups.find(g => g.some(m => m.id === s.herdPick)) ? s.herdPick : null;
     body.push(h("p", { class: "headline" }, v.scoring.length ? (v.scoring.includes(s.myId) ? "You're with the herd!" : "The herd went another way") : "Nobody matched!"));
-    body.push(h("p", { class: "soft center" }, pick ? "Now tap the answer it matches." : "Same answer spelled differently? Tap one, then the other, to put them together."));
+    body.push(h("p", { class: "soft center" }, pick ? "Now tap the answer it matches." : "Same answer, different spelling? Tap both to join them."));
     body.push(h("div", { class: "choices" }, v.groups.map((g, gi) => {
       const label = [...new Map(g.map(m => [m.text.toLowerCase(), m.text])).values()].join(" / ");
       const on = g.some(m => m.id === pick);
@@ -2984,7 +2986,7 @@ function herdScreen() {
     body.push(h("h2", null, "Scores"));
     body.push(scoreboard(v, false));
     const waiting = v.next.includes(s.myId);
-    footer.push(h("p", { class: "soft center" }, waitLine(v.next, v.order, "ready") + " · points count when everyone taps Next"));
+    footer.push(h("p", { class: "soft center" }, waitLine(v.next, v.order, "ready")));
     footer.push(h("button", { disabled: paused || waiting, onclick: () => send("M", "N") },
       waiting ? "Waiting for the others…" : v.round + 1 >= v.rounds ? "See the winner" : "Next question"));
   }
@@ -3083,7 +3085,7 @@ function categoriesScreen() {
     body.push(h("div", { class: "cat-top" },
       h("div", { class: "cat-letter" }, v.letter),
       h("div", { class: "grow" }, h("div", { class: "soft" }, `Round ${v.round + 1} of ${v.rounds}`), h("strong", null, "Check the answers"))));
-    body.push(h("p", { class: "soft center" }, "Not a real answer? Tap ✗ to vote it down. It's out if more than half of the others agree."));
+    body.push(h("p", { class: "soft center" }, "Not a real answer? Tap ✗. More than half the others drops it."));
     const half = Math.floor((v.order.length - 1) / 2) + 1;
     v.categories.forEach((c, i) => {
       const row = v.board[i] || [];
@@ -3105,7 +3107,7 @@ function categoriesScreen() {
     body.push(h("h2", null, "Scores before this round"));
     body.push(scoreboard(v, false));
     const waiting = v.next.includes(s.myId);
-    footer.push(h("p", { class: "soft center" }, `${v.next.length} of ${v.order.length} ready · points are added when everyone taps Next`));
+    footer.push(h("p", { class: "soft center" }, `${v.next.length} of ${v.order.length} ready`));
     footer.push(h("button", { disabled: paused || waiting, onclick: () => send("M", "N") },
       waiting ? "Waiting for the others…" : v.round + 1 >= v.rounds ? "See the winner" : "Next round"));
   }
@@ -3240,7 +3242,7 @@ function crewHold(label, code, progress, enabled) {
   crewOn(v => { fill.style.width = progress(v) + "%"; if (enabled) { b.disabled = crewPaused() || !enabled(v); if (b.disabled) up(); } });
   return b;
 }
-function crewOnly(...children) { return h("div", { class: "crew-only" }, h("small", null, "Only your phone sees this"), children); }
+function crewOnly(...children) { return h("div", { class: "crew-only" }, h("small", null, "Only you see this"), children); }
 function crewSay(fn) { const el = h("div", { class: "say" }); crewOn(v => { const [text, bad] = fn(v); el.textContent = text; el.classList.toggle("bad", !!bad); }); return el; }
 
 function crewHelm(rudder) {
@@ -3466,9 +3468,11 @@ function crewScreen() {
       body.push(h("div", { class: "crew-station" }, h("h2", null, CREW_NAMES[c]), h("span", null, CREW_ABOUT[c]),
         chart && h("span", null, CREW_ABOUT.N)));
     }
-    body.push(h("p", { class: "soft" }, "Everyone sees the same meters. Your own system's details are only on your phone, so say what you see."));
     body.push(h("h2", null, "Who has what"), crewWho(v));
-    body.push(h("p", { class: "soft" }, "Three legs. Reach the end of each before the air or hull runs out. A patrol overhead hears anything louder than the line on the Noise bar: three detections and the hunter finds you."));
+    body.push(h("ul", { class: "points" },
+      h("li", null, "Same meters on every phone. Your system's details are only on yours: say what you see."),
+      h("li", null, "Three legs. Don't run out of air or hull."),
+      h("li", null, "Patrol overhead? Stay under the Noise line. Heard three times and the hunter finds you.")));
     readyButton("Ready to dive");
   } else if (v.phase === "P") {
     body.push(crewTop());
@@ -3476,7 +3480,7 @@ function crewScreen() {
   } else if (v.phase === "L") {
     body.push(crewTop());
     body.push(h("p", { class: "headline" }, `Leg ${v.leg} done`));
-    body.push(h("p", { class: "soft center" }, "Leaks and patrols are behind you. You top up some power and air before the next leg."));
+    body.push(h("p", { class: "soft center" }, "Leaks and patrols cleared. Power and air topped up."));
     if (v.log.length) body.push(h("div", { class: "crew-log" }, v.log.map(e => crewLogLine(e, false))));
     readyButton(`Start leg ${v.leg + 1}`);
   } else {

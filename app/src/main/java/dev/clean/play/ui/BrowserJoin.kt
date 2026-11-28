@@ -47,8 +47,8 @@ internal fun BrowserJoinCard(browser: Ui.Browser, joinCode: String, vm: PlayView
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Everyone joins from their phone", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Soft("Scan with the camera. iPhone or Android, no app needed.")
+                    Text("Scan to join", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Soft("Any phone camera. No app needed.")
                 }
                 TextButton(onClick = { open = !open }) { Text(if (open) "Hide" else "Show code") }
             }
@@ -57,8 +57,7 @@ internal fun BrowserJoinCard(browser: Ui.Browser, joinCode: String, vm: PlayView
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("A VPN is on", fontWeight = FontWeight.Bold)
                         Text(
-                            "While a VPN app covers CLEAN Play, Android blocks other phones from reaching this game. " +
-                                "Pause the VPN, or exclude CLEAN Play in the VPN app's settings, then try again.",
+                            "Other phones can't reach this game. Pause the VPN, or exclude CLEAN Play in its settings.",
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
@@ -83,7 +82,7 @@ internal fun BrowserJoinCard(browser: Ui.Browser, joinCode: String, vm: PlayView
                 }
                 else -> {
                     PageCode(browser)
-                    if (browser.pageUrl != null) Soft("They need to be on the same Wi-Fi as you.", center = true)
+                    if (browser.pageUrl != null) Soft("Same Wi-Fi as you.", center = true)
                     CantReach()
                     StayOpen()
                     when (spot) {
@@ -123,7 +122,7 @@ private fun PageCode(browser: Ui.Browser) {
 @Composable
 private fun StayOpen() {
     Text(
-        "Keep this game open. Locking the phone or switching apps is fine; closing the game ends it for everyone.",
+        "Locking the phone is fine. Closing the game ends it.",
         Modifier.fillMaxWidth(),
         style = MaterialTheme.typography.bodySmall,
         fontWeight = FontWeight.Bold,
@@ -139,7 +138,7 @@ private fun StayOpen() {
 @Composable
 private fun CantReach() {
     Soft(
-        "\"Site can't be reached\" on an Android? In its Settings > Apps > Chrome > Permissions, allow Nearby devices, then scan again.",
+        "\"Site can't be reached\" on Android? Allow Chrome's Nearby devices permission.",
         center = true,
     )
 }

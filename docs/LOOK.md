@@ -30,6 +30,8 @@ the screen that move just enough to show what happened.
 - One **headline** says what is happening or what you must do ("Your turn",
   "Who is the impostor?"). When it is about *you*, it is in the game's main
   colour (`.headline.mine`).
+- No line that repeats what a title or button already says (D-058). Several
+  points of explanation are a short `.points` list, never a paragraph.
 - Supporting lines are short and soft (`.soft`). Rules and long explanations
   live behind **? Rules** or a fold ("How to read these"), not in play.
 - Waiting is shown as a count that names the last few: "Waiting for you and

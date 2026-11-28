@@ -224,7 +224,7 @@ class PlayViewModel(app: Application) : AndroidViewModel(app) {
             status is WebHostTransport.Status.Failed -> "${status.reason} Other players can't join this game."
             status !is WebHostTransport.Status.Running -> "Starting…"
             spot is LocalHotspot.State.On && address == null -> "Waiting for this phone's network to start…"
-            address == null -> "This phone isn't on Wi-Fi. Join the room's Wi-Fi, or make a network from this phone."
+            address == null -> "This phone isn't on Wi-Fi. Join one, or make one below."
             else -> null
         }
         val port = (status as? WebHostTransport.Status.Running)?.port

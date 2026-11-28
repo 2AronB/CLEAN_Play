@@ -11,8 +11,8 @@ android {
         // D-020: Android 13+, so the app never needs a location permission for nearby play.
         minSdk = 33
         targetSdk = 37
-        versionCode = 29
-        versionName = "0.16.4-crew-telephone-motion"
+        versionCode = 30
+        versionName = "0.16.5-less-text"
     }
     buildFeatures { compose = true }
     compileOptions {

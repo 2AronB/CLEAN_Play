@@ -1,12 +1,12 @@
 # Continue here
 
-**State on 2026-11-28:** version **0.16.4-crew-telephone-motion**, wire protocol 7. Baseline
+**State on 2026-11-28:** version **0.16.5-less-text**, wire protocol 7. Baseline
 approved (D-022). **Browser only since D-047:** one phone hosts in the app
 (**Host a game** is the only button); everyone else scans the lobby's QR code
 and plays in the browser, and the host plays the same page inside the app.
 There is no **Join a game**, no Nearby library, no Bluetooth permission and no
 practice table any more. **The rest of S3 and anything later are not
-authorized.** Decisions: D-001…D-057.
+authorized.** Decisions: D-001…D-058.
 
 Standing rule from the owner: when a branch holds only the agent's own edits
 and all tests pass, merge it into `main` without asking (never push).
@@ -20,7 +20,7 @@ and all tests pass, merge it into `main` without asking (never push).
   Herd (3–12), Categories (2–12; Time per round 90 s/2 min/3 min, D-049)
   Hearts (3–8; Play to 25/50/75/100, D-050) and Crew (2–8, Easy/Normal/Hard, D-051).
 - Start screen: name, the game tiles (tap for rules), **Host a game**.
-  Lobby: the "Everyone joins from their phone" card, open by default (QR code,
+  Lobby: the "Scan to join" card, open by default (QR code,
   address, join code with New code, "make a network from this phone"), players
   with Remove, game tiles, difficulty, Start game. The host needs no Ready.
 - Game screen in the app: a one-line bar (name, **? Rules**, **⋮** with End
@@ -36,6 +36,18 @@ and all tests pass, merge it into `main` without asking (never push).
 docs/LOOK.md describes the look and lists what a new game must have to be
 accepted (palette, layout, pictures, motion, alike secret screens, checks).
 AGENTS.md points to it. Owner: read it and change any rule you disagree with.
+
+## Less text on every screen (2026-11-28, build 0.16.5-less-text, D-058)
+Owner asked to cut every line that doesn't earn its place. Removed or
+shortened: Home's "everyone else joins…" line, the join page's "You're
+joining from the browser…" line, "Keep your screen to yourself" on secret
+cards, "you can change your vote until…", "points count when everyone taps
+Next", the lobby's "The host starts the game…" (now "Waiting for the host to
+start" once you're ready), the VPN, Chrome and stay-open notes. Heist's and
+Crew's opening paragraphs are now short bullet lists (`.points`). Rules
+behind **? Rules** are unchanged. Checks run: unit tests, assembleDebug,
+lintDebug all pass; FuzzTest corpus through page-check.mjs (448 phones,
+31,879 views): no problems. Not yet looked at on a phone or emulator.
 
 ## M1 pictures and motion: Crew and Telephone (2026-11-28, build 0.16.4-crew-telephone-motion, D-056)
 Last two games of M1; **M1 is now built** (all six games). Built by two

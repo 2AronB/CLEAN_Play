@@ -225,7 +225,6 @@ private fun Home(vm: PlayViewModel) {
             Button(onClick = { withPermissions(vm::host) }, enabled = hasName, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
                 Text("Host a game", style = MaterialTheme.typography.titleMedium)
             }
-            Soft("Everyone else joins from their phone's camera and browser: no app needed.", Modifier.fillMaxWidth())
         },
     ) {
         Column(Modifier.padding(top = 12.dp)) {
@@ -242,7 +241,7 @@ private fun Home(vm: PlayViewModel) {
         )
         if (denied) {
             Tile {
-                Text("CLEAN Play needs the \"Nearby devices\" permission so other phones can reach this one in the room. It is not used for anything else.")
+                Text("Allow \"Nearby devices\" so other phones can reach this one. It's used for nothing else.")
                 OutlinedButton(onClick = {
                     context.startActivity(
                         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
@@ -252,7 +251,7 @@ private fun Home(vm: PlayViewModel) {
         }
         Heading("The games")
         GameShelves { game -> GameTile(game, onClick = { rules = game.id }) }
-        Soft("Tap a game for its rules. The host picks one in the lobby.")
+        Soft("Tap a game for its rules.")
 
         Text(
             "No accounts, no ads, no tracking. Privacy ›",
@@ -334,7 +333,7 @@ private fun ChosenGameExtras(game: GameType, ui: Ui.Lobby, vm: PlayViewModel, on
             }
             if (game.id == LiarsDice.id && ui.option == 0) {
                 val n = ui.players.size
-                Soft(if (n < 2) "Auto: 5 dice each for 2–3 players, 4 for 4–5, 3 for 6–8." else "Auto: ${LiarsDice.startDice(n, 0)} dice each for $n players (5 for 2–3, 4 for 4–5, 3 for 6–8).")
+                Soft(if (n < 2) "Auto: fewer dice at bigger tables." else "Auto: ${LiarsDice.startDice(n, 0)} dice each.")
             }
         }
         TextButton(onClick = onRules) { Text("How to play ${game.title}") }
@@ -423,7 +422,7 @@ private fun PlayerRow(player: Player, isMe: Boolean, canRemove: Boolean, onRemov
             )
             Text(
                 when {
-                    !player.connected -> "Disconnected — waiting for them to rejoin"
+                    !player.connected -> "Away"
                     player.ready -> "Ready"
                     else -> "Not ready"
                 },
