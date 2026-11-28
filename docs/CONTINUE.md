@@ -149,6 +149,8 @@ build, the permission prompt on a fresh install, real phones.
    tested app joining and the practice table, which D-047 removed.
 2. Review the agent's choices when convenient: D-035–D-040, D-044, D-046, D-047.
 3. Agree or change the order in docs/PLAN.md "Next steps".
+4. Hearts proposal C1 (docs/PLAN.md, end): approve or change it, and answer
+   its three questions (seat question, pass 2 at 7–8, targets). Not built.
 
 ## Notes for whoever works next
 - Security: rejoin keys private (D-027), join code (D-028, D-029). Since

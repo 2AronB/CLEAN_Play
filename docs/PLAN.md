@@ -574,3 +574,133 @@ Built as written above, with these details settled while building:
 
   Bots are not people: the first real games decide whether to move it again.
 
+
+## Proposal: Hearts (C1 — proposed 2026-11-27, not approved)
+
+**Owner's ask (2026-11-27):** a Hearts proposal for 3–8 players, shooting the
+moon in, played to a points total with the total as a lobby setting (lower
+means shorter). PRODUCT's backlog category "Cards" (traditional card games
+with private hands). Traditional game, so the rules are settled; the rules
+text on our page is written in our own words.
+
+Why phones help: your hand is private; the pass is chosen by everyone at
+once and nobody sees what is coming until it arrives; the phone enforces
+follow-suit and "hearts not broken", and keeps score, so nobody needs paper.
+
+### The standard four-player game
+- 52 cards, 13 each. Lowest score wins.
+- **Pass** 3 cards before each round, in a fixed cycle: **left, right,
+  across, hold** (no pass), then again from left.
+- The holder of the **2♣** leads it to the first trick. Follow suit if you
+  can; otherwise play anything. Highest card of the led suit wins the trick
+  and leads the next. No trumps.
+- **First trick:** no hearts and no Q♠ unless your hand has nothing else.
+- **Hearts are not led** until a heart has been played on an earlier trick
+  ("broken"), unless you hold only hearts. The Q♠ does not break hearts.
+- **Points:** each heart 1, the Q♠ 13 (26 a round).
+- **Shooting the moon:** take all 13 hearts and the Q♠ and everyone else
+  gets 26 instead of you getting 26.
+- The game ends after the round in which someone reaches the target.
+  Lowest total wins; a tie for lowest shares the win.
+
+### Changes for 3 and 5–8 players (the usual one-deck way)
+Take out just enough low cards that the deck deals evenly. Never take out
+hearts, the Q♠ or the 2♣, so a round is still worth 26 and the 2♣ still
+leads.
+
+| Players | Cards out | Each holds | Pass cycle | Cards passed |
+|---|---|---|---|---|
+| 3 | 2♦ | 17 | left, right, hold | 3 |
+| 4 | none | 13 | left, right, across, hold | 3 |
+| 5 | 2♦ 2♠ | 10 | left, right, hold | 3 |
+| 6 | 2♦ 2♠ 3♦ 3♠ | 8 | left, right, across, hold | 3 |
+| 7 | 2♦ 2♠ 3♦ | 7 | left, right, hold | 2 |
+| 8 | 2♦ 2♠ 3♦ 3♠ | 6 | left, right, across, hold | 2 |
+
+- "Across" only exists with an even number of players (the person straight
+  opposite), so odd tables cycle left, right, hold.
+- Recommended: pass 2 instead of 3 at 7–8, where hands are only 7 or 6
+  cards (passing half your hand takes the skill out of it). Agent's choice;
+  easy to change.
+- The phone says which cards were taken out ("2♦ and 2♠ are out this game").
+- Big tables are more luck and more points per hand for whoever gets
+  unlucky, which suits a family table. Alternative not recommended: two decks
+  at 6–8 (two Q♠s, ties between identical cards, 104 cards) — more rules to
+  explain for little gain.
+
+### Seats: who is on your left
+Pass directions only make sense if the phone knows the real seating. Turn
+order today is the lobby's join order, which rarely matches the table.
+- Before the first deal, every phone asks **"Who is sitting on your left?"**
+  with the other players' names. Everyone answers at once. One answer each is
+  enough: if each person names their left neighbour, everyone's right
+  neighbour follows.
+- When the answers make one circle, the phone shows it ("Going round: Sam →
+  Alex → Jo → …") and the deal starts. If they do not (two people named the
+  same person, or the answers make two small circles), it says which answers
+  clash ("Alex and Jo both said Sam") and asks just those players again.
+- **Play again** keeps the seats; a **Change seats** button on the results
+  screen asks again.
+- This is a step inside Hearts, so lobby and network code do not change. If
+  it works well, other turn-based games could use it later (not proposed now).
+
+### The setting and how long it takes
+Lobby setting **Play to: 50, 75, 100** (100 default), saved as a last-used
+setting like the others. A round puts 26 points on the table, so lower
+targets mean fewer rounds. Rough guess, to be checked with bot games before
+it ships: at four players a round takes 3–5 minutes and 100 points about
+8–12 rounds (30–50 minutes); 50 about half that.
+
+### What each phone shows (R-004)
+- Your own hand only, sorted by suit; cards you cannot legally play are
+  dimmed ("follow ♦" / "hearts not broken yet" / "no points on the first
+  trick").
+- Pass: choose cards, Pass button, then "waiting for 3 more". The cards you
+  receive are sent only to you, after everyone has passed.
+- The trick in the middle, with each card next to the name of who played it,
+  placed left / across / right as the seats say; whose turn it is; the last
+  trick (tap to see it again); how many cards each player holds.
+- This round's points taken by each player, and the running totals.
+  Recommended for a casual table (everyone saw the cards fall anyway).
+- Round end: each player's points this round, a "shot the moon!" line when it
+  happens, totals, and Next round (everyone taps, like Bid).
+- Never another player's hand or passed cards.
+
+### Building it
+- `game/Hearts.kt` (rules, seeded deal), reusing the card and suit types from
+  Crazy Eights; a Hearts section in `app/src/main/assets/web/index.html`
+  (reusing the Crazy Eights card drawing); a palette; one line in
+  `Games.all`; rules text. Uses the one-setting support (D-036). No lobby,
+  network or wire change; protocol stays 7. No new permission, library or
+  service.
+- A dropped player pauses the game as usual. If the host removes a player,
+  the game ends showing the totals so far (their cards cannot be dealt
+  fairly to others mid-round).
+- Tests: deck size and cards out for 3–8; every hand the same size; pass
+  cycle per table size; follow suit; first-trick and hearts-broken rules,
+  including the "nothing else to play" exceptions; trick winner; 26 points a
+  round; moon; game end and shared wins; seat answers that make one circle,
+  two circles or a clash; no phone's view holds another hand or another
+  player's passed cards; same seed, same game.
+- Bot games (random legal play) at 3–8 players for each target, to replace
+  the time guess above with numbers.
+- Check on the emulator and with several browser tabs (`tools/ServeForBrowser`).
+  Whether it is fun is only known at a real table.
+
+### Not in C1
+Two-deck Hearts; jack of diamonds (−10) and other house rules; choosing to
+take −26 when shooting the moon; a seat step for the other games; bots to
+fill empty seats.
+
+### Owner's answers so far (2026-11-27)
+- 3–8 players; shooting the moon in; play to points, the target a setting
+  (100 seems reasonable).
+- Owner asked whether players can pick who is on their left and right:
+  proposed above as one "who is on your left" question.
+
+### Decisions needed from the owner
+1. Is the seat question (each person names who is on their left) the way
+   you want seating to work?
+2. Pass 2 cards at 7–8 players, or keep 3 everywhere?
+3. Targets 50 / 75 / 100 — or a different set (for example 25 for a quick
+   game)?
