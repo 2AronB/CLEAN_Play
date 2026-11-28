@@ -372,6 +372,11 @@ class FuzzTest {
         }
     }
 
+    /** With CLEAN_PAGE_CORPUS set, views are saved for app/src/test/js/page-check.mjs to draw. */
+    private val corpus = System.getenv("CLEAN_PAGE_CORPUS")?.let { java.io.File(it).apply { mkdirs() } }
+
+    private fun json(text: String) = "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
     private fun runOne(spec: Spec, n: Int, option: Int, seed: Long) {
         val all = ids(n)
         val r = Random(seed * 7919 + n * 31 + option)
@@ -383,73 +388,89 @@ class FuzzTest {
         var before = views(state, players)
         before.forEach { (id, v) -> checkView(spec, "$tag start", id, v, state) }
         var wasOver = state.over
-
-        for (stepNo in 0 until spec.steps + 80 * n) {
-            val where = "$tag step $stepNo"
-            val roll = r.nextInt(100)
-            try {
-                when {
-                    // Time passes.
-                    roll < 15 -> {
-                        val ms = listOf(0L, -5L, 250L, 1000L, 1000L, 5000L, 20_000L, 60_000L).pick(r)!!
-                        val fresh = state.tick(ms)
-                        log += Step.T(ms)
-                        val after = views(state, players)
-                        if (!fresh && players.any { spec.clock(after.getValue(it)) != spec.clock(before.getValue(it)) }) {
-                            val who = players.first { spec.clock(after.getValue(it)) != spec.clock(before.getValue(it)) }
-                            fail(where, "tick($ms) said nothing changed but $who's view changed:\n  was ${before[who]!!.take(200)}\n  now ${after[who]!!.take(200)}")
-                        }
-                        after.forEach { (id, v) -> checkView(spec, where, id, v, state) }
-                        before = after
-                    }
-                    // The host removes someone (rarely), or someone unknown.
-                    roll == 15 && r.nextInt(4) == 0 -> {
-                        val who = if (r.nextInt(5) == 0) "p99" else players.pick(r)!!
-                        val goesOn = state.remove(who)
-                        log += Step.R(who)
-                        if (!goesOn) return
-                        if (who in players) { players = players - who; gone += who }
-                        if (players.isEmpty()) return
-                        before = views(state, players)
-                        before.forEach { (id, v) -> checkView(spec, where, id, v, state) }
-                    }
-                    else -> {
-                        // A removed player still tapping.
-                        val me = if (gone.isNotEmpty() && r.nextInt(20) == 0) gone.pick(r)!! else players.pick(r)!!
-                        val good = if (me in gone) null else runCatching { spec.smart(state, before, me, r) }.getOrElse {
-                            fail(where, "test player crashed reading $me's view: $it"); null
-                        }
-                        val move = when {
-                            good != null && roll < 70 -> good
-                            good != null && roll < 85 -> mutate(good, all, r)
-                            r.nextInt(50) == 0 -> bigJunk(r)
-                            else -> junk.pick(r)!!
-                        }
-                        secretCheck(spec, where, state, all, seed, option, log, players, before, me, move, r)
-                        val ok = state.move(me, move)
-                        log += Step.M(me, move)
-                        val after = views(state, players)
-                        if (!ok && after != before) {
-                            val who = players.first { after[it] != before[it] }
-                            fail(where, "refused move \"${move.take(60)}\" by $me changed $who's view:\n  was ${before[who]!!.take(200)}\n  now ${after[who]!!.take(200)}")
-                        }
-                        if (ok && me in gone) fail(where, "removed player $me made move \"${move.take(60)}\"")
-                        if (ok && spec.invisible.any { move.startsWith(it) }) {
-                            hidden++
-                            players.filter { it != me && after[it] != before[it] }.forEach { who ->
-                                fail(where, "\"$move\" by $me should be invisible but changed $who's view:\n  was ${before[who]!!.take(200)}\n  now ${after[who]!!.take(200)}")
-                            }
-                        }
-                        if (ok) after.forEach { (id, v) -> checkView(spec, where, id, v, state) }
-                        before = after
-                    }
-                }
-            } catch (e: Throwable) {
-                fail(where, "threw ${e::class.simpleName}: ${e.message} (last step ${log.lastOrNull()})\n  ${e.stackTrace.take(4).joinToString("\n  ")}")
-                return
+        val saver = if (corpus != null && seed == 1L) java.io.File(corpus, "${spec.type.id}.jsonl").let { java.io.FileWriter(it, true).buffered() } else null
+        val saved = mutableMapOf<String, String>()
+        fun save() {
+            if (saver == null) return
+            for (me in listOf(all.first(), all.last())) {
+                val v = before[me] ?: continue
+                if (saved[me] == v) continue
+                saved[me] = v
+                saver.write("{\"run\":${json(tag)},\"g\":${json(spec.type.id)},\"me\":${json(me)},\"players\":[${players.joinToString(",") { json(it) }}],\"v\":${json(v)}}\n")
             }
-            if (wasOver && !state.over) fail(where, "game was over and is now running again (${log.last()})")
-            wasOver = state.over
+        }
+        save()
+        try {
+            for (stepNo in 0 until spec.steps + 80 * n) {
+                val where = "$tag step $stepNo"
+                val roll = r.nextInt(100)
+                try {
+                    when {
+                        // Time passes.
+                        roll < 15 -> {
+                            val ms = listOf(0L, -5L, 250L, 1000L, 1000L, 5000L, 20_000L, 60_000L).pick(r)!!
+                            val fresh = state.tick(ms)
+                            log += Step.T(ms)
+                            val after = views(state, players)
+                            if (!fresh && players.any { spec.clock(after.getValue(it)) != spec.clock(before.getValue(it)) }) {
+                                val who = players.first { spec.clock(after.getValue(it)) != spec.clock(before.getValue(it)) }
+                                fail(where, "tick($ms) said nothing changed but $who's view changed:\n  was ${before[who]!!.take(200)}\n  now ${after[who]!!.take(200)}")
+                            }
+                            after.forEach { (id, v) -> checkView(spec, where, id, v, state) }
+                            before = after
+                        }
+                        // The host removes someone (rarely), or someone unknown.
+                        roll == 15 && r.nextInt(4) == 0 -> {
+                            val who = if (r.nextInt(5) == 0) "p99" else players.pick(r)!!
+                            val goesOn = state.remove(who)
+                            log += Step.R(who)
+                            if (!goesOn) return
+                            if (who in players) { players = players - who; gone += who }
+                            if (players.isEmpty()) return
+                            before = views(state, players)
+                            before.forEach { (id, v) -> checkView(spec, where, id, v, state) }
+                        }
+                        else -> {
+                            // A removed player still tapping.
+                            val me = if (gone.isNotEmpty() && r.nextInt(20) == 0) gone.pick(r)!! else players.pick(r)!!
+                            val good = if (me in gone) null else runCatching { spec.smart(state, before, me, r) }.getOrElse {
+                                fail(where, "test player crashed reading $me's view: $it"); null
+                            }
+                            val move = when {
+                                good != null && roll < 70 -> good
+                                good != null && roll < 85 -> mutate(good, all, r)
+                                r.nextInt(50) == 0 -> bigJunk(r)
+                                else -> junk.pick(r)!!
+                            }
+                            secretCheck(spec, where, state, all, seed, option, log, players, before, me, move, r)
+                            val ok = state.move(me, move)
+                            log += Step.M(me, move)
+                            val after = views(state, players)
+                            if (!ok && after != before) {
+                                val who = players.first { after[it] != before[it] }
+                                fail(where, "refused move \"${move.take(60)}\" by $me changed $who's view:\n  was ${before[who]!!.take(200)}\n  now ${after[who]!!.take(200)}")
+                            }
+                            if (ok && me in gone) fail(where, "removed player $me made move \"${move.take(60)}\"")
+                            if (ok && spec.invisible.any { move.startsWith(it) }) {
+                                hidden++
+                                players.filter { it != me && after[it] != before[it] }.forEach { who ->
+                                    fail(where, "\"$move\" by $me should be invisible but changed $who's view:\n  was ${before[who]!!.take(200)}\n  now ${after[who]!!.take(200)}")
+                                }
+                            }
+                            if (ok) after.forEach { (id, v) -> checkView(spec, where, id, v, state) }
+                            before = after
+                        }
+                    }
+                } catch (e: Throwable) {
+                    fail(where, "threw ${e::class.simpleName}: ${e.message} (last step ${log.lastOrNull()})\n  ${e.stackTrace.take(4).joinToString("\n  ")}")
+                    return
+                }
+                if (wasOver && !state.over) fail(where, "game was over and is now running again (${log.last()})")
+                wasOver = state.over
+                save()
+            }
+        } finally {
+            saver?.close()
         }
         val (runs, done) = finished[spec.type.id] ?: (0 to 0)
         finished[spec.type.id] = (runs + 1) to (done + if (state.over) 1 else 0)
