@@ -726,7 +726,7 @@ Built as written above, with these details settled while building:
   points more evenly than people do, so real games may end a little sooner.
 
 
-## Proposal: Crew and Deep, one submarine (R1 — proposed 2026-11-27, not approved)
+## Proposal: Crew and Deep, one submarine (R1 — R1a Crew approved and built 2026-11-27, D-051; R1b Deep proposed, not approved)
 
 **Owner's ask (2026-11-27):** Crew as a real-time game, "like a ship crew",
 combined with Deep (PRODUCT backlog: "Submarine operation with possible
@@ -1015,7 +1015,52 @@ another skin of the same engine.
   in "Balancing": the ship scales with the crew, settings per size set by
   bot trips, nothing adjusted mid-trip.
 
+- (Later the same day) "Yes, build Crew": roles and balancing as proposed.
+
+### As built: R1a Crew (2026-11-27, build 0.14.0-crew)
+Built as written above, with these details settled while building:
+- Files: `game/Crew.kt` (rules, `CrewTuning`, seeded), `CrewTest` (19 tests,
+  including the bot trips), a Crew section in the page, a deep-teal palette,
+  an anchor badge. No lobby, network or wire change; protocol stays 7.
+- **The stations screen** explains each station and who has what, then
+  Ready; controls cannot be tried before the dive (simpler than a practice
+  mode). Helm and Sonar are never on the same phone.
+- **Every leg has all the meters**; event kinds come in leg by leg instead
+  (leg 1: patrols, depth changes and the ocean's own noise; leg 2 adds leaks
+  and power faults; leg 3 adds the narrows).
+- **Without Life support** (2–5 players) the scrubbers run by themselves,
+  more quietly, and never clog; **without Ballast** (2–4) the dive planes are
+  stronger; **without a chart** (2–3) the safe depth moves less and with no
+  warning, and there are no narrows.
+- Patrols: Sonar hears them about 14 s before they are overhead; a ping (3 s,
+  then 8 s to cool down) gives the exact seconds but is very loud. A patrol
+  overhead hears you after a short time above the noise line (Normal: 0.8 s,
+  plus 0.15 s per player over 2).
+- Decoys: 2 a leg, loaded by holding for 2 s; one only fools a patrol that is
+  close or overhead. Patch: hold 3 s with the pumps off. Air reserve: +25, once
+  a leg. Between legs: +25 power, +15 air, leaks and patrols cleared.
+- Stars on a won trip: 3 for Hull ≥ 70 and never heard, 2 for Hull ≥ 40 and
+  heard at most once, else 1.
+- **Bot trips** (40 per size and difficulty). The bots look at their station
+  every 1–2 s, a person with two stations handles one per glance, 7% of glances
+  are a slip, and anything only another phone shows reaches them 1.5–3 s late
+  (sometimes 3 s later still, longer in big groups). Results after tuning:
+
+  | Players | Easy won | Normal won | Hard won | Normal moves/person/min |
+  |---|---|---|---|---|
+  | 2 | 100% | 75% | 42% | 11 |
+  | 3 | 100% | 90% | 72% | 9 |
+  | 4 | 100% | 82% | 60% | 10 |
+  | 5 | 100% | 80% | 57% | 12 |
+  | 6 | 97% | 95% | 57% | 12 |
+  | 7 | 100% | 95% | 60% | 10 |
+  | 8 | 95% | 87% | 57% | 9 |
+
+  A trip takes about 6½ minutes. Bots never panic or mishear a number, so
+  people will likely lose more; the first real games decide the next tuning.
+  The settings that differ by size: events per minute, events at once, the
+  depth band's width and how far it moves, the noise line (lower at 2–4) and
+  how long a patrol forgives noise.
+
 ### Owner's decisions still needed
-1. Roles as in "Roles" (four core, split from 5, dealt at random, no
-   computer crew)? Or let players pick roles in Crew, where there is no mole?
-2. Go ahead and build R1a Crew first?
+1. After playing Crew: go ahead with R1b Deep (the mole)?

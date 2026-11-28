@@ -1,24 +1,24 @@
 # Continue here
 
-**State on 2026-11-27:** version **0.13.0-hearts**, wire protocol 7. Baseline
+**State on 2026-11-27:** version **0.14.0-crew**, wire protocol 7. Baseline
 approved (D-022). **Browser only since D-047:** one phone hosts in the app
 (**Host a game** is the only button); everyone else scans the lobby's QR code
 and plays in the browser, and the host plays the same page inside the app.
 There is no **Join a game**, no Nearby library, no Bluetooth permission and no
 practice table any more. **The rest of S3 and anything later are not
-authorized.** Decisions: D-001…D-050.
+authorized.** Decisions: D-001…D-051.
 
 Standing rule from the owner: when a branch holds only the agent's own edits
 and all tests pass, merge it into `main` without asking (never push).
 
 ## What the app does now
-- Thirteen games, all drawn by the page `app/src/main/assets/web/index.html`:
+- Fourteen games, all drawn by the page `app/src/main/assets/web/index.html`:
   Crazy Eights (2–8, was 2–5), Liar's Dice (2–8; Dice each Auto/3/4/5,
   D-048), CLEAN Defuse (2–8,
   Easy/Normal/Hard), Impostor (3–12), Vote (3–12), Telephone (4–12),
   Charades (3–12), Bluff (3–10), Bid (2–10), Heist (3–10, Easy/Normal/Hard),
   Herd (3–12), Categories (2–12; Time per round 90 s/2 min/3 min, D-049)
-  and Hearts (3–8; Play to 25/50/75/100, D-050).
+  Hearts (3–8; Play to 25/50/75/100, D-050) and Crew (2–8, Easy/Normal/Hard, D-051).
 - Start screen: name, the game tiles (tap for rules), **Host a game**.
   Lobby: the "Everyone joins from their phone" card, open by default (QR code,
   address, join code with New code, "make a network from this phone"), players
@@ -40,6 +40,31 @@ and all tests pass, merge it into `main` without asking (never push).
 - After **End game**, guests tap I'm ready again before the next game;
   **Play again** needs no ready.
 - Crazy Eights with 7: five cards each, 17 left to draw.
+
+## D-051 — Crew (built 2026-11-27, build 0.14.0-crew)
+A real-time submarine for 2–8, page-only, as in docs/PLAN.md R1 and its
+"As built: R1a Crew": shared meters, coupled controls, each station's details
+on its own phone, four core stations plus one split off per player from 5,
+three legs, Easy/Normal/Hard. Files: `game/Crew.kt`, `CrewTest`, a Crew
+section in `assets/web/index.html`, a palette in `ui/Theme.kt`, rules and an
+anchor badge in `ui/GameScreens.kt`, `Crew` in `Games.all`.
+Checks: `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug` passed,
+238 tests, 0 failures (19 new in `CrewTest`, among them bot trips at 2–8
+players for each difficulty: Normal won 75–95%, Hard 42–72%); lint 2 warnings,
+unchanged. Seen in the browser pane at phone size through
+`tools/ServeForBrowser`, host page plus two guest tabs (3 players): stations
+screen, Helm (speed and planes changing depth), Engineering (power buttons
+rebalancing), Damage control, Sonar hearing a patrol and a ping giving the
+seconds, patrols passing and hearing us, a lost trip by three detections with
+the ship's log, Play again with new stations, leg 1 done and leg 2 starting
+with power topped up, a dropped guest pausing everyone (controls disabled)
+and rejoining their station. Fixed on the way: Noise above the line now shows
+amber, not red (it only matters with a patrol overhead); the leg screen's
+top-up wording. **Not seen:** 4+ players (Ballast, Life support, Navigator,
+Decoys, the narrows and the chart are covered by tests only), a won trip and
+its stars on screen, light theme, the emulator, real phones and Wi-Fi.
+No new stored data, permission or dependency. Deep (R1b, the mole) is
+proposed in PLAN, not approved.
 
 ## D-050 — Hearts (built 2026-11-27, build 0.13.0-hearts)
 Hearts for 3–8 players, page-only, as in docs/PLAN.md C1 "As built": seat
@@ -204,10 +229,9 @@ build, the permission prompt on a fresh install, real phones.
 3. Agree or change the order in docs/PLAN.md "Next steps".
 4. Play Hearts (0.13.0-hearts) with real people: does the seat question work
    at the table, and does 25 feel like a short game?
-5. Crew and Deep (one real-time submarine; Deep adds a possible mole, Heist-
-   style): proposal R1 in docs/PLAN.md, 2026-11-27, not approved. Owner chose
-   two tiles, shared plus per-role detail, and the sneaky mole. Still needed:
-   the roles proposal, and go-ahead for Crew first.
+5. Play Crew (0.14.0-crew) with real people, ideally once at 3 and once with
+   the biggest group: too frantic, too easy, too quiet? Does real Wi-Fi keep
+   up? Then decide on Deep (R1b in docs/PLAN.md, the same ship with a mole).
 
 ## Notes for whoever works next
 - Security: rejoin keys private (D-027), join code (D-028, D-029). Since

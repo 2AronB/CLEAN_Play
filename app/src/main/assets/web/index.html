@@ -9,7 +9,7 @@
   CLEAN Play in a web browser (D-041). Served by the host's phone on the local network;
   it loads nothing from anywhere else. It speaks the same messages as the app
   (session/Protocol.kt) over a WebSocket, and only ever receives this player's own view.
-  Every game: Crazy Eights, Liar's Dice, CLEAN Defuse, Impostor, Vote, Telephone, Bluff, Bid, Charades, Heist, Herd, Categories and Hearts. The host's own app shows this same page for
+  Every game: Crazy Eights, Liar's Dice, CLEAN Defuse, Impostor, Vote, Telephone, Bluff, Bid, Charades, Heist, Herd, Categories, Hearts and Crew. The host's own app shows this same page for
   games that have no app screen (D-043), with "#host=<key>" in the address.
 -->
 <style>
@@ -407,6 +407,74 @@
   .hearts-row small { color: var(--soft); font-size: 15px; min-width: 2.6em; text-align: right; }
   .hearts-row strong { min-width: 2em; text-align: right; font-size: 20px; }
   .hearts-row.win .who { color: var(--primary); font-weight: 700; }
+  body.crew {
+    --page: #F5FAFB; --raised: #E7F0F2; --high: #D9E4E7; --ink: #161D1F; --soft: #3F484B; --line: #6F797C;
+    --primary: #006876; --on-primary: #FFFFFF; --container: #A2EEFF; --on-container: #001F25;
+    --ok: #2E7D32; --warn: #A15C00; --bad: #BA1A1A; --alert: #FFDAD6; --on-alert: #410002;
+  }
+  @media (prefers-color-scheme: dark) {
+    body.crew {
+      --page: #0E1416; --raised: #1A2123; --high: #242B2D; --ink: #DEE3E5; --soft: #BFC8CB; --line: #899295;
+      --primary: #82D3E2; --on-primary: #00363E; --container: #004F59; --on-container: #A2EEFF;
+      --ok: #7DDC8A; --warn: #FFB95C; --bad: #FFB4AB; --alert: #93000A; --on-alert: #FFDAD6;
+    }
+  }
+  /* Crew (D-051). Shared meters on top, then this phone's own stations. */
+  .crew-top { position: sticky; top: 0; z-index: 1; background: var(--page); display: flex; flex-direction: column; gap: 6px; padding: 4px 0 8px; }
+  .crew-leg { display: flex; align-items: center; gap: 10px; }
+  .crew-leg strong { font-size: 18px; white-space: nowrap; }
+  .crew-leg .crew-track { flex: 1; height: 14px; }
+  .crew-meters { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+  .crew-meter { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .crew-meter small { font-size: 13px; color: var(--soft); font-weight: 600; display: flex; justify-content: space-between; }
+  .crew-meter.wide { grid-column: 1 / -1; }
+  .crew-track { position: relative; height: 12px; border-radius: 6px; background: var(--high); overflow: hidden; }
+  .crew-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: var(--primary); transition: width 250ms linear; }
+  .crew-meter[data-level=ok] .crew-fill { background: var(--ok); }
+  .crew-meter[data-level=warn] .crew-fill { background: var(--warn); }
+  .crew-meter[data-level=bad] .crew-fill { background: var(--bad); }
+  .crew-meter[data-level=bad] small { color: var(--bad); }
+  .crew-mark { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1px; background: var(--ink); border-radius: 2px; }
+  .crew-band { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--ok) 40%, transparent); transition: left 250ms linear, width 250ms linear; }
+  .crew-band.next { background: none; border: 2px dashed var(--primary); border-radius: 4px; }
+  .crew-dot { position: absolute; top: 1px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--ink); transition: left 250ms linear; }
+  .crew-pips { display: flex; gap: 4px; }
+  .crew-pips span { width: 22px; height: 12px; border-radius: 6px; background: var(--high); }
+  .crew-pips span.on { background: var(--bad); }
+  .crew-station { background: var(--raised); border-radius: 20px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .crew-station h2 { margin: 0; font-size: 20px; }
+  .crew-row { display: flex; flex-direction: column; gap: 4px; }
+  .crew-row > small { font-size: 14px; color: var(--soft); font-weight: 600; }
+  .crew-seg { display: flex; gap: 6px; }
+  .crew-seg button { flex: 1; min-height: 48px; padding: 8px 4px; background: var(--page); color: var(--ink); border: 1.5px solid var(--line); border-radius: 14px; }
+  .crew-seg button.on { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+  .crew-seg button.loud.on { box-shadow: inset 0 -4px 0 var(--warn); }
+  .crew-power { display: grid; grid-template-columns: 1fr auto 3.4em auto; gap: 6px; align-items: center; }
+  .crew-power button { min-height: 44px; width: 52px; padding: 0; font-size: 22px; background: var(--page); color: var(--ink); border: 1.5px solid var(--line); border-radius: 14px; }
+  .crew-power strong { text-align: center; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .crew-power span small { display: block; color: var(--soft); font-size: 13px; font-weight: 400; }
+  .crew-power span.short { color: var(--bad); font-weight: 700; }
+  .crew-power span.short small { color: var(--bad); }
+  .crew-only { background: var(--page); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .crew-only > small { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--soft); font-weight: 700; }
+  .crew-only .say { font-size: 18px; font-weight: 700; }
+  .crew-only .say.bad { color: var(--bad); }
+  .crew-contact { font-size: 24px; font-weight: 800; line-height: 1.2; }
+  .crew-contact.bad { color: var(--bad); }
+  .crew-hold { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .crew-hold.held { outline: 3px solid var(--ink); }
+  .crew-holdfill { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(255,255,255,0.35); transition: width 250ms linear; pointer-events: none; }
+  .crew-hold span { position: relative; }
+  .crew-alert { background: var(--alert); color: var(--on-alert); border-radius: 14px; padding: 10px 12px; font-weight: 700; }
+  .crew-log { display: flex; flex-direction: column; background: var(--raised); border-radius: 20px; }
+  .crew-log div { display: flex; gap: 10px; padding: 9px 14px; align-items: baseline; }
+  .crew-log div + div { border-top: 1px solid var(--high); }
+  .crew-log small { flex: none; min-width: 3.6em; color: var(--soft); font-variant-numeric: tabular-nums; }
+  .crew-log .bad { color: var(--bad); font-weight: 700; }
+  .crew-stars { font-size: 44px; text-align: center; letter-spacing: 0.1em; color: var(--primary); line-height: 1.1; }
+  .crew-who { display: flex; flex-wrap: wrap; gap: 6px; }
+  .crew-who span { background: var(--page); border-radius: 999px; padding: 5px 11px; font-size: 14px; }
+  .crew-who span.me { background: var(--primary); color: var(--on-primary); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -418,8 +486,8 @@
 const SEP = "\u001F";
 const PROTOCOL_VERSION = 7;
 const MAX_NAME = 20;
-const GAME_TITLES = { eights: "Crazy Eights", dice: "Liar's Dice", defuse: "CLEAN Defuse", impostor: "Impostor", vote: "Vote", telephone: "Telephone", bluff: "Bluff", bid: "Bid", charades: "Charades", heist: "Heist", herd: "Herd", categories: "Categories", hearts: "Hearts" };
-const PLAYABLE = new Set(["dice", "eights", "impostor", "vote", "telephone", "bluff", "bid", "charades", "defuse", "heist", "herd", "categories", "hearts"]); // games this page can draw
+const GAME_TITLES = { eights: "Crazy Eights", dice: "Liar's Dice", defuse: "CLEAN Defuse", impostor: "Impostor", vote: "Vote", telephone: "Telephone", bluff: "Bluff", bid: "Bid", charades: "Charades", heist: "Heist", herd: "Herd", categories: "Categories", hearts: "Hearts", crew: "Crew" };
+const PLAYABLE = new Set(["dice", "eights", "impostor", "vote", "telephone", "bluff", "bid", "charades", "defuse", "heist", "herd", "categories", "hearts", "crew"]); // games this page can draw
 const REJECTED = {
   FULL: "This game is full.",
   VERSION: "This game is on a different version of CLEAN Play.",
@@ -517,6 +585,14 @@ const RULES = {
     "Matching answers are grouped. Everyone in the biggest group scores a point; a tie for biggest and they all score. Nobody matched? Nobody scores.",
     "Spelled a bit differently? Anyone can tap two answers to put them together, or split them again, before everyone taps Next.",
     "Most points after the last question wins.",
+  ],
+  crew: [
+    "You crew a submarine together, in real time. Three legs; reach the end of each.",
+    "Every phone shows the same meters. Each of you runs a different station, and only your phone sees your own system's details. Say what you see.",
+    "Every control helps one thing and costs another: speed is loud and uses power; the scrubbers make air but hum; the pumps drain water but are loud.",
+    "Sonar alone hears patrols coming. While one is overhead, keep the noise under the line. Heard three times and the hunter finds you.",
+    "Keep inside the safe depth (the shaded band): too deep strains the hull. Lose the air or the hull and it's over.",
+    "More players, more stations, and more going on. The host picks Easy, Normal or Hard.",
   ],
   categories: [
     "Three rounds. Each round gives one letter and six categories, like “A fruit” or “Something in a kitchen”.",
@@ -686,6 +762,7 @@ function render() {
   // While someone is typing or drawing, other players handing in must not wipe it.
   if (s.screen === "game" && s.game === "telephone" && telephoneKeepWork()) return;
   if (s.screen === "game" && s.game === "categories" && categoriesKeepWork()) return;
+  if (s.screen === "game" && s.game === "crew" && crewKeep()) return;
   const app = document.getElementById("app");
   const screen = { join: joinScreen, connecting: connectingScreen, lobby: lobbyScreen, game: gameScreen }[s.screen]();
   app.replaceChildren(...screen);
@@ -801,6 +878,7 @@ function gameScreen() {
   if (s.game === "defuse") return defuseScreen();
   if (s.game === "charades") return charadesScreen();
   if (s.game === "heist") return heistScreen();
+  if (s.game === "crew") return crewScreen();
   if (s.game === "herd") return herdScreen();
   if (s.game === "categories") return categoriesScreen();
   if (s.game === "bid") return bidScreen();
@@ -2513,6 +2591,324 @@ function categoriesScreen() {
     h("main", null, gameBar("categories"), lostBanner(), pausedBanner(away), body),
     footer.length ? h("footer", null, footer) : null,
   ].filter(Boolean);
+}
+
+// ---- Crew (game/Crew.kt CrewState.view) ----
+const CREW_NAMES = { H: "Helm", E: "Engineering", S: "Sonar", D: "Damage control", B: "Ballast", L: "Life support", N: "Navigator", Y: "Decoys" };
+const CREW_ABOUT = {
+  H: "Speed, dive planes and rudder. Faster gets you there sooner, but it's loud and drinks power.",
+  E: "Share the power between engines, air and pumps. It always adds up to 100%, so more for one is less for the others.",
+  S: "Only you hear patrols coming. Warn everyone in time. A ping tells you exactly when, but it's very loud.",
+  D: "Leaks flood the boat and drag it down. Turn the pumps off, hold Patch, then pump the water out.",
+  B: "Fill the tanks to sink, blow them to rise. They're slow to act, and blowing is loud.",
+  L: "The scrubbers make air but hum. Swap the filter when it clogs. One air reserve each leg.",
+  N: "Only you see the chart: where the safe depth goes next, and the narrows. Talk the helm through.",
+  Y: "Hold to load a decoy, then launch it when Sonar says a patrol is close. Too early and it's just noise.",
+};
+const CREW_LEAKS = ["bow", "torpedo room", "galley", "engine room", "stern"];
+const CREW_CHANNELS = [["e", "Engines"], ["a", "Air"], ["p", "Pumps"]];
+const crew = { key: null, root: null, updaters: [] };
+
+function decodeCrew(text) {
+  const f = text.split(";");
+  if (f.length !== 11 || !"BPLE".includes(f[0])) return null;
+  const m = f[2].split(".").map(Number), b = f[3].split(".").map(Number);
+  const detail = {};
+  if (f[6]) f[6].split("|").forEach(p => { const x = p.split(":"); detail[x[0]] = x.slice(1); });
+  const r = f[8] ? f[8].split("/") : null;
+  return {
+    phase: f[0], leg: +f[1], progress: m[0], air: m[1], power: m[2], hull: m[3], noise: m[4], depth: m[5], detections: m[6],
+    lo: b[0], hi: b[1], line: b[2], mine: f[4] ? f[4].split("") : [],
+    roster: f[5] ? f[5].split(",").map(x => { const [id, st] = x.split("="); return { id, st: (st || "").split("") }; }) : [],
+    detail, ready: f[7] ? f[7].split(",") : [],
+    result: r && { won: r[0] === "W", stars: +r[1], why: r[2] || "" },
+    log: f[9] ? f[9].split(",").map(e => { const [leg, sec, code, arg] = e.split("~"); return { leg: +leg, sec: +sec, code, arg: +arg }; }) : [],
+    players: +f[10].split(".")[0],
+  };
+}
+function crewPaused() { return s.lost || s.players.some(p => !p.connected); }
+function crewTime(sec) { return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; }
+function crewLevel(x) { return x >= 50 ? "ok" : x >= 25 ? "warn" : "bad"; }
+function crewMove(m) { if (!crewPaused()) send("M", m); }
+/** Registers [fn] to run on every new view while the screen stays the same. */
+function crewOn(fn) { crew.updaters.push(fn); }
+function crewText(tag, props, fn) { const el = h(tag, props); crewOn(v => { el.textContent = fn(v); }); return el; }
+
+function crewMeter(label, value, level, opts = {}) {
+  const fill = h("span", { class: "crew-fill" });
+  const track = h("div", { class: "crew-track" }, fill);
+  const el = h("div", { class: "crew-meter" + (opts.wide ? " wide" : "") }, h("small", null, h("span", null, label), opts.right || null), track);
+  if (opts.line) { const mark = h("span", { class: "crew-mark" }); track.append(mark); crewOn(v => { mark.style.left = opts.line(v) + "%"; }); }
+  crewOn(v => { fill.style.width = Math.max(0, Math.min(100, value(v))) + "%"; el.dataset.level = level(v); });
+  return el;
+}
+/** Depth: the safe band shaded, the boat as a dot; shallow on the left, deep on the right. */
+function crewDepth(next) {
+  const band = h("span", { class: "crew-band" });
+  const dot = h("span", { class: "crew-dot" });
+  const track = h("div", { class: "crew-track" }, band);
+  let ghost = null;
+  if (next) { ghost = h("span", { class: "crew-band next" }); track.append(ghost); }
+  track.append(dot);
+  const el = h("div", { class: "crew-meter wide" }, h("small", null, h("span", null, "Depth"), h("span", null, "shallow ← → deep")), track);
+  crewOn(v => {
+    band.style.left = v.lo + "%"; band.style.width = (v.hi - v.lo) + "%"; dot.style.left = v.depth + "%";
+    el.dataset.level = v.depth < v.lo || v.depth > v.hi ? "bad" : v.depth < v.lo + 4 || v.depth > v.hi - 4 ? "warn" : "ok";
+    if (ghost) {
+      const n = next(v);
+      ghost.style.display = n ? "" : "none";
+      if (n) { ghost.style.left = n.lo + "%"; ghost.style.width = (n.hi - n.lo) + "%"; }
+    }
+  });
+  return el;
+}
+function crewTop() {
+  const pips = [0, 1, 2].map(() => h("span"));
+  crewOn(v => pips.forEach((p, i) => p.classList.toggle("on", i < v.detections)));
+  return h("div", { class: "crew-top" },
+    h("div", { class: "crew-leg" }, crewText("strong", null, v => `Leg ${v.leg} of 3`),
+      crewMeter("", v => v.progress, () => "", {}).querySelector(".crew-track")),
+    h("div", { class: "crew-meters" },
+      crewMeter("Air", v => v.air, v => crewLevel(v.air)),
+      crewMeter("Power", v => v.power, v => crewLevel(v.power)),
+      crewMeter("Hull", v => v.hull, v => crewLevel(v.hull)),
+      crewMeter("Noise", v => v.noise, v => v.noise >= v.line ? "warn" : "ok", { line: v => v.line }),
+      crewDepth(null),
+      h("div", { class: "crew-meter wide" }, h("small", null, h("span", null, "Detections"), h("span", null, "3 and the hunter finds you")),
+        h("div", { class: "crew-pips", role: "img", "aria-label": "Detections" }, pips))));
+}
+
+function crewSeg(options, current, code, opts = {}) {
+  const paused = crewPaused();
+  const buttons = options.map(([label, value]) => h("button", { class: opts.loud === value ? "loud" : null, disabled: paused,
+    onclick: () => crewMove(`${code}:${value}`) }, label));
+  crewOn(v => buttons.forEach((b, i) => b.classList.toggle("on", String(current(v)) === String(options[i][1]))));
+  return h("div", { class: "crew-seg" }, buttons);
+}
+function crewRow(label, ...children) { return h("div", { class: "crew-row" }, label && h("small", null, label), children); }
+/** A button you hold down: the host only counts the time while it is held. */
+function crewHold(label, code, progress, enabled) {
+  let held = false;
+  const fill = h("span", { class: "crew-holdfill" });
+  const b = h("button", { class: "crew-hold", disabled: crewPaused() }, fill, h("span", null, label));
+  const down = e => { if (held || b.disabled) return; if (e && e.preventDefault) e.preventDefault(); held = true; b.classList.add("held"); send("M", `${code}:1`);
+    if (e && e.pointerId != null) try { b.setPointerCapture(e.pointerId); } catch (_) { /* fine */ } };
+  const up = () => { if (!held) return; held = false; b.classList.remove("held"); send("M", `${code}:0`); };
+  b.addEventListener("pointerdown", down);
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => b.addEventListener(t, up));
+  b.addEventListener("keydown", e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); down(); } });
+  b.addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") up(); });
+  b.addEventListener("contextmenu", e => e.preventDefault());
+  crewOn(v => { fill.style.width = progress(v) + "%"; if (enabled) b.disabled = crewPaused() || !enabled(v); });
+  return b;
+}
+function crewOnly(...children) { return h("div", { class: "crew-only" }, h("small", null, "Only your phone sees this"), children); }
+function crewSay(fn) { const el = h("div", { class: "say" }); crewOn(v => { const [text, bad] = fn(v); el.textContent = text; el.classList.toggle("bad", !!bad); }); return el; }
+
+function crewHelm(rudder) {
+  const d = v => v.detail.H || [];
+  return [
+    crewRow("Speed", crewSeg([["Stop", 0], ["Slow", 1], ["Half", 2], ["Full", 3]], v => d(v)[0], "S", { loud: 3 })),
+    crewRow("Dive planes (work only when moving)", crewSeg([["Up", -1], ["Level", 0], ["Down", 1]], v => d(v)[1], "P")),
+    rudder && crewRow("Rudder", crewSeg([["Left", -1], ["Ahead", 0], ["Right", 1]], v => d(v)[2], "U")),
+    crewOnly(crewSay(v => +d(v)[3] < 100 ? [`Engines only have ${d(v)[3]}% of the power this speed needs. Ask Engineering.`, true] : ["Engines have all the power they need.", false])),
+  ];
+}
+function crewBallast() {
+  const d = v => v.detail.B || [];
+  return [
+    [0, 1].map(i => crewRow(`Tank ${i + 1}`,
+      crewMeter("", v => +d(v)[i], () => "", {}).querySelector(".crew-track"),
+      crewSeg([["Blow", -1], ["Hold", 0], ["Fill", 1]], v => d(v)[2 + i], `T:${i}`, { loud: -1 }))),
+    crewOnly(crewSay(v => {
+      const at = +d(v)[4];
+      if (at > v.hi) return [`In 10 s: too deep by ${at - v.hi}. Blow a tank or ask the helm to rise.`, true];
+      if (at < v.lo) return [`In 10 s: too shallow by ${v.lo - at}. Fill a tank.`, true];
+      return ["In 10 s: still inside the safe depth.", false];
+    })),
+  ];
+}
+function crewEngineering() {
+  const d = v => v.detail.E || [];
+  const rows = CREW_CHANNELS.map(([c, name], i) => {
+    const label = h("span", null, name, h("small"));
+    const value = h("strong");
+    crewOn(v => {
+      const have = +d(v)[i], need = +d(v)[3 + i];
+      value.textContent = have + "%";
+      label.lastChild.textContent = need ? `needs ${need}%` : "not running";
+      label.classList.toggle("short", have < need);
+    });
+    const paused = crewPaused();
+    return [label,
+      h("button", { disabled: paused, "aria-label": `Less to ${name}`, onclick: () => { const v = decodeCrew(s.view || ""); if (v) crewMove(`E:${c}:${Math.max(0, +d(v)[i] - 10)}`); } }, "−"),
+      value,
+      h("button", { disabled: paused, "aria-label": `More to ${name}`, onclick: () => { const v = decodeCrew(s.view || ""); if (v) crewMove(`E:${c}:${Math.min(100, +d(v)[i] + 10)}`); } }, "+")];
+  });
+  const fault = h("div", { class: "crew-alert" });
+  crewOn(v => { const f = d(v)[7]; fault.style.display = f && f !== "-" ? "" : "none";
+    const ch = CREW_CHANNELS.find(x => x[0] === f); if (ch) fault.textContent = `Fault! ${ch[1]} lost its power. Set it again.`; });
+  return [
+    h("div", { class: "crew-power" }, rows.flat()),
+    fault,
+    crewOnly(crewSay(v => { const sec = +d(v)[6]; return sec <= 0 ? ["The battery is flat. Nothing powered works.", true]
+      : sec >= 999 ? ["Battery: plenty at this rate.", false] : [`Battery lasts about ${crewTime(sec)} at this rate.`, sec < 60]; })),
+  ];
+}
+function crewLife() {
+  const d = v => v.detail.L || [];
+  return [
+    crewRow("Scrubbers (make air, but hum)", crewSeg([["Off", 0], ["On", 1]], v => d(v)[0], "C")),
+    crewRow("Filter", crewMeter("", v => +d(v)[1], v => crewLevel(+d(v)[1]), {}).querySelector(".crew-track")),
+    h("div", { class: "row" },
+      h("button", { class: "tonal grow", disabled: crewPaused(), onclick: () => crewMove("F") }, "New filter"),
+      (() => { const b = h("button", { class: "tonal grow", disabled: crewPaused(), onclick: () => crewMove("A") }, "Air reserve");
+        crewOn(v => { b.disabled = crewPaused() || d(v)[2] === "1"; b.textContent = d(v)[2] === "1" ? "Reserve used" : "Air reserve +25"; }); return b; })()),
+    crewOnly(crewSay(v => { const sec = +d(v)[3]; return sec < 0 ? ["Air is rising.", false] : [`Air runs out in about ${crewTime(sec)}.`, sec < 60]; })),
+  ];
+}
+function crewSonar() {
+  const d = v => v.detail.S || [];
+  const contact = h("div", { class: "crew-contact" });
+  crewOn(v => {
+    const [word, exact] = (d(v)[2] || "-").split("~");
+    const n = +exact;
+    const text = { "-": "All quiet.", far: "Patrol, far off.", near: "Patrol getting near.", close: "Patrol close! Get quiet.", over: "Patrol overhead! Keep it quiet." }[word] || "";
+    contact.textContent = text + (n > 0 ? (word === "over" ? ` Gone in ${n} s.` : ` Overhead in ${n} s.`) : "");
+    contact.classList.toggle("bad", word === "close" || word === "over");
+  });
+  const ping = h("button", { class: "tonal", disabled: crewPaused(), onclick: () => crewMove("G") });
+  crewOn(v => { const cool = +d(v)[0]; ping.disabled = crewPaused() || cool > 0; ping.textContent = d(v)[1] === "1" ? "Pinging…" : cool > 0 ? `Ping again in ${Math.ceil(cool / 10)} s` : "Ping (very loud)"; });
+  return [crewOnly(contact), ping];
+}
+function crewChart() {
+  const d = v => v.detail.N || [];
+  const gap = h("div", { class: "crew-meter wide" }, h("small", null, h("span", null, "The narrows: you"), h("span", null, "left ← → right")));
+  const gapTrack = h("div", { class: "crew-track" }, h("span", { class: "crew-band", style: "left:25%;width:50%" }));
+  const me = h("span", { class: "crew-dot" });
+  gapTrack.append(me); gap.append(gapTrack);
+  crewOn(v => { const on = d(v)[3] === "1"; gap.style.display = on ? "" : "none";
+    const off = +d(v)[4]; me.style.left = (50 - off * 5 / 6) + "%"; gap.dataset.level = Math.abs(off) > 30 ? "bad" : Math.abs(off) > 18 ? "warn" : "ok"; });
+  return [crewOnly(
+    crewDepth(v => { const secs = +d(v)[2]; return secs >= 0 ? { lo: +d(v)[0], hi: +d(v)[1] } : null; }),
+    crewSay(v => {
+      const secs = +d(v)[2];
+      if (secs < 0) return ["The safe depth stays where it is.", false];
+      const way = (+d(v)[0] + +d(v)[1]) / 2 > (v.lo + v.hi) / 2 ? "deeper" : "shallower";
+      return [secs > 0 ? `The safe depth moves ${way} in ${secs} s (dashed).` : `The safe depth is moving ${way} now.`, secs <= 4];
+    }),
+    gap,
+    crewSay(v => {
+      if (d(v)[3] !== "1") return ["", false];
+      const off = +d(v)[4];
+      return Math.abs(off) <= 8 ? ["In the narrows: on course.", false] : [`In the narrows: tell the helm to steer ${off > 0 ? "right" : "left"}.`, Math.abs(off) > 22];
+    }))];
+}
+function crewDamage() {
+  const d = v => v.detail.D || [];
+  return [
+    crewRow("Pumps (drain water, but loud)", crewSeg([["Off", 0], ["On", 1]], v => d(v)[0], "M", { loud: 1 })),
+    crewOnly(
+      crewSay(v => +d(v)[3] >= 0 ? [`Leak in the ${CREW_LEAKS[+d(v)[3]]}! Pumps off, then hold Patch.`, true] : ["No leaks.", false]),
+      crewMeter("Water inside", v => +d(v)[2], v => +d(v)[2] > 40 ? "bad" : +d(v)[2] > 15 ? "warn" : "ok", {}),
+      crewSay(v => d(v)[0] === "1" && +d(v)[1] < 100 ? [`Pumps only have ${d(v)[1]}% of their power. Ask Engineering.`, true] : ["", false])),
+    crewHold("Hold to patch (3 s)", "H", v => +d(v)[5], v => +d(v)[3] >= 0),
+  ];
+}
+function crewDecoys() {
+  const d = v => v.detail.Y || [];
+  const launch = h("button", { disabled: true, onclick: () => crewMove("D") }, "Launch decoy");
+  crewOn(v => { launch.disabled = crewPaused() || d(v)[1] !== "1"; });
+  return [
+    crewOnly(crewSay(v => [`${d(v)[0]} decoy${d(v)[0] === "1" ? "" : "s"} left this leg${d(v)[1] === "1" ? ", one loaded." : "."}`, false])),
+    crewHold("Hold to load (2 s)", "L", v => +d(v)[2], v => d(v)[1] !== "1" && +d(v)[0] > 0),
+    launch,
+  ];
+}
+function crewStation(code, v) {
+  const hasChart = v.players >= 4 && !v.roster.some(r => r.st.includes("N"));
+  const body = { H: () => crewHelm(v.players >= 4), B: crewBallast, E: crewEngineering, L: crewLife, S: () => hasChart ? [...crewSonar(), ...crewChart()] : crewSonar(),
+    N: crewChart, D: crewDamage, Y: crewDecoys }[code]();
+  return h("div", { class: "crew-station" }, h("h2", null, CREW_NAMES[code] + (code === "S" && hasChart ? " and the chart" : "")), body);
+}
+function crewWho(v) {
+  return h("div", { class: "crew-who" }, v.roster.map(r => h("span", { class: r.id === s.myId ? "me" : null },
+    `${nameOf(r.id)}: ${r.st.map(c => CREW_NAMES[c]).join(" + ")}`)));
+}
+function crewLogLine(e, all) {
+  const t = (all ? `L${e.leg} ` : "") + crewTime(e.sec);
+  const [text, bad] = {
+    P: ["A patrol passed over. They didn't hear you.", false], X: ["Heard by a patrol!", true],
+    Y: [e.arg ? "A decoy drew a patrol away." : "A decoy went off with no patrol near.", !e.arg],
+    L: [`Leak in the ${CREW_LEAKS[e.arg] || "hull"}.`, true], K: ["Leak patched.", false], B: ["The safe depth moved.", false],
+    N: ["Into the narrows.", false], S: ["Scraped the rocks in the narrows.", true],
+    F: [`Power fault: ${(CREW_CHANNELS[e.arg] || ["", "a channel"])[1]} lost its power.`, true], R: ["Air reserve used.", false],
+    Z: ["The battery went flat.", true], W: ["Leg complete.", false],
+  }[e.code] || ["Something happened.", false];
+  return h("div", null, h("small", null, t), h("span", { class: bad ? "bad" : null }, text));
+}
+
+function crewKey(v) {
+  if (!v) return null;
+  return `${v.phase}|${v.leg}|${v.mine.join("")}|${crewPaused()}|${v.players}|${v.roster.map(r => r.st.join("")).join(",")}|${v.ready.join(",")}`;
+}
+/** While sailing, a new view only updates what is already on screen, so held buttons and taps are never lost. */
+function crewKeep() {
+  const v = decodeCrew(s.view || "");
+  if (!v || v.phase !== "P" || crewKey(v) !== crew.key || !crew.root || !crew.root.isConnected) return false;
+  crew.updaters.forEach(fn => fn(v));
+  return true;
+}
+
+function crewScreen() {
+  setGameLook("crew");
+  const v = decodeCrew(s.view || "");
+  if (!v) return [h("main", null, h("p", null, "Something went wrong reading the game. Make sure the host has the latest CLEAN Play."))];
+  crew.updaters = [];
+  crew.key = crewKey(v);
+  const away = s.players.filter(p => !p.connected);
+  const body = [], footer = [];
+  const readyButton = (label) => {
+    const done = v.ready.includes(s.myId);
+    footer.push(h("p", { class: "soft center" }, `${v.ready.length} of ${v.roster.length} ready`));
+    footer.push(h("button", { class: done ? "tonal" : "", disabled: crewPaused(), onclick: () => send("M", done ? "R:0" : "R:1") },
+      done ? "✓ Ready (tap to undo)" : label));
+  };
+
+  if (v.phase === "B") {
+    body.push(h("h2", null, v.mine.length > 1 ? "Your stations" : "Your station"));
+    for (const c of v.mine) {
+      const chart = c === "S" && v.players >= 4 && !v.roster.some(r => r.st.includes("N"));
+      body.push(h("div", { class: "crew-station" }, h("h2", null, CREW_NAMES[c]), h("span", null, CREW_ABOUT[c]),
+        chart && h("span", null, CREW_ABOUT.N)));
+    }
+    body.push(h("p", { class: "soft" }, "Everyone sees the same meters. Your own system's details are only on your phone, so say what you see."));
+    body.push(h("h2", null, "Who has what"), crewWho(v));
+    body.push(h("p", { class: "soft" }, "Three legs. Reach the end of each before the air or hull runs out. A patrol overhead hears anything louder than the line on the Noise bar: three detections and the hunter finds you."));
+    readyButton("Ready to dive");
+  } else if (v.phase === "P") {
+    body.push(crewTop());
+    for (const c of v.mine) body.push(crewStation(c, v));
+  } else if (v.phase === "L") {
+    body.push(crewTop());
+    body.push(h("p", { class: "headline" }, `Leg ${v.leg} done`));
+    body.push(h("p", { class: "soft center" }, "Leaks and patrols are behind you. You top up some power and air before the next leg."));
+    if (v.log.length) body.push(h("div", { class: "crew-log" }, v.log.map(e => crewLogLine(e, false))));
+    readyButton(`Start leg ${v.leg + 1}`);
+  } else {
+    const r = v.result || { won: false, stars: 0, why: "" };
+    body.push(h("p", { class: "headline" + (r.won ? " mine" : "") }, r.won ? "You made it!" :
+      { H: "The hull gave way.", A: "The air ran out.", D: "The hunter found you." }[r.why] || "The trip is over."));
+    if (r.won) body.push(h("div", { class: "crew-stars", role: "img", "aria-label": `${r.stars} of 3 stars` }, "★".repeat(r.stars) + "☆".repeat(3 - r.stars)));
+    body.push(h("p", { class: "soft center" }, r.won ? "Stars for a sound hull and staying unheard." : `On leg ${v.leg} of 3.`));
+    body.push(crewTop());
+    if (v.log.length) body.push(h("h2", null, "The ship's log"), h("div", { class: "crew-log" }, v.log.map(e => crewLogLine(e, true))));
+    body.push(afterGameLine());
+  }
+  const main = h("main", null, gameBar("crew"), lostBanner(), pausedBanner(away), body);
+  crew.root = main;
+  crew.updaters.forEach(fn => fn(v));
+  return [main, footer.length ? h("footer", null, footer) : null].filter(Boolean);
 }
 
 // A phone that was locked or switched away from comes back: reconnect at once.

@@ -74,6 +74,7 @@ import dev.clean.play.game.Impostor
 import dev.clean.play.game.Charades
 import dev.clean.play.game.Heist
 import dev.clean.play.game.Hearts
+import dev.clean.play.game.Crew
 import dev.clean.play.game.Herd
 import dev.clean.play.game.Categories
 import dev.clean.play.game.Telephone
@@ -175,6 +176,14 @@ internal fun howToPlay(gameId: String): List<String> = when (gameId) {
         "With 3 or 5 to 8 players a few low cards are taken out so everyone gets the same number.",
         "When someone reaches the target the host picked (25 to 100), the lowest score wins.",
     )
+    Crew.id -> listOf(
+        "You crew a submarine together, in real time. Three legs; reach the end of each.",
+        "Every phone shows the same meters. Each of you runs a different station, and only your phone sees your own system's details. Say what you see.",
+        "Every control helps one thing and costs another: speed is loud and uses power; the scrubbers make air but hum; the pumps drain water but are loud.",
+        "Sonar alone hears patrols coming. While one is overhead, keep the noise under the line. Heard three times and the hunter finds you.",
+        "Keep inside the safe depth (the shaded band): too deep strains the hull. Lose the air or the hull and it's over.",
+        "More players, more stations, and more going on. The host picks Easy, Normal or Hard.",
+    )
     Herd.id -> listOf(
         "Eight simple questions, like \"Name a pizza topping.\" Type the answer you think most people will give.",
         "Answers stay secret until everyone has one in.",
@@ -227,6 +236,9 @@ internal fun GameBadge(gameId: String, size: Dp = 44.dp) {
             }
             Heist.id -> Surface(Modifier.size(size * 0.86f), shape = RoundedCornerShape(size * 0.2f), color = MaterialTheme.colorScheme.primary) {
                 Box(contentAlignment = Alignment.Center) { Glyph("$", size * 0.5f, MaterialTheme.colorScheme.onPrimary, bold = true) }
+            }
+            Crew.id -> Surface(Modifier.size(size * 0.86f), shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary) {
+                Box(contentAlignment = Alignment.Center) { Glyph("⚓︎", size * 0.48f, MaterialTheme.colorScheme.onPrimary, bold = true) }
             }
             Herd.id -> Surface(Modifier.size(size * 0.86f), shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary) {
                 Box(contentAlignment = Alignment.Center) { Glyph("=", size * 0.5f, MaterialTheme.colorScheme.onPrimary, bold = true) }

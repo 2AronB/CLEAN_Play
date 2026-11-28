@@ -191,6 +191,17 @@ lobby to a winner and back, with each phone showing only its own dice.
 - What each phone is sent: its own dice, how many dice everyone has, the bid,
   and — only after a call — the dice that round revealed.
 
+## Crew (R1a, D-051; rules and choices in docs/PLAN.md R1)
+Requirement **R-017** (*Owner*, D-051): Crew for 2–8 players is playable from
+the lobby through three legs to a result and back, in real time, with each
+phone sent only its own stations' details.
+- Everyone sees the same meters; each player runs one or more stations whose
+  controls each help one meter and cost another.
+- Sonar alone hears patrols; the chart (Navigator, or Sonar at 4–6) alone
+  shows where the safe depth goes and the narrows.
+- Lose all the Air or Hull, or be heard three times, and the trip fails.
+- The host picks Easy, Normal or Hard. Stations are dealt at random each trip.
+
 ## Hearts (C1, D-050; rules and choices in docs/PLAN.md C1)
 Requirement **R-016** (*Owner*, D-050): Hearts for 3–8 players is playable from
 the lobby to a winner and back, with each phone showing only its own hand and
@@ -227,7 +238,7 @@ the cards passed to it.
 | Bluff | Convincing false answers to trivia questions |
 | Defuse | Cooperative bomb-defusal puzzles with distributed instructions |
 | Telephone | Drawing and guessing chains |
-| Crew | Cooperative distributed control stations, in real time: a submarine crew (proposal R1a in PLAN, not approved) |
+| Crew | Cooperative distributed control stations, in real time: a submarine crew, 2–8 players (built, R1a in PLAN, D-051) |
 | Signal | Asymmetric information and collaborative decoding |
 | Heist | Cooperative infiltration with a possible undercover cop |
 | Sabotage | Cooperative spacecraft operation with hidden sabotage |

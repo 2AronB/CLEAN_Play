@@ -11,8 +11,8 @@ android {
         // D-020: Android 13+, so the app never needs a location permission for nearby play.
         minSdk = 33
         targetSdk = 37
-        versionCode = 16
-        versionName = "0.13.0-hearts"
+        versionCode = 17
+        versionName = "0.14.0-crew"
     }
     buildFeatures { compose = true }
     compileOptions {
