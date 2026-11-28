@@ -9,7 +9,7 @@
   CLEAN Play in a web browser (D-041). Served by the host's phone on the local network;
   it loads nothing from anywhere else. It speaks the same messages as the app
   (session/Protocol.kt) over a WebSocket, and only ever receives this player's own view.
-  Every game: Crazy Eights, Liar's Dice, CLEAN Defuse, Impostor, Vote, Telephone, Bluff, Bid, Charades and Heist. The host's own app shows this same page for
+  Every game: Crazy Eights, Liar's Dice, CLEAN Defuse, Impostor, Vote, Telephone, Bluff, Bid, Charades, Heist and Hearts. The host's own app shows this same page for
   games that have no app screen (D-043), with "#host=<key>" in the address.
 -->
 <style>
@@ -55,7 +55,15 @@
     --primary: #4C662B; --on-primary: #FFFFFF; --container: #CDEDA3; --on-container: #102000;
     --alert: #FFDAD6; --on-alert: #410002;
   }
+  body.hearts {
+    --page: #FFF8F8; --raised: #F5E9EB; --high: #EBD9DC; --ink: #22191B; --soft: #524346; --line: #857376;
+    --primary: #8F2A44; --on-primary: #FFFFFF; --container: #FFD9DF; --on-container: #3F0014;
+  }
   @media (prefers-color-scheme: dark) {
+    body.hearts {
+      --page: #1A1112; --raised: #271D1F; --high: #342829; --ink: #F0DEE0; --soft: #D6C1C4; --line: #9F8C8F;
+      --primary: #FFB1C0; --on-primary: #5E1128; --container: #762039; --on-container: #FFD9DF;
+    }
     body.heist {
       --page: #12140E; --raised: #1E201A; --high: #282B24; --ink: #E2E3D8; --soft: #C5C8BA; --line: #8F9285;
       --primary: #B1D18A; --on-primary: #1F3701; --container: #354E16; --on-container: #CDEDA3;
@@ -349,6 +357,19 @@
   .heist-events div + div { border-top: 1px solid var(--high); }
   .heist-plus { flex: none; min-width: 2em; font-weight: 800; color: var(--error); }
   .secret.heist-cop { background: var(--alert); color: var(--on-alert); }
+  /* Hearts (D-049) */
+  .hearts-trick { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; min-height: 112px; align-items: flex-end; }
+  .hearts-trick.old { opacity: 0.55; }
+  .hearts-play { display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 76px; }
+  .hearts-play small { font-size: 13px; color: var(--soft); max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hearts-play.win small { color: var(--primary); font-weight: 700; }
+  .hearts-hand { display: flex; flex-wrap: wrap; gap: 12px 6px; justify-content: center; padding-top: 10px; }
+  .hearts-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+  .hearts-row + .hearts-row { border-top: 1px solid var(--high); }
+  .hearts-row .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hearts-row small { color: var(--soft); font-size: 15px; min-width: 2.6em; text-align: right; }
+  .hearts-row strong { min-width: 2em; text-align: right; font-size: 20px; }
+  .hearts-row.win .who { color: var(--primary); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -360,8 +381,8 @@
 const SEP = "\u001F";
 const PROTOCOL_VERSION = 7;
 const MAX_NAME = 20;
-const GAME_TITLES = { eights: "Crazy Eights", dice: "Liar's Dice", defuse: "CLEAN Defuse", impostor: "Impostor", vote: "Vote", telephone: "Telephone", bluff: "Bluff", bid: "Bid", charades: "Charades", heist: "Heist" };
-const PLAYABLE = new Set(["dice", "eights", "impostor", "vote", "telephone", "bluff", "bid", "charades", "defuse", "heist"]); // games this page can draw
+const GAME_TITLES = { eights: "Crazy Eights", dice: "Liar's Dice", defuse: "CLEAN Defuse", impostor: "Impostor", vote: "Vote", telephone: "Telephone", bluff: "Bluff", bid: "Bid", charades: "Charades", heist: "Heist", hearts: "Hearts" };
+const PLAYABLE = new Set(["dice", "eights", "impostor", "vote", "telephone", "bluff", "bid", "charades", "defuse", "heist", "hearts"]); // games this page can draw
 const REJECTED = {
   FULL: "This game is full.",
   VERSION: "This game is on a different version of CLEAN Play.",
@@ -437,6 +458,15 @@ const RULES = {
     "In about two games out of three, one of you is an undercover cop collecting evidence by making the heist sloppy (2 or 3 failed tasks).",
     "After each stage, anyone can call an arrest vote. It costs 1 heat. You are never told if you arrested the right person.",
     "After the getaway, name the cop, or say there was none. Get it wrong and everyone goes down.",
+  ],
+  hearts: [
+    "First, say who sits on your left. Passing and turns follow the real table.",
+    "Each round starts with a pass: pick 3 cards (2 with 7 or 8 players) for the player shown. Left, right, across, then no pass. Odd tables skip across.",
+    "The 2♣ leads the first trick. Follow suit if you can; if not, play anything. The highest card of the suit led takes the trick and leads next.",
+    "No hearts or Q♠ on the first trick. Hearts can't be led until one has been played.",
+    "Each heart you take is 1 point, the Q♠ 13. Take every one of them and you shoot the moon: everyone else gets 26.",
+    "With 3 or 5 to 8 players a few low cards are taken out so everyone gets the same number.",
+    "When someone reaches the target the host picked (25 to 100), the lowest score wins.",
   ],
   eights: [
     "Play a card that matches the top card's suit or number.",
@@ -720,6 +750,7 @@ function gameScreen() {
   if (s.game === "charades") return charadesScreen();
   if (s.game === "heist") return heistScreen();
   if (s.game === "bid") return bidScreen();
+  if (s.game === "hearts") return heartsScreen();
   if (s.game === "bluff") return bluffScreen();
   if (s.game === "impostor") return impostorScreen();
   if (s.game === "vote") return voteScreen();
@@ -1474,6 +1505,178 @@ function bidScreen() {
 
   return [
     h("main", null, gameBar("bid"), lostBanner(),
+      away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
+      body),
+    footer.length ? h("footer", null, footer) : null,
+  ].filter(Boolean);
+}
+
+// ---- Hearts (game/Hearts.kt HeartsView) ----
+function decodeHearts(text) {
+  const f = text.split(";");
+  if (f.length !== 27 || !"SPTRD".includes(f[0])) return null;
+  const list = t => (t ? t.split(",") : []);
+  const cards = t => (t ? t.split(".").map(card).filter(Boolean) : []);
+  const pairs = t => list(t).map(p => { const [id, n] = p.split("="); return { id, n: +n }; });
+  const played = t => list(t).map(p => { const [id, c] = p.split("="); return { id, card: card(c) }; });
+  let received = null;
+  if (f[11]) { const [id, c] = f[11].split("="); received = { id, cards: cards(c) }; }
+  return { phase: f[0], circle: list(f[1]), target: +f[2], round: +f[3], pass: f[4], passCount: +f[5], removed: cards(f[6]),
+    hand: cards(f[7]), done: list(f[8]), myPick: f[9], myPass: cards(f[10]), received, trick: played(f[12]),
+    lastTrick: played(f[13]), lastWinner: f[14], turn: f[15], broken: f[16] === "1", counts: pairs(f[17]),
+    taken: pairs(f[18]), totals: pairs(f[19]), moon: f[20], winners: list(f[21]), seatNote: f[22],
+    stopped: f[23] === "1", askSeats: f[24] === "1", legal: list(f[25]).length ? f[25].split(".") : [], hint: f[26] };
+}
+function listNames(ids) {
+  const names = ids.map(nameOf);
+  return names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+}
+function cardsText(cs) { return cs.map(cardText).join(" "); }
+
+/** Where [id] sits from this phone's point of view: "left", "right", "across" or "". */
+function heartsSide(v, id) {
+  const n = v.circle.length, me = v.circle.indexOf(s.myId), at = v.circle.indexOf(id);
+  if (me < 0 || at < 0 || id === s.myId) return "";
+  const step = (at - me + n) % n;
+  if (step === 1) return "left";
+  if (step === n - 1) return "right";
+  if (n % 2 === 0 && step === n / 2) return "across";
+  return "";
+}
+
+function heartsPassTarget(v) {
+  const n = v.circle.length, me = v.circle.indexOf(s.myId);
+  const step = { L: 1, R: n - 1, A: n / 2 }[v.pass];
+  return step == null || me < 0 ? null : v.circle[(me + step) % n];
+}
+
+/** A played card with who played it underneath. */
+function heartsPlay(p, winner) {
+  return h("div", { class: "hearts-play" + (p.id === winner ? " win" : "") }, cardFace(p.card, 58), h("small", null, nameOf(p.id)));
+}
+
+/** Everyone's total (and this round's points), in seat order starting from this phone. */
+function heartsSeats(v) {
+  const me = Math.max(0, v.circle.indexOf(s.myId));
+  const order = v.circle.slice(me).concat(v.circle.slice(0, me));
+  const total = id => (v.totals.find(x => x.id === id) || { n: 0 }).n;
+  const taken = id => (v.taken.find(x => x.id === id) || { n: 0 }).n;
+  const connected = id => (s.players.find(p => p.id === id) || { connected: true }).connected;
+  return h("div", { class: "seats" }, order.map(id => {
+    const side = heartsSide(v, id);
+    const now = v.phase === "T" && taken(id) > 0 ? ` +${taken(id)}` : "";
+    return h("span", { class: "seat" + (id === v.turn && v.phase === "T" ? " turn" : "") + (connected(id) ? "" : " away") },
+      `${nameOf(id)}${side ? " (" + side + ")" : ""} · ${total(id)}${now}`);
+  }));
+}
+
+/** Totals table: [extra] shows this round's points. Sorted lowest first at the end. */
+function heartsScores(v, final) {
+  const total = id => (v.totals.find(x => x.id === id) || { n: 0 }).n;
+  const taken = id => (v.taken.find(x => x.id === id) || { n: 0 }).n;
+  const ids = final ? v.circle.slice().sort((a, b) => total(a) - total(b)) : v.circle;
+  return h("div", { class: "tally" }, ids.map(id =>
+    h("div", { class: "hearts-row" + (v.winners.includes(id) ? " win" : "") },
+      h("span", { class: "who" }, nameOf(id) + (id === v.moon ? " · shot the moon" : "")),
+      h("small", null, v.stopped ? "" : `+${taken(id)}`),
+      h("strong", null, String(total(id))))));
+}
+
+function heartsHand(v, opts) {
+  return h("div", { class: "hearts-hand" }, v.hand.map(c => {
+    const o = opts(c);
+    return cardFace(c, 54, o);
+  }));
+}
+
+const HEARTS_HINTS = { "2": "Lead the 2♣\uFE0E.", B: "Hearts aren't broken yet: lead another suit.", "1": "No points on the first trick." };
+
+function heartsScreen() {
+  setGameLook("hearts");
+  const v = decodeHearts(s.view || "");
+  if (!v) return [h("main", null, h("p", null, "Something went wrong reading the game."))];
+  const away = s.players.filter(p => !p.connected);
+  const paused = away.length > 0 || s.lost;
+  const body = [], footer = [];
+  const n = v.circle.length;
+
+  if (v.phase === "S") {
+    body.push(h("p", { class: "headline mine" }, "Who is sitting on your left?"));
+    body.push(h("p", { class: "soft center" }, "Passing and turns follow the real table."));
+    if (v.seatNote === "C") body.push(h("div", { class: "banner" }, "Those answers made more than one circle. Everyone, answer again."));
+    else if (v.seatNote.startsWith("D:")) {
+      const [, named, by] = v.seatNote.split(":");
+      const who = by.split(".");
+      body.push(h("div", { class: "banner" }, `${listNames(who)} ${who.length === 2 ? "both" : "all"} said ${nameOf(named) === "You" ? "you" : nameOf(named)}. ` +
+        (who.includes(s.myId) ? "Check and answer again." : `${listNames(who)} will answer again.`)));
+    }
+    body.push(h("div", { class: "choices" }, v.circle.filter(id => id !== s.myId).map(id =>
+      h("button", { class: "choice" + (v.myPick === id ? " on" : ""), disabled: paused, "aria-pressed": String(v.myPick === id),
+        onclick: () => send("M", `L:${id}`) }, nameOf(id)))));
+    footer.push(h("p", { class: "soft center" }, `${v.done.length} of ${n} have answered` + (v.myPick ? " · you can still change yours" : "")));
+  } else if (v.phase === "P") {
+    const to = heartsPassTarget(v);
+    const key = `${v.round}`;
+    if (!s.hPass || s.hPass.key !== key) s.hPass = { key, codes: v.myPass.map(c => c.code) };
+    const picked = s.hPass.codes;
+    const passed = v.done.includes(s.myId);
+    const same = passed && picked.length === v.myPass.length && v.myPass.every(c => picked.includes(c.code));
+    body.push(heartsSeats(v));
+    body.push(h("p", { class: "soft center" }, `Round ${v.round + 1} · playing to ${v.target}`));
+    body.push(h("p", { class: "headline mine" }, `Pass ${v.passCount} to ${nameOf(to)}, on your ${heartsSide(v, to)}`));
+    if (v.round === 0 && v.removed.length) body.push(h("p", { class: "soft center" }, `${cardsText(v.removed)} ${v.removed.length === 1 ? "is" : "are"} out this game, so everyone gets the same number.`));
+    body.push(heartsHand(v, c => {
+      const on = picked.includes(c.code);
+      return { lit: on, onclick: paused ? null : () => {
+        const i = picked.indexOf(c.code);
+        if (i >= 0) picked.splice(i, 1); else if (picked.length < v.passCount) picked.push(c.code); else { picked.shift(); picked.push(c.code); }
+        render();
+      } };
+    }));
+    footer.push(h("p", { class: "soft center" }, `${v.done.length} of ${n} have passed` + (passed ? " · you can still change yours" : "")));
+    footer.push(h("button", { disabled: paused || picked.length !== v.passCount || same, onclick: () => send("M", "P:" + picked.join(".")) },
+      same ? "Passed. Waiting for the others…" : passed ? "Pass these instead" : picked.length === v.passCount ? `Pass these to ${nameOf(to)}` : `Pick ${v.passCount - picked.length} more`));
+  } else if (v.phase === "T") {
+    const myTurn = v.turn === s.myId;
+    body.push(heartsSeats(v));
+    const showing = v.trick.length ? v.trick : v.lastTrick;
+    const old = !v.trick.length && v.lastTrick.length > 0;
+    body.push(h("div", { class: "hearts-trick" + (old ? " old" : "") },
+      showing.length ? showing.map(p => heartsPlay(p, old ? v.lastWinner : null)) : h("p", { class: "soft" }, "No cards played yet.")));
+    if (old) {
+      const pts = v.lastTrick.reduce((a, p) => a + (p.card.suit === "H" ? 1 : p.card.code === "QS" ? 13 : 0), 0);
+      body.push(h("p", { class: "soft center" }, `${nameOf(v.lastWinner)} took that trick${pts ? ` (+${pts})` : ""}.`));
+    }
+    const hint = myTurn ? (v.hint === "F" && v.trick.length ? `Follow suit: ${SUITS[v.trick[0].card.suit].label.toLowerCase()}.` : HEARTS_HINTS[v.hint]) : null;
+    body.push(h("p", { class: "headline" + (myTurn ? " mine" : "") }, myTurn ? (v.trick.length ? "Your turn" : "Your lead") : `${nameOf(v.turn)}'s turn`));
+    if (hint) body.push(h("p", { class: "soft center" }, hint));
+    if (v.received && !v.lastTrick.length) body.push(h("p", { class: "soft center" }, `${nameOf(v.received.id)} passed you ${cardsText(v.received.cards)}`));
+    body.push(heartsHand(v, c => {
+      const ok = myTurn && v.legal.includes(c.code);
+      return { lit: ok, faded: myTurn && !ok, onclick: ok && !paused ? () => send("M", `C:${c.code}`) : null };
+    }));
+  } else if (v.phase === "R") {
+    const waiting = v.done.includes(s.myId);
+    body.push(h("p", { class: "headline" }, `Round ${v.round + 1} scores`));
+    if (v.moon) body.push(h("div", { class: "banner" }, v.moon === s.myId ? "You shot the moon! Everyone else gets 26." : `${nameOf(v.moon)} shot the moon! Everyone else gets 26.`));
+    body.push(heartsScores(v, false));
+    body.push(h("p", { class: "soft center" }, `Playing to ${v.target}. Lowest score wins.`));
+    footer.push(h("p", { class: "soft center" }, `${v.done.length} of ${n} ready for the next round`));
+    footer.push(h("button", { disabled: paused || waiting, onclick: () => send("M", "N") }, waiting ? "Waiting for the others…" : "Next round"));
+  } else {
+    if (v.stopped) body.push(h("p", { class: "headline" }, "Game stopped: a player left"));
+    else body.push(h("p", { class: "headline" + (v.winners.includes(s.myId) ? " mine" : "") },
+      v.winners.length > 1 ? `A tie: ${listNames(v.winners)} win!` : v.winners[0] === s.myId ? "You win!" : `${nameOf(v.winners[0])} wins!`));
+    if (v.moon) body.push(h("div", { class: "banner" }, `${v.moon === s.myId ? "You" : nameOf(v.moon)} shot the moon in the last round!`));
+    body.push(h("h2", null, "Final scores"));
+    body.push(heartsScores(v, true));
+    body.push(v.askSeats ? h("p", { class: "soft center" }, "Next game asks who sits where again.")
+      : h("button", { class: "text", style: "align-self:center", onclick: () => send("M", "S") }, "Change seats for the next game"));
+    body.push(afterGameLine());
+  }
+
+  return [
+    h("main", null, gameBar("hearts"), lostBanner(),
       away.length > 0 && h("div", { class: "banner" }, `Paused: waiting for ${away.map(p => p.name).join(", ")} to come back.`),
       body),
     footer.length ? h("footer", null, footer) : null,

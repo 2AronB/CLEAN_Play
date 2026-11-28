@@ -191,6 +191,18 @@ lobby to a winner and back, with each phone showing only its own dice.
 - What each phone is sent: its own dice, how many dice everyone has, the bid,
   and — only after a call — the dice that round revealed.
 
+## Hearts (C1, D-049; rules and choices in docs/PLAN.md C1)
+Requirement **R-016** (*Owner*, D-049): Hearts for 3–8 players is playable from
+the lobby to a winner and back, with each phone showing only its own hand and
+the cards passed to it.
+- Everyone first names who sits on their left, so passing and turns follow the
+  real table. Play again keeps the seats.
+- Traditional rules: pass 3 (2 at 7–8 players) left, right, across, hold; 2♣
+  leads; follow suit; no points on the first trick; hearts not led until
+  broken; hearts 1, Q♠ 13; shooting the moon gives everyone else 26.
+- Low cards are taken out at 3 and 5–8 players so the deck deals evenly.
+- The host picks **Play to** 25, 50, 75 or 100; lowest total wins, ties share.
+
 ## How every game behaves in the lobby (D-032, agent's choices)
 - The host picks the game and starts it when every other player is ready.
 - If a player disconnects the game pauses on every phone until they rejoin;

@@ -73,6 +73,7 @@ import dev.clean.play.game.EightsView
 import dev.clean.play.game.Impostor
 import dev.clean.play.game.Charades
 import dev.clean.play.game.Heist
+import dev.clean.play.game.Hearts
 import dev.clean.play.game.Telephone
 import dev.clean.play.game.Vote
 import dev.clean.play.game.Bluff
@@ -163,6 +164,15 @@ internal fun howToPlay(gameId: String): List<String> = when (gameId) {
         "After each stage, anyone can call an arrest vote. It costs 1 heat. You are never told if you arrested the right person.",
         "After the getaway, name the cop, or say there was none. Get it wrong and everyone goes down.",
     )
+    Hearts.id -> listOf(
+        "First, say who sits on your left. Passing and turns follow the real table.",
+        "Each round starts with a pass: pick 3 cards (2 with 7 or 8 players) for the player shown. Left, right, across, then no pass. Odd tables skip across.",
+        "The 2♣ leads the first trick. Follow suit if you can; if not, play anything. The highest card of the suit led takes the trick and leads next.",
+        "No hearts or Q♠ on the first trick. Hearts can't be led until one has been played.",
+        "Each heart you take is 1 point, the Q♠ 13. Take every one of them and you shoot the moon: everyone else gets 26.",
+        "With 3 or 5 to 8 players a few low cards are taken out so everyone gets the same number.",
+        "When someone reaches the target the host picked (25 to 100), the lowest score wins.",
+    )
     else -> emptyList()
 }
 
@@ -186,6 +196,7 @@ internal fun GameBadge(gameId: String, size: Dp = 44.dp) {
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         when (gameId) {
             CrazyEights.id -> CardFace(PlayingCard(8, Suit.SPADES), size / 1.4f)
+            Hearts.id -> CardFace(PlayingCard(12, Suit.HEARTS), size / 1.4f)
             LiarsDice.id -> Die(5, size * 0.86f)
             Defuse.id -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(size * 0.06f)) {
                 Wire(Hue.RED, false, Modifier.fillMaxWidth(), size * 0.26f)

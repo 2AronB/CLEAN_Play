@@ -575,7 +575,7 @@ Built as written above, with these details settled while building:
   Bots are not people: the first real games decide whether to move it again.
 
 
-## Proposal: Hearts (C1 — proposed 2026-11-27, not approved)
+## Proposal: Hearts (C1 — approved and built 2026-11-27, D-049)
 
 **Owner's ask (2026-11-27):** a Hearts proposal for 3–8 players, shooting the
 moon in, played to a points total with the total as a lobby setting (lower
@@ -645,7 +645,7 @@ order today is the lobby's join order, which rarely matches the table.
   it works well, other turn-based games could use it later (not proposed now).
 
 ### The setting and how long it takes
-Lobby setting **Play to: 50, 75, 100** (100 default), saved as a last-used
+Lobby setting **Play to: 25, 50, 75, 100** (100 default; 25 added by the owner), saved as a last-used
 setting like the others. A round puts 26 points on the table, so lower
 targets mean fewer rounds. Rough guess, to be checked with bot games before
 it ships: at four players a round takes 3–5 minutes and 100 points about
@@ -698,9 +698,29 @@ fill empty seats.
 - Owner asked whether players can pick who is on their left and right:
   proposed above as one "who is on your left" question.
 
-### Decisions needed from the owner
-1. Is the seat question (each person names who is on their left) the way
-   you want seating to work?
-2. Pass 2 cards at 7–8 players, or keep 3 everywhere?
-3. Targets 50 / 75 / 100 — or a different set (for example 25 for a quick
-   game)?
+- (Later the same day) Seat question: good. Pass 2 at 7–8: good. Targets:
+  add 25 for short games. "Approved to build."
+
+### As built (2026-11-27, build 0.12.0-hearts)
+Built as written above, with these details settled while building:
+- `game/Hearts.kt`, `HeartsTest`, a Hearts section in the page, a wine-red
+  palette, a Q♥ badge. No lobby, network or wire change.
+- The finished trick stays on the table, faded, with the winner's name
+  highlighted, until the next lead; the cards someone passed you are listed
+  until the first trick is done.
+- The pass can be changed until everyone has passed (like Bid).
+- Bot games (random legal play, 40 per size and target) to replace the time
+  guess. Average rounds per game:
+
+  | Players | to 25 | to 50 | to 75 | to 100 |
+  |---|---|---|---|---|
+  | 3 | 2.4 | 4.6 | 6.6 | 9.4 |
+  | 4 | 2.5 | 5.3 | 8.3 | 11.3 |
+  | 5 | 2.8 | 5.8 | 9.6 | 13.8 |
+  | 6 | 2.9 | 6.2 | 10.5 | 14.2 |
+  | 7 | 2.9 | 7.1 | 11.4 | 17.2 |
+  | 8 | 2.7 | 7.2 | 12.4 | 16.8 |
+
+  At about 4 seconds a card plus a pass and score screen each round, that is
+  roughly 10 minutes to 25, 20–25 to 50 and 45–65 to 100. Random bots spread
+  points more evenly than people do, so real games may end a little sooner.

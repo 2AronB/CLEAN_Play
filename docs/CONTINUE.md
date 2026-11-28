@@ -1,22 +1,23 @@
 # Continue here
 
-**State on 2026-11-27:** version **0.11.1-dice**, wire protocol 7. Baseline
+**State on 2026-11-27:** version **0.12.0-hearts**, wire protocol 7. Baseline
 approved (D-022). **Browser only since D-047:** one phone hosts in the app
 (**Host a game** is the only button); everyone else scans the lobby's QR code
 and plays in the browser, and the host plays the same page inside the app.
 There is no **Join a game**, no Nearby library, no Bluetooth permission and no
 practice table any more. **The rest of S3 and anything later are not
-authorized.** Decisions: D-001…D-048.
+authorized.** Decisions: D-001…D-049.
 
 Standing rule from the owner: when a branch holds only the agent's own edits
 and all tests pass, merge it into `main` without asking (never push).
 
 ## What the app does now
-- Ten games, all drawn by the page `app/src/main/assets/web/index.html`:
+- Eleven games, all drawn by the page `app/src/main/assets/web/index.html`:
   Crazy Eights (2–8, was 2–5), Liar's Dice (2–8; Dice each Auto/3/4/5,
   D-048), CLEAN Defuse (2–8,
   Easy/Normal/Hard), Impostor (3–12), Vote (3–12), Telephone (4–12),
-  Charades (3–12), Bluff (3–10), Bid (2–10), Heist (3–10, Easy/Normal/Hard).
+  Charades (3–12), Bluff (3–10), Bid (2–10), Heist (3–10, Easy/Normal/Hard), Hearts (3–8, Play to 25/50/75/100,
+  D-049).
 - Start screen: name, the game tiles (tap for rules), **Host a game**.
   Lobby: the "Everyone joins from their phone" card, open by default (QR code,
   address, join code with New code, "make a network from this phone"), players
@@ -149,8 +150,8 @@ build, the permission prompt on a fresh install, real phones.
    tested app joining and the practice table, which D-047 removed.
 2. Review the agent's choices when convenient: D-035–D-040, D-044, D-046, D-047.
 3. Agree or change the order in docs/PLAN.md "Next steps".
-4. Hearts proposal C1 (docs/PLAN.md, end): approve or change it, and answer
-   its three questions (seat question, pass 2 at 7–8, targets). Not built.
+4. Play Hearts (0.12.0-hearts) with real people: does the seat question work
+   at the table, and does 25 feel like a short game?
 
 ## Notes for whoever works next
 - Security: rejoin keys private (D-027), join code (D-028, D-029). Since
@@ -338,6 +339,22 @@ checked:** on the emulator (it was in use) and with real people and phones.
 (Normal) after bot simulations showed the cop winning 53–82% under a flat 5;
 numbers in PLAN "As built". Checks re-run: 184 tests, build, lint (2
 warnings, unchanged) passed.
+
+## Hearts — 2026-11-27 (0.12.0-hearts, D-049)
+Hearts for 3–8 players, page-only, as in docs/PLAN.md C1 "As built": seat
+question first (clashes asked again), pass 3 (2 at 7–8) left/right/across/
+hold, the usual trick rules, moon, Play to 25/50/75/100, seats kept for Play
+again. Checks: `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug`
+passed, 203 tests, 0 failures (21 new in `HeartsTest`: deck sizes, seats and
+clashes, pass direction and secrecy, every play rule, scoring, moon, end and
+ties, removal, same seed, bot games at 3–8 for every target); lint 2
+warnings, unchanged. Page checked in the browser pane at phone size with
+three players (two tabs plus the host page through `tools/ServeForBrowser`):
+seat clash and fix, pass left, 2♣ lead with other cards dimmed, finished
+trick shown, round scores, pass right in round 2, hold in round 3, game
+end at 25, Play again kept the seats. **Not checked:** the app's own lobby
+tile and Play to setting on the emulator, and real people and phones. No new
+stored data, permission or dependency.
 
 ## Next action
 Owner (2026-11-28): install 0.11.0-browser on the host phone only and play
