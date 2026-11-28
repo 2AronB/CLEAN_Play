@@ -227,11 +227,11 @@ the cards passed to it.
 | Bluff | Convincing false answers to trivia questions |
 | Defuse | Cooperative bomb-defusal puzzles with distributed instructions |
 | Telephone | Drawing and guessing chains |
-| Crew | Cooperative distributed control stations, in real time (proposal R1 in PLAN, not approved) |
+| Crew | Cooperative distributed control stations, in real time: a submarine crew (proposal R1a in PLAN, not approved) |
 | Signal | Asymmetric information and collaborative decoding |
 | Heist | Cooperative infiltration with a possible undercover cop |
 | Sabotage | Cooperative spacecraft operation with hidden sabotage |
-| Deep | Submarine operation with possible betrayal |
+| Deep | Submarine operation with possible betrayal: Crew's submarine plus a possible mole (proposal R1b in PLAN, not approved) |
 | Network | Distributed cybersecurity defense with an insider threat |
 | Case | Cooperative investigation with a hidden guilty participant |
 | Hearts | Traditional trick-taking with private hands, 3–8 players (built, C1 in PLAN, D-050) |

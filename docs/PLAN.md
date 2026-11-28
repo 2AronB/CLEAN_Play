@@ -726,150 +726,176 @@ Built as written above, with these details settled while building:
   points more evenly than people do, so real games may end a little sooner.
 
 
-## Proposal: CLEAN Crew (R1 — proposed 2026-11-27, not approved)
+## Proposal: Crew and Deep, one submarine (R1 — proposed 2026-11-27, not approved)
 
-**Owner's ask (2026-11-27):** a proposal for Crew, PRODUCT's backlog idea
-"Cooperative distributed control stations", because the real-time play
-seems fun. Chosen as the backlog game least like the ones already built:
-every built game is either turn by turn, or a timed puzzle that is talked
-through and then answered (Defuse, Heist). Crew is about reacting **while
-things happen**.
+**Owner's ask (2026-11-27):** Crew as a real-time game, "like a ship crew",
+combined with Deep (PRODUCT backlog: "Submarine operation with possible
+betrayal") into "a real time reaction version of Heist". Keep both ideas
+going while they are built out. Owner's idea: meters shared by everyone,
+with coupled effects.
 
-**Aim of R1:** the smallest Crew that is fun in its first five minutes,
-page-only (D-043), cooperative, with no traitor (Heist already covers
-that; a traitor version could come later, see "Not in R1").
+**Recommendation: one submarine, two games, built in two steps.**
+- **R1a Crew:** the submarine with everyone on the same side. It shows
+  whether real-time play on phones is fun and fair before anything rests on
+  it. 2–8 players.
+- **R1b Deep:** the same submarine plus, in about two games out of three, a
+  secret **mole**, with Heist's debriefs and votes (D-046). 4–8 players.
+- One rules file runs the ship for both; each is its own tile with the usual
+  one lobby setting (Easy / Normal / Hard). Why two tiles instead of one game
+  with a mole switch: the lobby has one setting per game (D-036), and a game
+  everyone knows has no mole plays differently (nobody holds back).
 
-Why phones are needed: every phone is a different control station. The
-controls you need are often on someone else's phone, and what you need to
-see is often on someone else's screen, so the room has to talk constantly.
-Paper or one shared screen cannot do that.
+The first draft of R1 (a backstage crew running a live show, with cues
+called out to the player who has the control) is dropped for the ship. Its
+"together" moments and talked-in steering are kept below.
 
-### The setting (recommended; easy to change)
-**Backstage crew of a live show.** The players run the stage during a
-performance: lights, curtain, sound, scenery ropes, props, the follow spot.
-The show runs whether you are ready or not, and the audience notices.
-Why this setting: it is family-friendly, everyone understands "the show must
-go on", the controls are easy to picture (a dimmer, a rope, a bell), and it
-does not overlap Heist (a robbery), Sabotage (a spacecraft) or Deep (a
-submarine) in the backlog. Show names, cue wording and station names are
-written for this game.
+Why phones are needed: each phone is a different station with its own
+controls, and some things can only be seen on one station (Sonar sees what is
+out there). The room has to talk the whole time. No game built so far is
+played this way: they are turn by turn, or timed puzzles talked through and
+then answered.
 
-Alternative if the owner prefers: an airship crossing a storm (same rules,
-different words).
+### The ship: shared meters with coupled effects
+Every phone shows the same meters along the top, as bars with green, amber
+and red zones:
 
-### How a game goes (recommended rules)
-2–8 players, about 6–8 minutes. Host's one lobby setting: **Easy / Normal /
-Hard** (how fast cues come and how long you have for each).
+| Meter | Lost if | Goes down by itself? |
+|---|---|---|
+| **Progress** to the destination | — (fill it to finish the leg) | no |
+| **Air** | it reaches zero | yes, slowly |
+| **Power** (battery) | — (at zero, nothing powered works) | used by everything |
+| **Hull** | it reaches zero (the sub is lost) | when too deep, or flooding |
+| **Noise** | — (see Detections) | falls when systems go quiet |
+| **Depth**, with the safe band marked | — (outside the band, other meters suffer) | sinks when flooding |
+| **Detections** (0 of 3) | the third one (the hunter finds you) | never |
 
-1. **Stations.** Each phone gets one station with 4–6 controls, all
-   different from every other phone's: for example **Lights** (two dimmers,
-   a colour switch), **Fly rail** (three ropes, each Up / Half / Down),
-   **Sound** (a bell, a thunder button, a volume dial), **Props** (a trap
-   door lever, a fog button you must hold), **Curtain** (open / close,
-   speed), **Follow spot** (a slider that aims the spot). Fewer players means
-   more controls per phone; 2 players get two stations' worth each.
-2. **A show is three acts** of about 90 seconds each (Normal). A short
-   "places, everyone" screen comes first: each player sees their station,
-   can try every control, and taps Ready. The clock starts when everyone is
-   ready.
-3. **Cues.** During an act, a cue appears on **one player's phone** with a
-   short countdown bar (Normal: 8 seconds), for example "Fly rail: rope 2
-   to Half" or "Thunder, now!". The control is almost always on **someone
-   else's** station. The player who sees it calls it out; whoever has that
-   control does it. A cue done in time is a hit; a wrong control or the
-   wrong setting, or time running out, is a miss. Each phone holds at most
-   two cues at once; new ones keep coming whatever happens.
-4. **Three kinds of cue**, so it is not just "shout and tap":
-   - **Plain:** set one control. Most cues.
-   - **Together:** two controls on two different phones within one second of
-     each other ("Curtain closes **as** the lights go to zero"). Someone has
-     to count "3, 2, 1, go".
-   - **Follow the actor:** for 10–15 seconds the **Follow spot** player keeps
-     the spot on an actor who moves about the stage. Only **another player's**
-     phone shows where the actor is (the Stage view). That player talks the
-     spot in ("left… more… stop"). It is scored on how much of the time the
-     spot was on the actor.
-5. **The audience meter** is shared and shown on every phone. Hits raise
-   it, misses lower it, and a slow leak lowers it when nothing is happening.
-   If it reaches zero, the curtain comes down early and the show is lost.
-   Finish all three acts and the show is a success, rated 1–3 stars by
-   where the meter ends.
-6. **Between acts** (about 10 seconds): the act's hits and misses, which
-   cue was missed most, and Next act (everyone taps, or it goes on
-   automatically). Each act is faster than the one before. In act 2 or 3 one
-   **surprise** changes the stations: for example two players' Sound and
-   Lights controls swap places ("the stagehands mixed up the boards"), so
-   everyone has to re-learn who has what.
-7. **Results:** stars, every act's hits and misses, the longest run of hits,
-   and a light-hearted review line picked at random ("The thunder came a
-   little late, but the curtain call was perfect."). Then Play again with a
-   new show (different cues and a different station deal).
+**Every control moves more than one meter**, so helping one thing hurts
+another. That is the coupling, and the reason the crew must agree:
 
-Why these choices: the cue that is never on your own phone forces talking;
-"together" cues and the follow spot add two kinds of teamwork that no
-current game has (counting together, guiding someone continuously); the
-shared meter makes it everyone's game; three short acts with a break keep it
-from becoming tiring and give a moment to laugh about the mistakes.
+| Station | Control | Helps | Costs |
+|---|---|---|---|
+| Helm | Speed lever (stop / slow / half / full) | Progress | Power, Noise |
+| Helm | Dive planes (up / level / down) | Depth, quickly, only while moving | — |
+| Ballast | Fill / blow each of two tanks | Depth, a lot but **slowly** (5–10 s to take effect) | Blowing is loud: Noise |
+| Engineering | Power split: Engines / Air / Pumps, three sliders that always add up to 100% | whatever gets power works | the others get less |
+| Life support | Scrubbers on / off | Air | Power, a little Noise |
+| Damage control | Pumps | Removes flooding | Power, Noise |
+| Damage control | Patch (hold for 3 s) | Stops a leak | Pumps must be off while you hold |
+| Sonar | Listen (always) / **Ping** | Shows what is ahead; a ping shows much more | A ping is very loud |
 
-### What each phone gets (R-004)
-- Your own station's controls and their current settings, the cues showing
-  on your phone, and the shared meter, act and clock.
-- The Stage view (where the actor is) only on the phone chosen to guide the
-  follow spot, and only during that cue.
-- Nothing about other phones' cues or controls. There is little to cheat
-  with in a cooperative game, but the architecture rule still holds: the
-  host sends each phone only its own part.
+Chains this creates: going faster raises Noise, a patrol gets closer, so
+everyone goes quiet, so scrubbers go off and Air falls. A leak floods the
+sub, so it sinks out of the band and the Hull takes strain. Ballast must
+blow, which is loud, just as Sonar hears a patrol. With fewer players each
+phone holds more than one station; with 2 players, four stations each.
+
+**What only one phone sees.** The meters are shared, as the owner suggested.
+The *future* is not:
+- **Sonar** sees threats coming and the seafloor ahead (where the safe band
+  will move), and has to tell the others in time.
+- **Engineering** sees exactly where the power is going; the others see the
+  effect only.
+- Each station's card lists what its own controls do. The others learn it by
+  asking.
+
+**Moments that need several phones at once** (kept from the first draft):
+- **Silent running:** a patrol passes overhead. Noise must stay below a line
+  for about 15 seconds, so Helm, Life support and Damage control all cut
+  their systems together and the crew watches Air fall.
+- **Crash dive:** the seafloor rises or a contact is close. Helm (planes
+  down), Ballast (fill both) and Engineering (power to Engines) inside a few
+  seconds. Someone counts "3, 2, 1, go".
+- **Steering through a gap:** Sonar talks Helm through a narrow passage
+  ("left… more… hold") that only Sonar can see.
+
+**A trip is three legs** (Normal about 2 minutes each), each harder and with
+more events (leaks, patrols, the band moving, a power fault). A short
+"stations" screen comes first: try every control, then Ready. Between legs
+is the **ship's log** (below). Finish the third leg to win; the result
+screen in Crew gives 1–3 stars for Hull and Air left.
+
+### Deep: the mole (R1b)
+Built on the Heist rules (D-046) so the two feel related, with the ship in
+place of the heist:
+- **Roles:** every phone shows the same "hold to see your role" card. About
+  two games in three, one player is the mole, secretly working for the
+  hunter. Moles are held as a list, as in Heist.
+- **The mole's goal:** the hunter needs a trail. The mole wins if the sub is
+  lost (Hull, Air or the third Detection), or if the sub arrives with at
+  least 2 Detections and the final vote does not name them. So playing
+  straight cannot win, as with Heist's evidence.
+- **How the mole works:** with the same controls as everyone, used slightly
+  wrong: blowing a tank a little early, leaving the engines on too long, a
+  power split that starves the pumps, a Sonar bearing read out wrong. All
+  of it looks like an honest mistake under pressure, and the coupling gives
+  cover ("the noise was the pumps, not me"). Once a leg the mole may also send
+  a **radio click**, a burst of Noise. The ocean sends some of its own
+  (whales, the hull creaking), so a spike is never proof.
+- **Ship's log** (the debrief, after each leg): a short timeline of what
+  mattered, the same on every phone: "1:12 Ballast blew tank 2 (Sam), Noise
+  red, detected", "1:40 Noise spike, cause unknown". As in Heist, one random
+  phone may be told that a spike was the ocean. Buttons: **Continue** and
+  **Call a vote**. A vote costs Air (the crew stood around arguing), "I trust
+  my crew" is first, and more than half on one player puts them in the brig.
+- **The brig:** their stations go to the others for the rest of the trip
+  (harder, never impossible). If they were the mole, the clicks and the
+  mole's goal stop; nothing says whether they were.
+- **Final vote** on arrival, and the win table, as in Heist ("There was no
+  mole" when nobody names anyone).
+- **What each phone gets (R-004):** only your own role. The mole's identity,
+  where any spike came from, and whether a jailed player was the mole are
+  sent to nobody before the results. Sonar's picture goes only to Sonar.
 
 ### Building it
-- `game/Crew.kt` (rules, seeded) and `game/CrewCues.kt` (stations, controls,
-  cue wording, review lines), a Crew section in
-  `app/src/main/assets/web/index.html` (sliders, dials, switches, hold
-  buttons, the meter, the countdown bars, the Stage view), a palette, rules
-  text and a badge, one line in `Games.all`. No lobby, network or wire
-  change; protocol stays 7. No new permission, library or service.
-- **Real time uses what exists:** the host app already calls a game's
-  `tick` every 250 ms (D-036). The rules make cues, run out countdowns and
-  move the actor on each tick. Phones send each control change as a short
-  move ("S:rope2:half"). The page runs countdown bars and the actor's
-  movement smoothly between messages, the way the Defuse clock does. The host
-  decides every hit and miss by when a move **arrives**, so all phones agree.
-- **Timing allowance.** On home Wi-Fi a move normally reaches the host in
-  well under a tenth of a second, but a phone can stall now and then. R1 is
-  tuned for reactions in **seconds, not split seconds**: countdowns of 5–10 s
-  and a one-second window for Together cues. Slider moves for the follow spot
-  are sent at most about 5 times a second.
-- A dropped player pauses the show (countdowns and the meter stop) and they
-  rejoin their station. If the host removes a player, their controls move to
-  the others at the next act (a station can be re-dealt, unlike Heist's jobs).
-- Tests: the same seed gives the same show; every cue is possible to hit
-  (its control exists on some other phone, or on your own only when nobody
-  else could have it at 2 players); a hit, a miss by time, a miss by wrong
-  setting; a Together cue inside and outside the window; follow-spot scoring;
-  the meter leak and the loss at zero; the surprise swap; a pause freezes
-  every countdown; no view holds another phone's cues or the Stage view when
-  it should not. **Bot shows** (bots that react after a human-like delay and
-  sometimes mishear) at 2–8 players for each difficulty, to tune cue speed
-  so Normal is usually won but rarely with 3 stars.
-- Check with several browser tabs through `tools/ServeForBrowser` and on the
-  emulator. Whether it is fun, and whether real Wi-Fi keeps up, is only known
-  at a real table.
+- `game/Sub.kt`: the ship (meters, controls, coupling, events), seeded, with
+  no screen. `game/Crew.kt` and `game/Deep.kt` are thin games on top (Deep
+  adds roles, the log and the votes, reusing what it can from Heist). A
+  section in `app/src/main/assets/web/index.html` for the stations, shared by
+  both. Palettes, rules text, badges, two lines in `Games.all`. No lobby,
+  network or wire change; protocol stays 7. No new permission, library or
+  service.
+- **Real time with what exists:** the host app already calls a game's `tick`
+  every 250 ms (D-036). The ship moves its meters on each tick from the
+  current control settings. Phones send each control change as a short move
+  ("B:2:blow"), sliders at most about 5 times a second. The page draws the
+  meters smoothly between updates, as the Defuse clock does. Only the host
+  decides what happened, so every phone agrees.
+- **Timing:** tuned for reactions in seconds, not split seconds (warnings
+  5–10 s ahead, "together" windows of a few seconds), so a slow Wi-Fi moment
+  does not lose the game.
+- A dropped player pauses the ship (meters stop) and rejoins their station.
+  If the host removes a player, their stations go to the others.
+- Tests: same seed, same trip; each control moves the meters it should;
+  each way to lose; silent running and crash dive inside and outside their
+  windows; a pause freezes everything; Sonar's picture only on Sonar's phone;
+  in Deep, no view names the mole or a spike's cause before results, the brig
+  hands stations over, and every win-table row. **Bot trips** (bots that
+  react after a human-like delay and sometimes get it wrong) at each size and
+  difficulty, to tune Normal so a careful crew usually arrives, and, in Deep,
+  so the mole wins about a third to a half of the time (as Heist was tuned).
+- Check with several browser tabs through `tools/ServeForBrowser`, then the
+  emulator. Fun, fairness and real Wi-Fi are only known at a real table.
 
 ### Risks
 | Risk | Why it matters | How to settle |
 |---|---|---|
-| Lag on busy Wi-Fi | A late move can turn a hit into a miss and feel unfair. | Generous windows; bot shows with added delay; owner's playtest on the host's own network and on home Wi-Fi. |
-| Too loud or too frantic for some groups | Shouting is the point, but may not suit every table. | Easy is noticeably slower; act length can shrink after playtest. |
-| Small or old phones (iPhone 6s, 320 px) | Six controls must fit without scrolling while cues arrive. | At most 6 controls; check at 320 px wide. |
-| An iPhone locking mid-act | Drops the player and pauses everyone. | Acts are short; the "places" screen reminds about Auto-Lock, as Defuse does. |
+| Too much to watch | Seven meters and coupled controls could overwhelm a new group. | Leg 1 uses only Progress, Air, Power and Noise; Hull, Depth and the rest come in at leg 2. Easy is slower. |
+| Lag on busy Wi-Fi | A late move could cause a detection and feel unfair. | Warnings seconds ahead; bot trips with added delay; owner's playtest. |
+| The mole cannot be found | If coupling hides everything, the votes are guesses. | The log names who changed what; bot and real games show how often the crew finds the mole. |
+| Small phones (320 px) | A station must fit with the meters without scrolling. | At most 5 controls per screen; extra stations go in tabs. |
+| An iPhone locking | Drops the player and pauses everyone. | Short legs; the stations screen reminds about Auto-Lock, as Defuse does. |
 
-### Not in R1 (later, if R1 plays well)
-A hidden saboteur in the crew (would overlap Sabotage/Heist); more cue kinds
-(a control two people must hold, a sequence across three phones); longer
-shows or a show picked in the lobby; sound effects (phones are on a quiet
-`http://` page and the room is loud anyway); vibration (no permission, and
-iPhone browsers cannot vibrate).
+### Not in R1
+More stations (torpedoes, radio); two moles; a captain role giving orders;
+longer trips picked in the lobby; sound; vibration (no permission, and iPhone
+browsers cannot vibrate). The backstage setting could come back later as
+another skin of the same engine.
 
 ### Owner's decisions needed
-1. Setting: **backstage crew of a live show** (recommended) or the airship?
-2. Players **2–8** and about **6–8 minutes** a show, or different?
-3. Go ahead and build R1 as written?
+1. **One submarine, two tiles:** Crew (no mole, built first) then Deep
+   (possible mole)? Or one game only?
+2. **What is shared:** all meters on every phone, with the future (Sonar)
+   and exact power on single phones (recommended), or all of it shared?
+3. **The mole's goal:** a trail of at least 2 Detections plus escaping the
+   final vote (recommended, like Heist's evidence), or simply sinking the
+   sub?

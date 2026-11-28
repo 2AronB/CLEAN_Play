@@ -204,9 +204,9 @@ build, the permission prompt on a fresh install, real phones.
 3. Agree or change the order in docs/PLAN.md "Next steps".
 4. Play Hearts (0.13.0-hearts) with real people: does the seat question work
    at the table, and does 25 feel like a short game?
-5. Crew (real-time backstage crew game): proposal R1 in docs/PLAN.md, written
-   2026-11-27, not approved. Three answers needed there: setting, players and
-   length, go ahead.
+5. Crew and Deep (one real-time submarine; Deep adds a possible mole, Heist-
+   style): proposal R1 in docs/PLAN.md, 2026-11-27, not approved. Three
+   answers needed there: two tiles or one, what is shared, the mole's goal.
 
 ## Notes for whoever works next
 - Security: rejoin keys private (D-027), join code (D-028, D-029). Since
