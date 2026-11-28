@@ -188,7 +188,8 @@
   /* Backwards only: once it lands, a playable card may still rise (.card.lit). */
   @keyframes arrive { from { opacity: 0; transform: translateY(-28px) scale(0.9); } to { opacity: 1; transform: none; } }
   .arrive { animation: arrive 320ms ease-out backwards; }
-  @media (prefers-reduced-motion: reduce) { .count-in, .shake, .rise-in, .pulse, .bump, .arrive { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .count-in, .shake, .rise-in, .pulse, .bump, .arrive, .float { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .float { display: none; } }
   .reveal .who { display: flex; align-items: center; gap: 8px; }
   .reveal .who span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .faces { display: flex; justify-content: space-between; }
@@ -419,6 +420,17 @@
   /* Hearts (D-050) */
   .hearts-trick { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; min-height: 112px; align-items: flex-end; }
   .hearts-trick.old { opacity: 0.55; }
+  /* The table from this phone's seat (D-056): you at the bottom, an arrow for the pass. */
+  .hearts-table { position: relative; height: 168px; margin: 4px 0; }
+  .hearts-table .seat { position: absolute; transform: translate(-50%, -50%); max-width: 44%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hearts-table .seat.me { font-weight: 700; }
+  .hearts-table svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .hearts-table .ring { position: absolute; left: 14%; right: 14%; top: 14%; bottom: 14%; border-radius: 50%; border: 2px dashed var(--high); }
+  .seat.lifted { position: relative; overflow: visible; }
+  @keyframes float-up { from { opacity: 0; transform: translate(-50%, 0); } 20% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -30px); } }
+  .float { position: absolute; left: 50%; bottom: 100%; font-weight: 800; color: var(--primary); pointer-events: none; animation: float-up 1300ms ease-out 600ms both; }
+  .hearts-broken { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; color: var(--soft); }
+  .hearts-broken svg { flex: none; }
   .hearts-play { display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 76px; }
   .hearts-play small { font-size: 13px; color: var(--soft); max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hearts-play.win small { color: var(--primary); font-weight: 700; }
@@ -1950,7 +1962,7 @@ function heartsPlay(p, winner) {
 }
 
 /** Everyone's total (and this round's points), in seat order starting from this phone. */
-function heartsSeats(v) {
+function heartsSeats(v, chips = {}) {
   const me = Math.max(0, v.circle.indexOf(s.myId));
   const order = v.circle.slice(me).concat(v.circle.slice(0, me));
   const total = id => (v.totals.find(x => x.id === id) || { n: 0 }).n;
@@ -1959,10 +1971,71 @@ function heartsSeats(v) {
   return h("div", { class: "seats" }, order.map(id => {
     const side = heartsSide(v, id);
     const now = v.phase === "T" && taken(id) > 0 ? ` +${taken(id)}` : "";
-    return h("span", { class: "seat" + (id === v.turn && v.phase === "T" ? " turn" : "") + (connected(id) ? "" : " away") },
+    return chips[id] = h("span", { class: "seat" + (id === v.turn && v.phase === "T" ? " turn" : "") + (connected(id) ? "" : " away") },
       `${nameOf(id)}${side ? " (" + side + ")" : ""} · ${total(id)}${now}`);
   }));
 }
+
+/** A small heart, cracked once hearts are broken. */
+function heartIcon(size) {
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("width", size); svg.setAttribute("height", size);
+  svg.setAttribute("aria-hidden", "true");
+  const heart = document.createElementNS(SVG, "path");
+  heart.setAttribute("d", "M12 21 C5 15.5 2 12.5 2 8.5 C2 5.5 4.3 3.5 7 3.5 C9 3.5 10.8 4.6 12 6.4 C13.2 4.6 15 3.5 17 3.5 C19.7 3.5 22 5.5 22 8.5 C22 12.5 19 15.5 12 21 Z");
+  heart.setAttribute("fill", "#C62828");
+  const crack = document.createElementNS(SVG, "path");
+  crack.setAttribute("d", "M12 6.4 L10.4 10 L13.2 12.6 L11 16 L12 21");
+  Object.entries({ fill: "none", stroke: "#FCFBF7", "stroke-width": 1.8, "stroke-linejoin": "round", "stroke-linecap": "round" }).forEach(([k, val]) => crack.setAttribute(k, val));
+  svg.append(heart, crack);
+  return svg;
+}
+
+/** The table seen from this phone: you at the bottom, then the others in seat order going
+ *  round to your left; whoever already passed has ✓, and an arrow points at who you pass to. */
+function heartsTable(v, to) {
+  const n = v.circle.length, me = Math.max(0, v.circle.indexOf(s.myId));
+  const total = id => (v.totals.find(x => x.id === id) || { n: 0 }).n;
+  const connected = id => (s.players.find(p => p.id === id) || { connected: true }).connected;
+  const chips = {};
+  const box = h("div", { class: "hearts-table" }, h("div", { class: "ring" }));
+  for (let k = 0; k < n; k++) {
+    const id = v.circle[(me + k) % n];
+    const a = Math.PI / 2 + k * 2 * Math.PI / n;
+    chips[id] = h("span", { class: "seat" + (k === 0 ? " me" : "") + (id === to ? " turn" : "") + (connected(id) ? "" : " away"),
+      style: `left:${(50 + 38 * Math.cos(a)).toFixed(1)}%;top:${(50 + 40 * Math.sin(a)).toFixed(1)}%` },
+      `${nameOf(id)} · ${total(id)}${v.done.includes(id) ? " ✓" : ""}`);
+    box.append(chips[id]);
+  }
+  if (to && chips[to] && to !== s.myId) {
+    const svg = document.createElementNS(SVG, "svg");
+    svg.setAttribute("aria-hidden", "true");
+    box.firstChild.after(svg); // under the chips
+    const draw = () => {
+      try {
+        if (!box.isConnected) return;
+        const r = box.getBoundingClientRect(), a = chips[s.myId].getBoundingClientRect(), b = chips[to].getBoundingClientRect();
+        const ax = a.left + a.width / 2 - r.left, ay = a.top - r.top, bx = b.left + b.width / 2 - r.left, by = b.top + b.height - r.top;
+        // A gentle curve through the middle of the table, ending in a head just short of the chip.
+        const mx = (ax + bx) / 2 + (bx === ax ? 0 : (r.width / 2 - (ax + bx) / 2) * 0.6), my = (ay + by) / 2 + (r.height / 2 - (ay + by) / 2) * 0.6;
+        const ang = Math.atan2(by - my, bx - mx), hx = bx - 6 * Math.cos(ang), hy = by - 6 * Math.sin(ang);
+        const head = [0.5, -0.5].map(d => `${hx - 11 * Math.cos(ang + d)},${hy - 11 * Math.sin(ang + d)}`);
+        svg.replaceChildren();
+        const path = document.createElementNS(SVG, "path");
+        Object.entries({ d: `M${ax},${ay - 4} Q${mx},${my} ${hx},${hy}`, fill: "none", "stroke-width": 3, "stroke-linecap": "round" }).forEach(([k, val]) => path.setAttribute(k, val));
+        path.style.stroke = "var(--primary)";
+        const tip = document.createElementNS(SVG, "polygon");
+        tip.setAttribute("points", `${bx},${by} ${head.join(" ")}`);
+        tip.style.fill = "var(--primary)";
+        svg.append(path, tip);
+      } catch (e) { /* the words above say it too */ }
+    };
+    later(box, 0, draw);
+    s.redrawArrow = draw;
+  }
+  return box;
+}
+window.addEventListener("resize", () => { if (s.redrawArrow) s.redrawArrow(); });
 
 /** Totals table: [extra] shows this round's points. Sorted lowest first at the end. */
 function heartsScores(v, final) {
@@ -1993,6 +2066,9 @@ function heartsScreen() {
   const paused = away.length > 0 || s.lost;
   const body = [], footer = [];
   const n = v.circle.length;
+  s.redrawArrow = null;
+  // What changed since the view before, shown once (D-056).
+  const x = fresh("hearts|" + s.view) && s.before ? decodeHearts(s.before) : null;
 
   if (v.phase === "S") {
     body.push(h("p", { class: "headline mine" }, "Who is sitting on your left?"));
@@ -2015,9 +2091,9 @@ function heartsScreen() {
     const picked = s.hPass.codes;
     const passed = v.done.includes(s.myId);
     const same = passed && picked.length === v.myPass.length && v.myPass.every(c => picked.includes(c.code));
-    body.push(heartsSeats(v));
     body.push(h("p", { class: "soft center" }, `Round ${v.round + 1} · playing to ${v.target}`));
     body.push(h("p", { class: "headline mine" }, `Pass ${v.passCount} to ${nameOf(to)}, ${heartsSide(v, to) === "across" ? "across the table" : "on your " + heartsSide(v, to)}`));
+    body.push(heartsTable(v, to));
     if (v.round === 0 && v.removed.length) body.push(h("p", { class: "soft center" }, `${cardsText(v.removed)} ${v.removed.length === 1 ? "is" : "are"} out this game, so everyone gets the same number.`));
     body.push(heartsHand(v, c => {
       const on = picked.includes(c.code);
@@ -2032,24 +2108,48 @@ function heartsScreen() {
       same ? "Passed. Waiting for the others…" : passed ? "Pass these instead" : picked.length === v.passCount ? `Pass these to ${nameOf(to)}` : `Pick ${v.passCount - picked.length} more`));
   } else if (v.phase === "T") {
     const myTurn = v.turn === s.myId;
-    body.push(heartsSeats(v));
+    const chips = {};
+    body.push(heartsSeats(v, chips));
     const showing = v.trick.length ? v.trick : v.lastTrick;
     const old = !v.trick.length && v.lastTrick.length > 0;
+    const pts = v.lastTrick.reduce((a, p) => a + (p.card.suit === "H" ? 1 : p.card.code === "QS" ? 13 : 0), 0);
+    // A card new on the table slides in from its player's seat; a finished trick then
+    // gathers into the winner's seat, with the points it carried rising from it.
+    const before = x && x.phase === "T" ? x.trick : null;
+    const finished = before && old && before.length > 0;
     body.push(h("div", { class: "hearts-trick" + (old ? " old" : "") },
-      showing.length ? showing.map(p => heartsPlay(p, old ? v.lastWinner : null)) : h("p", { class: "soft" }, "No cards played yet.")));
-    if (old) {
-      const pts = v.lastTrick.reduce((a, p) => a + (p.card.suit === "H" ? 1 : p.card.code === "QS" ? 13 : 0), 0);
-      body.push(h("p", { class: "soft center" }, `${nameOf(v.lastWinner)} took that trick${pts ? ` (+${pts})` : ""}.`));
-    }
+      showing.length ? showing.map(p => {
+        const el = heartsPlay(p, old ? v.lastWinner : null);
+        if (before && !before.some(o => o.id === p.id && o.card.code === p.card.code)) slideFrom(el, chips[p.id], 340);
+        if (finished) later(el, 0, () => {
+          try {
+            const w = chips[v.lastWinner]; if (!w || !el.animate) return;
+            const a = w.getBoundingClientRect(), b = el.getBoundingClientRect();
+            const move = `translate(${a.left + a.width / 2 - (b.left + b.width / 2)}px, ${a.top + a.height / 2 - (b.top + b.height / 2)}px) scale(0.4)`;
+            el.animate([{ transform: "none", opacity: 1 }, { transform: "none", opacity: 1, offset: 0.45 }, { transform: move, opacity: 0, offset: 0.75 },
+              { transform: "none", opacity: 0, offset: 0.76 }, { transform: "none", opacity: 1 }], { duration: 1600, easing: "ease-in-out" });
+          } catch (e) { /* fine */ }
+        });
+        return el;
+      }) : h("p", { class: "soft" }, "No cards played yet.")));
+    if (finished && pts && chips[v.lastWinner]) { chips[v.lastWinner].classList.add("lifted"); chips[v.lastWinner].append(h("span", { class: "float", "aria-hidden": "true" }, `+${pts}`)); }
+    if (old) body.push(h("p", { class: "soft center" }, `${nameOf(v.lastWinner)} took that trick${pts ? ` (+${pts})` : ""}.`));
+    if (v.broken) body.push(h("p", { class: "hearts-broken" + (x && x.phase === "T" && !x.broken ? " pulse" : "") }, heartIcon(20), "Hearts are broken"));
     const hint = myTurn ? (v.hint === "F" && v.trick.length ? `Follow suit: ${SUITS[v.trick[0].card.suit].label.toLowerCase()}.` : HEARTS_HINTS[v.hint]) : null;
     body.push(h("p", { class: "headline" + (myTurn ? " mine" : "") }, myTurn ? (v.trick.length ? "Your turn" : "Your lead") : `${nameOf(v.turn)}'s turn`));
     if (hint) body.push(h("p", { class: "soft center" }, hint));
     if (v.pass === "H" && !v.trick.length && !v.lastTrick.length) body.push(h("p", { class: "soft center" }, "No passing this round."));
     if (v.received && !v.lastTrick.length) body.push(h("p", { class: "soft center" }, `${nameOf(v.received.id)} passed you ${cardsText(v.received.cards)}`));
-    body.push(heartsHand(v, c => {
+    const hand = heartsHand(v, c => {
       const ok = myTurn && v.legal.includes(c.code);
       return { lit: ok, faded: myTurn && !ok, onclick: ok && !paused ? () => send("M", `C:${c.code}`) : null };
-    }));
+    });
+    // Just after the pass, the cards passed to you drop into your hand.
+    if (x && x.phase === "P" && v.received) {
+      const got = v.received.cards.map(c => c.code);
+      [...hand.children].forEach((el, i) => { if (got.includes(v.hand[i].code)) { el.classList.add("arrive"); el.style.animationDelay = "150ms"; } });
+    }
+    body.push(hand);
   } else if (v.phase === "R") {
     const waiting = v.done.includes(s.myId);
     body.push(h("p", { class: "headline" }, `Round ${v.round + 1} scores`));

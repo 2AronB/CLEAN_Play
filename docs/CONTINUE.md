@@ -1,6 +1,6 @@
 # Continue here
 
-**State on 2026-11-28:** version **0.16.1-eights-motion**, wire protocol 7. Baseline
+**State on 2026-11-28:** version **0.16.2-hearts-motion**, wire protocol 7. Baseline
 approved (D-022). **Browser only since D-047:** one phone hosts in the app
 (**Host a game** is the only button); everyone else scans the lobby's QR code
 and plays in the browser, and the host plays the same page inside the app.
@@ -32,8 +32,24 @@ and all tests pass, merge it into `main` without asking (never push).
   devices (asked at Host; for the host's own network), local network
   (Android 17), Wi-Fi/network state, foreground service, vibrate (D-054). No location.
 
+## M1 pictures and motion: Hearts (2026-11-28, build 0.16.2-hearts-motion, D-056)
+Third game of M1 (next: Defuse, Crew, Telephone). Passing: the seat chips
+become a small table seen from this phone (you at the bottom, then round to
+your left), with ✓ for who has passed and a curved arrow to whoever you pass
+to; the cards passed to you drop into your hand when play starts. Playing
+(chips stay in a row there, to keep the hand on screen): each card new on the
+table slides in from its player's chip; a finished trick gathers into the
+winner's chip with "+n" rising; once hearts are broken a cracked-heart line
+"Hearts are broken" stays under the trick (it pulses the moment it happens).
+Checks: 259 tests (1 skipped), 0 failures; lint 0 errors, 2 warnings; page
+check over fresh fuzz views no problems; browser pane at phone size with fake
+views (5 players): seat order and arrow position measured, slides, gather,
+"+1", pulse and the passed cards all fired on the right views and a redraw
+showed none. Fixed while checking: a table chip drew over the bottom bar.
+Not checked: reduce motion on, a real phone.
+
 ## M1 pictures and motion: Crazy Eights (2026-11-28, build 0.16.1-eights-motion, D-056)
-Second game of M1 (next: Hearts, Defuse, Crew, Telephone). The page now keeps
+Second game of M1. The page now keeps
 the view before the newest one (`s.before`), and `slideFrom(el, from, ms)`
 moves an element in from another one. Crazy Eights, once per new view: the
 played card flies from its player's seat chip to the table (0.34 s); a suit
