@@ -42,17 +42,12 @@ and all tests pass, merge it into `main` without asking (never push).
 - Crazy Eights with 7: five cards each, 17 left to draw.
 
 ## D-051 — Crew (built 2026-11-27, build 0.14.0-crew)
-**TODO (2026-11-27, found taking screenshots; not yet checked):**
-1. Ballast drew "[object HTMLDivElement]" instead of its tank controls (a
-   nested list in `crewBallast`). Fixed in `index.html` and seen fixed in the
-   browser pane, but build, tests and lint not re-run since.
-2. The filter bar (Life support) did not turn amber or red as it clogged
-   (track-only meters ignored their level). Fixed in `index.html`, not seen.
-3. Not fixed: the Patch and Load hold buttons' fill-up progress is hard to see
-   on the light teal button (`.crew-holdfill`, white at 35%); use a darker or
-   `--on-primary`-based fill.
-Then run `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug`, look at
-Ballast, Life support and a held Patch at phone size, and merge into main.
+**Page fixes after screenshots (2026-11-27):** Ballast drew "[object
+HTMLDivElement]" instead of its tanks (fixed, seen fixed in the browser pane);
+the filter bar did not change colour as it clogged (fixed, not seen); the
+Patch and Load progress fill was hard to see (now `--on-primary` at 30%, not
+seen). Checks after: 238 tests, 0 failures, build and lint passed.
+**Still to look at on screen:** Life support's filter colour and a held Patch.
 
 A real-time submarine for 2–8, page-only, as in docs/PLAN.md R1 and its
 "As built: R1a Crew": shared meters, coupled controls, each station's details
